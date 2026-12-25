@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Juno: box selection in progress</title>
+<style>
+:root{--accent:#e5702a;--on-accent:#ffffff}
+
+@font-face{font-family:'Libertinus Serif';src:url(../fonts/libertinus-serif-latin-400-normal.woff2) format('woff2');font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:'Libertinus Serif';src:url(../fonts/libertinus-serif-latin-400-italic.woff2) format('woff2');font-weight:400;font-style:italic;font-display:block}
+body{margin:0}
+.b{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;line-height:20px}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mq{font-family:var(--math);font-size:21px;line-height:28px;white-space:nowrap}
+.mq sup{font-size:.68em;line-height:0;margin-left:.08em}
+.fr{display:inline-flex;flex-direction:column;align-items:stretch;text-align:center;vertical-align:middle;font-size:.84em;line-height:1.15;margin:0 2px}
+.fr>span{display:block;padding:0 2px}
+.fr>span:first-child{border-bottom:1px solid currentColor;padding-bottom:1px}
+.row{position:relative;flex:none;display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:4px;row-gap:8px;padding:12px 12px 12px 0;border-top:1px solid rgba(255,255,255,.09)}
+.nbg{position:absolute;left:0;top:0;bottom:0;width:32px}
+.num{grid-column:1;grid-row:1;align-self:baseline;position:relative;top:-2.5px;text-align:center;font-size:12px;line-height:16px;color:#c9bfb5}
+.ln{grid-column:2;grid-row:1;align-self:baseline;display:flex;align-items:center;gap:8px;min-height:28px}
+.bl{grid-column:2}
+.al{position:relative;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
+.eqv{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
+.eqld{margin-right:-2px}
+.ans{height:34px;padding:0 8px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);font-family:var(--math);font-size:21px;line-height:28px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ans i{margin-right:4px}
+.tip{position:absolute;z-index:20;display:flex;align-items:center;height:24px;box-sizing:border-box;padding:0 8px;border-radius:6px;background:#f7f1ea;color:#141413;font-family:var(--ui);font-style:normal;font-size:12px;font-weight:400;line-height:24px;box-shadow:0 6px 16px rgba(0,0,0,.28);white-space:nowrap;pointer-events:none}
+.ptr{position:absolute;z-index:19;pointer-events:none}
+.t{text-box:trim-both cap alphabetic}
+.tb{width:32px;height:32px;border-radius:8px;color:#c9bfb5}
+.glass{background:rgba(44,38,34,.86);border:1px solid rgba(255,255,255,.16);box-shadow:0 24px 56px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.1);backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5)}
+.cg{background:rgba(44,38,34,.86);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 18px rgba(0,0,0,.22);backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5)}
+.app{position:relative;width:40px;height:40px;box-sizing:border-box;border-radius:20px;color:#c9bfb5}
+.key{position:absolute;right:-3px;bottom:-3px;display:flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:8px;background:#f7f1ea;color:#141413;font-size:10px;font-weight:500;line-height:16px}
+
+</style>
+</head>
+<body>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; position: relative; overflow: hidden; background: #3b4248; --ui: system-ui, -apple-system, 'Segoe UI', sans-serif; --math: 'Libertinus Serif', serif; font-family: var(--ui); font-size: 13px; line-height: 20px; color: #f7f1ea; color-scheme: dark">
+<div style="position: absolute; inset: 0; background: #3b4248"></div>
+<div aria-hidden="true" style="position: absolute; left: 110px; top: 96px; width: 800px; height: 620px; border-radius: 12px; overflow: hidden; background: #e9e6df; box-shadow: 0 18px 48px rgba(0,0,0,.3)">
+<div style="height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #d8d4cb"><span style="width: 12px; height: 12px; border-radius: 6px; background: #a9a399"></span><span style="width: 12px; height: 12px; border-radius: 6px; background: #a9a399"></span><span style="width: 12px; height: 12px; border-radius: 6px; background: #a9a399"></span></div>
+<div style="position: relative; height: 582px"><div style="position: absolute; left: 64px; top: 44px; height: 10px; width: 440px; border-radius: 5px; background: #cfcac0"></div><div style="position: absolute; left: 64px; top: 70px; height: 10px; width: 610px; border-radius: 5px; background: #cfcac0"></div><div style="position: absolute; left: 64px; top: 96px; height: 10px; width: 560px; border-radius: 5px; background: #cfcac0"></div><div style="position: absolute; left: 64px; top: 122px; height: 10px; width: 300px; border-radius: 5px; background: #cfcac0"></div><div style="position: absolute; left: 64px; top: 152px; width: 520px; height: 190px"><svg viewBox="0 0 520 190" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display: block; width: 100%; height: 100%; background: #f4f1ea"><rect width="520" height="190" fill="#f4f1ea"/><g fill="none" stroke-width="1"><path d="M82 14V164" stroke="#ddd6ca"/><path d="M134 14V164" stroke="#ddd6ca"/><path d="M186 14V164" stroke="#ddd6ca"/><path d="M238 14V164" stroke="#ddd6ca"/><path d="M290 14V164" stroke="#ddd6ca"/><path d="M342 14V164" stroke="#ddd6ca"/><path d="M394 14V164" stroke="#ddd6ca"/><path d="M446 14V164" stroke="#ddd6ca"/><path d="M498 14V164" stroke="#ddd6ca"/><path d="M30 26H506" stroke="#ddd6ca"/><path d="M30 60H506" stroke="#ddd6ca"/><path d="M30 94H506" stroke="#ddd6ca"/><path d="M30 128H506" stroke="#ddd6ca"/><path d="M30 162H506" stroke="#ddd6ca"/></g><path d="M30 14V164H506" fill="none" stroke="#6f6a62" stroke-width="1.4"/><path d="M258 14V164" fill="none" stroke="#b0573a" stroke-width="1.4" stroke-dasharray="5 4"/><path d="M30 150C120 141 200 132 240 118C252 112 256 56 268 42C292 30 360 26 506 22" fill="none" stroke="#2f2a26" stroke-width="2.4"/><text x="36" y="28" font-size="12" fill="#6f6a62" font-family="Geist, sans-serif">pH</text><text x="506" y="182" font-size="12" fill="#6f6a62" text-anchor="end" font-family="Geist, sans-serif">Volume of NaOH (mL)</text></svg></div><div style="position: absolute; left: 64px; top: 370px; height: 10px; width: 620px; border-radius: 5px; background: #cfcac0"></div><div style="position: absolute; left: 64px; top: 396px; height: 10px; width: 580px; border-radius: 5px; background: #cfcac0"></div><div style="position: absolute; left: 64px; top: 422px; height: 10px; width: 640px; border-radius: 5px; background: #cfcac0"></div><div style="position: absolute; left: 64px; top: 448px; height: 10px; width: 400px; border-radius: 5px; background: #cfcac0"></div><div style="position: absolute; left: 64px; top: 474px; height: 10px; width: 600px; border-radius: 5px; background: #cfcac0"></div><div style="position: absolute; left: 64px; top: 500px; height: 10px; width: 330px; border-radius: 5px; background: #cfcac0"></div></div>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 0px; top: 28px; width: 1440px; height: 250px; background: rgba(8,10,12,.46)"></div>
+<div aria-hidden="true" style="position: absolute; left: 0px; top: 484px; width: 1440px; height: 416px; background: rgba(8,10,12,.46)"></div>
+<div aria-hidden="true" style="position: absolute; left: 0px; top: 278px; width: 166px; height: 206px; background: rgba(8,10,12,.46)"></div>
+<div aria-hidden="true" style="position: absolute; left: 702px; top: 278px; width: 738px; height: 206px; background: rgba(8,10,12,.46)"></div>
+<div aria-hidden="true" style="position: absolute; left: 166px; top: 278px; width: 536px; height: 206px; box-sizing: border-box; border: 1.5px dashed var(--accent)"></div>
+<span class="tip" style="left: 718px; top: 502px"><span class="t">536 × 206</span></span>
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" style="position: absolute; left: 691px; top: 473px; fill: none; stroke-linecap: round"><path d="M11 1v7M11 14v7M1 11h7M14 11h7" stroke="#000000" stroke-opacity=".55" stroke-width="3.6"/><path d="M11 1v7M11 14v7M1 11h7M14 11h7" stroke="#ffffff" stroke-width="1.6"/></svg>
+<div style="position: absolute; left: 0; top: 0; width: 100%; height: 28px; box-sizing: border-box; display: flex; align-items: center; gap: 18px; padding: 0 14px; background: rgba(22,24,26,.62); font-size: 13px; color: #f2f2f2">
+<span style="font-weight: 600">Notes</span><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span>
+<div style="flex: 1"></div>
+<span>Sun Dec 20</span><span>12:40 AM</span>
+<span role="img" aria-label="Menu bar icon of this app, clicked" style="position: absolute; left: 946px; top: 3px; display: flex; align-items: center; justify-content: center; width: 28px; height: 22px; border-radius: 6px; background: var(--accent); color: var(--on-accent)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><rect x="4.5" y="4.5" width="15" height="15" rx="4.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg></span>
+<div aria-hidden="true" style="position: absolute; left: 994px; top: 8px; display: flex; align-items: center; gap: 22px"><span style="width: 12px; height: 12px; border-radius: 6px; border: 1.2px solid #f2f2f2; box-sizing: border-box"></span><span style="width: 20px; height: 12px; border-radius: 3px; border: 1.2px solid #f2f2f2; box-sizing: border-box"></span><span style="width: 12px; height: 12px; border-radius: 3px; border: 1.2px solid #f2f2f2; box-sizing: border-box"></span><span style="width: 12px; height: 12px; border-radius: 6px; border: 1.2px solid #f2f2f2; box-sizing: border-box"></span><span style="width: 16px; height: 12px; border-radius: 3px; border: 1.2px solid #f2f2f2; box-sizing: border-box"></span></div>
+</div>
+</div>
+</body>
+</html>
