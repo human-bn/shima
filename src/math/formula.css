@@ -1,0 +1,21 @@
+@import "../../vendor/mathquill/mathquill.css";
+
+@font-face {
+  font-family: "Libertinus Serif";
+  src: url("../../vendor/libertinus/LibertinusSerif-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Libertinus Serif";
+  font-style: italic;
+  src: url("../../vendor/libertinus/LibertinusSerif-Italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Libertinus Math";
+  src: url("../../vendor/libertinus/LibertinusMath-Regular.woff2") format("woff2");
+}
+
+:root {
+  --formula-font: "Libertinus Serif", "Libertinus Math";
+}

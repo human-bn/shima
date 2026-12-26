@@ -1,0 +1,10 @@
+# Changes to MathQuill
+
+The source is commit bb9974ab637e1dd57673fe8c96a00c85cfc3da37 of https://github.com/desmosinc/mathquill, version 0.10.1, under the Mozilla Public License 2.0.
+
+- The font Symbola and the folder src/fonts are removed.
+- The styles in src/css are translated to mathquill.css with less 4.9.1 and omit-font-face.
+- Every font name in mathquill.css is replaced by the variable --formula-font.
+- The files are joined and translated by tools/mathquill.mjs instead of the Makefile.
+- The lines for old versions of Firefox, Opera and Internet Explorer are removed from mathquill.css.
+- In src/commands/math.ts (chToCmd), src/services/latex.ts (the parser of commands) and src/publicapi.ts (cmd), the code asks isMQNodeClass before it uses new, because an arrow function cannot be used with new in modern JavaScript.

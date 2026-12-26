@@ -12,6 +12,7 @@ pub const MARK: &str = "test-entrance-is-open";
 #[serde(tag = "do", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum Request {
     State,
+    Trial { order: Value },
     Quit,
 }
 

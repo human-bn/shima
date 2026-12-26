@@ -3,19 +3,23 @@
     "react",
     "react-dom",
     "typescript",
-    "vite",
     "vitest",
     "@vitejs/plugin-react",
     "@types/react",
     "@types/react-dom",
     "serde",
-    "serde_json"
+    "serde_json",
+    "vite"
   ],
   "one": {
     "@tauri-apps/api": "src/system/bridge.ts",
     "@tauri-apps/cli": "tools/tauri.mjs",
     "@mdn/browser-compat-data": "checks/features.mjs",
     "tauri": "src-tauri/src/shell.rs",
-    "tauri-build": "src-tauri/build.rs"
+    "tauri-build": "src-tauri/build.rs",
+    "mathquill": [
+      "src/math/",
+      "tools/mathquill.mjs"
+    ]
   }
 }

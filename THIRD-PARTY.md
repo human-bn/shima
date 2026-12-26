@@ -5,6 +5,8 @@
 | Library | Version | License | Source |
 | --- | --- | --- | --- |
 | @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT | https://www.npmjs.com/package/@tauri-apps/api/v/2.13.0 |
+| Libertinus | 7.051 | OFL-1.1 | https://github.com/alerque/libertinus/releases/tag/v7.051 |
+| MathQuill (Desmos) | 0.10.1 | MPL-2.0 | https://github.com/desmosinc/mathquill |
 | adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 | https://crates.io/crates/adler2/2.0.1 |
 | aho-corasick | 1.1.5 | Unlicense OR MIT | https://crates.io/crates/aho-corasick/1.1.5 |
 | alloc-no-stdlib | 3.0.0 | BSD-3-Clause | https://crates.io/crates/alloc-no-stdlib/3.0.0 |

@@ -1,1 +1,59 @@
-[]
+[
+  {
+    "name": "MathQuill (Desmos)",
+    "version": "0.10.1",
+    "commit": "bb9974ab637e1dd57673fe8c96a00c85cfc3da37",
+    "kind": "code",
+    "license": "MPL-2.0",
+    "source": "https://github.com/desmosinc/mathquill",
+    "checksums": {
+      "vendor/mathquill/CHANGES.md": "f5918189edb4521dd848979be9a2e5f82366bf7020d47af1ee3b63c6f1dc3e22",
+      "vendor/mathquill/LICENSE": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
+      "vendor/mathquill/mathquill.css": "e691d519ce4acdabce94d0ee3ded671b98f34d8f18111a49c72fe188d07b701a",
+      "vendor/mathquill/src/animate.ts": "0373cdfc1b8c981c31967ab5d415bf1013e8fc8c56bfedf76b7fc8ca5bfe9853",
+      "vendor/mathquill/src/browser.ts": "24c6446c83581d6e850d10fb7aea302b6860283bdf1c0fbecddc0e254b5498b8",
+      "vendor/mathquill/src/commands/math/LatexCommandInput.ts": "52ccab608bd474812df3b505bc93f7a01cae7a18ecc195bd10f0aa8c56c78e71",
+      "vendor/mathquill/src/commands/math/advancedSymbols.ts": "0c771993740cee745159e6935c47fa2580107d6b7b3bb33e0f3a06623b4ccd9a",
+      "vendor/mathquill/src/commands/math/basicSymbols.ts": "574497d4161bec8ec494c3129e9deec670661bf901e001668db907ca2141feb4",
+      "vendor/mathquill/src/commands/math/commands.ts": "fa33374363baa4862d886f635df9fef56c261000d973d0a692d229945158f2b7",
+      "vendor/mathquill/src/commands/math.ts": "81d6063d367c35bcad096d51dccefb12b95abae04aec1aec0832925dc873e841",
+      "vendor/mathquill/src/commands/text.ts": "e69da5acc8e267aac66c8efe2d304b1d8bed82cb5b26d609f4c0b1d5edcaff24",
+      "vendor/mathquill/src/controller.ts": "ea51dd57eae75eff74fcfd5fdf51e2ab4c9f0803d5ddd58f1b2a6c664efa3c04",
+      "vendor/mathquill/src/cursor.ts": "c5a224cb64acae5f9184a625f9457dd41106b4358793037b73a6535b4ebbd9a7",
+      "vendor/mathquill/src/dom.ts": "a24c9c38d34f5d39bd2cf801e86533037866dd1ee0f6eec17225d8b0c585d2aa",
+      "vendor/mathquill/src/domFragment.ts": "a72da62a8808f8b68f2dcd658457e11f1f1c56b5367b406bf0c6915ce62b1804",
+      "vendor/mathquill/src/has-spacing-bug.ts": "3e510e26b2892d34d923ebba82edcdb1d608d5ead2b6a084a981eed3273f1b8d",
+      "vendor/mathquill/src/intro.js": "5b289d54909ac2a751e85dc2cd44e3bbcb78e605c257b53a61f631b42165b149",
+      "vendor/mathquill/src/mathquill.d.ts": "68a17accd6c4a60d3633243ce18c051478745dc16ab0d080993d84cebfff50b3",
+      "vendor/mathquill/src/outro.js": "fcc50215bbf4a39abeae1b7c2c4d96d11ee5f1c5e8d93b9b67478192da6eaafd",
+      "vendor/mathquill/src/publicapi.ts": "e33f013a6e7cc6ab02fb4769c92076207a2f5cc55022e54750bcc3ea7e7b86fc",
+      "vendor/mathquill/src/services/aria.ts": "7fc6740e3dbfb39dab42204454a6d04ef73fc0a7904cc8c9535915689cd1d872",
+      "vendor/mathquill/src/services/exportText.ts": "672ed23efa5d2a6ff314b225dfe7df900323345e7538c73290565fd7ac0a3d22",
+      "vendor/mathquill/src/services/focusBlur.ts": "2cf64afdcdbf30299994e9d461119c78d4beafd80125ba98e3750e24d9b681d2",
+      "vendor/mathquill/src/services/keystroke.ts": "52a3023e2ad9ef488f8bd6a8937b94a33021171ecdd6849d4fad0f1703c3c233",
+      "vendor/mathquill/src/services/latex.ts": "b6eea5c9d3fffcf7b30a688686693cb9e66abb7d15b76ea3efc4ef544306a18c",
+      "vendor/mathquill/src/services/mouse.ts": "678f13b2fd46905137a37bd6ae8b90ec4df566687a698be6719aac09e8e97fdb",
+      "vendor/mathquill/src/services/parser.util.ts": "8917cb66da440dcf3aaf4c241b44f2d7a54e6d1109922d38b356f8088091e242",
+      "vendor/mathquill/src/services/saneKeyboardEvents.util.ts": "c633f817fefccf6a72a11d539052824ec62d6bbca4c8ffb80cb3153d5e107674",
+      "vendor/mathquill/src/services/scrollHoriz.ts": "771556aba0900189db0972427a1fd9e1e4f33eb8b69fcdbddf253141b2816857",
+      "vendor/mathquill/src/services/textarea.ts": "e1a445e852998d1f22b5d4abf52d79b10de474d1da99107630b14236a8326028",
+      "vendor/mathquill/src/shared_types.d.ts": "cd70dcadc16411e04ae866b55bdeb6510bedea4bf854e9679d92ecad588090af",
+      "vendor/mathquill/src/tree.ts": "d5082704abcd01d9ef2fa965535ae4764410094e26acb8c5b3026e923dbfcbd8",
+      "vendor/mathquill/src/unicode.ts": "0ea26a1a4dff5b3f8bf02111f648f296ae4c49bc6eee6ee20fbf716a26f3c3aa",
+      "vendor/mathquill/src/utils.ts": "94565acd76ef1c8cf284e34d5ac05b2cd9b6d3837bedd0fe8f890e747ca690dd"
+    }
+  },
+  {
+    "name": "Libertinus",
+    "version": "7.051",
+    "kind": "font",
+    "license": "OFL-1.1",
+    "source": "https://github.com/alerque/libertinus/releases/tag/v7.051",
+    "checksums": {
+      "vendor/libertinus/LibertinusMath-Regular.woff2": "28dfeb45e0b34d2c2dbc970b0bcebb0b22f745f90bb37a245a4313264e87c963",
+      "vendor/libertinus/LibertinusSerif-Italic.woff2": "716e0d741c26f1f2deb9e4f80e138ad080e7bbe86cca325de3b024b34961be67",
+      "vendor/libertinus/LibertinusSerif-Regular.woff2": "2c9643016031186fe1292e6b7471181611d3d1d409b3ecabe41206833206f7c7",
+      "vendor/libertinus/OFL.txt": "9aeecc8107c489ec1ec0068b0313e531a760edf3493705b32ab8ab8215a8794e"
+    }
+  }
+]

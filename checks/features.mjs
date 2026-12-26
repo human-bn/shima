@@ -93,6 +93,7 @@ export function styleProblems(css) {
       for (const [word] of value.matchAll(/(?<![-\w#.])[a-z][-\w]*/gi)) {
         test(entry[word]?.__compat, `${name}: ${word}`);
       }
+      if (name === "clip") continue;
       for (const [, call] of value.matchAll(/([a-z][-\w]*)\(/gi)) {
         for (const group of Object.values(data.css.types)) {
           test(group[call]?.__compat, `${call}()`);

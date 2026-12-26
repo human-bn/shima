@@ -10,5 +10,6 @@ const extra = ["build", "bundle", "dev"].includes(command) ? ["--config", brand]
 const run = spawnSync(process.execPath, [cli, command, ...extra, ...rest], {
   cwd: root,
   stdio: "inherit",
+  env: rest.includes("test-entrance") ? { ...process.env, VITE_TEST_ENTRANCE: "1" } : process.env,
 });
 process.exitCode = run.status ?? 1;

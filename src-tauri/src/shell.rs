@@ -14,10 +14,49 @@ fn page_ready(page: State<Page>) {
     page.ready.store(true, Ordering::Release);
 }
 
+#[cfg(feature = "test-entrance")]
+#[derive(Default)]
+struct Trials {
+    orders: std::sync::Mutex<Option<tauri::ipc::Channel<serde_json::Value>>>,
+    results: std::sync::Mutex<Option<std::sync::mpsc::Sender<serde_json::Value>>>,
+}
+
+#[cfg(feature = "test-entrance")]
+impl Trials {
+    fn run(&self, order: serde_json::Value) -> Option<serde_json::Value> {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        *self.results.lock().ok()? = Some(sender);
+        self.orders.lock().ok()?.as_ref()?.send(order).ok()?;
+        receiver.recv().ok()
+    }
+}
+
+#[cfg(feature = "test-entrance")]
+#[tauri::command]
+fn follow_trials(trials: State<Trials>, orders: tauri::ipc::Channel<serde_json::Value>) {
+    *trials.orders.lock().expect("a trial has crashed") = Some(orders);
+}
+
+#[cfg(feature = "test-entrance")]
+#[tauri::command]
+fn trial_result(trials: State<Trials>, result: serde_json::Value) {
+    if let Some(sender) = trials.results.lock().expect("a trial has crashed").take() {
+        let _ = sender.send(result);
+    }
+}
+
 pub fn run() {
-    tauri::Builder::default()
-        .manage(Page::default())
-        .invoke_handler(generate_handler![page_ready])
+    let builder = tauri::Builder::default().manage(Page::default());
+    #[cfg(feature = "test-entrance")]
+    let builder = builder.manage(Trials::default());
+    builder
+        .invoke_handler(generate_handler![
+            page_ready,
+            #[cfg(feature = "test-entrance")]
+            follow_trials,
+            #[cfg(feature = "test-entrance")]
+            trial_result,
+        ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -54,6 +93,10 @@ fn open_entrance(app: tauri::AppHandle) {
                 .get_webview_window(PROGRAM)
                 .and_then(|window| window.is_visible().ok()),
         }),
+        Request::Trial { order } => app
+            .state::<Trials>()
+            .run(order)
+            .unwrap_or_else(|| json!({ "error": "no page" })),
         Request::Quit => {
             app.exit(0);
             json!({ "quitting": true })

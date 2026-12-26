@@ -122,6 +122,8 @@ describe("B14 only features of the oldest web part", () => {
     expect(styleProblems("a { -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px) }")).toEqual([]);
     expect(styleProblems("@starting-style { a { color: red } }")).toEqual(["@starting-style"]);
     expect(styleProblems("a:has(b) { inset: 0; width: min(1px, 2px) }")).toEqual([]);
+    expect(styleProblems("a { clip: rect(1px, 1px, 1px, 1px) }")).toEqual([]);
+    expect(styleProblems("a { clip-path: rect(0 1px 1px 0) }").join()).toContain("rect");
     expect(styleProblems("a { colour: red }")).toEqual(["colour (unknown)"]);
   });
 
