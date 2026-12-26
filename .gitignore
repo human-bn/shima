@@ -1,0 +1,7 @@
+node_modules/
+dist/
+target/
+.tools/
+results/
+.DS_Store
+out/

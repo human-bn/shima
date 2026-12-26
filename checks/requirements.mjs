@@ -1,0 +1,15 @@
+import { files, json, text } from "./read.mjs";
+
+export const untested = (finished, tests) =>
+  finished
+    .filter((number) => !new RegExp(`\\b${number}\\b`).test(tests))
+    .map((number) => `${number} has no test`);
+
+export function requirements() {
+  const tests = ["checks", "src", "tests"]
+    .flatMap((folder) => files(folder, [".test.mjs", ".test.ts", ".test.tsx"]))
+    .concat(files("src-tauri/src", [".rs"]))
+    .map(text)
+    .join("\n");
+  return untested(json("checks/rounds.json").finished, tests);
+}

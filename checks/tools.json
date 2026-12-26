@@ -1,0 +1,12 @@
+{
+  "cargo-deny": {
+    "version": "0.22.3",
+    "license": "MIT OR Apache-2.0",
+    "address": "https://github.com/EmbarkStudios/cargo-deny/releases/download/",
+    "files": {
+      "darwin-arm64": ["aarch64-apple-darwin", "be9bf38764d7b87998a27cd1897e507161bd6ac18fca12609cb292b6853ba4c9"],
+      "linux-x64": ["x86_64-unknown-linux-musl", "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c"],
+      "win32-x64": ["x86_64-pc-windows-msvc", "244ce1116e926a0c16dec32fffcaac92f6580c14768c8609c3be6861291d724c"]
+    }
+  }
+}

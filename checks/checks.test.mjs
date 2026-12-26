@@ -1,0 +1,167 @@
+import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+import { tooYoung } from "./age.mjs";
+import { deny } from "./deny.mjs";
+import { codeProblems, styleProblems } from "./features.mjs";
+import { moduleHoles, partHoles } from "./holes.mjs";
+import { wrongKinds } from "./kinds.mjs";
+import { fits, wrongModules, wrongParts as wrongLicenses } from "./licenses.mjs";
+import { named } from "./names.mjs";
+import { direct, strangers } from "./places.mjs";
+import { json, root } from "./read.mjs";
+import { untested } from "./requirements.mjs";
+import { looseActions, looseCrates, looseModules, wrongParts } from "./versions.mjs";
+
+const slow = 60000;
+
+describe("B8 exact versions and checksums", () => {
+  test("a loose version is found", () => {
+    expect(looseModules({ dependencies: { a: "1.2.3", b: "^1.2.3" } })).toHaveLength(1);
+    const cargo = `[package]\nversion = "0.1.0"\n[dependencies]\na = "=1.2.3"\nb = "1.2.3"\nc = { version = "1", features = ["d"] }`;
+    expect(looseCrates(cargo)).toEqual(["b: 1.2.3 is not exact", "c: 1 is not exact"]);
+    expect(looseActions(`uses: a/b@v4\nuses: a/b@${"0".repeat(40)}`)).toHaveLength(1);
+  });
+
+  test("a changed file of an own copy is found", () => {
+    const right = createHash("sha256").update("right").digest("hex");
+    const parts = [{ name: "part", checksums: { file: right } }];
+    expect(wrongParts(parts, () => "right")).toEqual([]);
+    expect(wrongParts(parts, () => "wrong")).toHaveLength(1);
+  });
+
+  test("a version younger than seven days is found", () => {
+    const now = Date.parse("2026-12-26T00:00:00Z");
+    const list = [
+      { name: "old", version: "1.0.0", date: "2026-12-19T00:00:00Z" },
+      { name: "new", version: "1.0.0", date: "2026-12-19T00:00:01Z" },
+      { name: "unknown", version: "1.0.0" },
+      { name: "allowed", version: "1.0.0", date: "2026-12-25T00:00:00Z" },
+    ];
+    const found = tooYoung(list, { "allowed@1.0.0": "closes a hole" }, now);
+    expect(found.map(({ name }) => name)).toEqual(["new", "unknown"]);
+  });
+});
+
+describe("B9 one place for each part", () => {
+  const map = { one: { tauri: "src-tauri/src/shell.rs", "@tauri-apps/api": "src/system/bridge.ts" } };
+
+  test("a use in another place is found", () => {
+    const code = [
+      { path: "src-tauri/src/shell.rs", content: "use tauri::App;" },
+      { path: "src-tauri/src/main.rs", content: "fn a(_: &tauri::App) {}" },
+      { path: "src-tauri/src/other.rs", content: "use tauri_build::x;" },
+      { path: "src/system/bridge.ts", content: 'import { invoke } from "@tauri-apps/api/core";' },
+      { path: "src/Page.tsx", content: 'import { invoke } from "@tauri-apps/api/core";' },
+    ];
+    expect(strangers(code, map)).toEqual([
+      "tauri is used in src-tauri/src/main.rs, allowed is only src-tauri/src/shell.rs",
+      "@tauri-apps/api is used in src/Page.tsx, allowed is only src/system/bridge.ts",
+    ]);
+  });
+
+  test("every direct part is listed", () => {
+    const cargo = `[dependencies]\na = "1"\n[target.'cfg(windows)'.dependencies]\nb.workspace = true\n[build-dependencies.c]\nversion = "1"\n[lints.rust]\nd = "deny"`;
+    expect(direct({ dependencies: { e: "1" } }, cargo)).toEqual(["e", "a", "b", "c"]);
+  });
+});
+
+describe("B11 licenses and holes", () => {
+  const allowed = json("checks/allowed.json");
+
+  test("license terms are read", () => {
+    const list = ["MIT", "Apache-2.0"];
+    expect(fits("MIT OR GPL-3.0-only", list)).toBe(true);
+    expect(fits("MIT/Apache-2.0", list)).toBe(true);
+    expect(fits("MIT AND GPL-3.0-only", list)).toBe(false);
+    expect(fits("(MIT OR GPL-3.0-only) AND Apache-2.0", list)).toBe(true);
+    expect(fits("Apache-2.0 WITH LLVM-exception", list)).toBe(false);
+    expect(fits(undefined, list)).toBe(false);
+  });
+
+  test("a page library with a wrong license is found", () => {
+    const list = [
+      { name: "a", version: "1.0.0", license: "GPL-3.0-only" },
+      { name: "b", version: "1.0.0", license: "MIT" },
+    ];
+    expect(wrongModules(list, allowed.licenses)).toEqual(["a 1.0.0: license GPL-3.0-only"]);
+  });
+
+  test("a font license fits only a font", () => {
+    const font = { name: "a", version: "1", license: "OFL-1.1", kind: "font" };
+    expect(wrongLicenses([font], allowed)).toEqual([]);
+    expect(wrongLicenses([{ ...font, kind: "code" }], allowed)).toHaveLength(1);
+  });
+
+  test("a Rust library with a wrong license is found", async () => {
+    const found = await deny(["licenses"], "checks/fixtures/license/Cargo.toml");
+    expect(found.join()).toContain("GPL-3.0");
+  }, slow);
+
+  test("a Rust library with a known hole is found", async () => {
+    const found = await deny(["advisories"], "checks/fixtures/hole/Cargo.toml");
+    expect(found.join()).toContain("RUSTSEC-2020-0071");
+  }, slow);
+
+  test("a page library with a known hole is found", () => {
+    expect(moduleHoles(join(root, "checks/fixtures/hole")).join()).toContain("minimist");
+  }, slow);
+
+  test("an own copy with a known hole is found", async () => {
+    const part = { name: "old", commit: "6879efc2c1596d11a6a6ad296f80063b558d5e0f" };
+    expect((await partHoles([part])).length).toBeGreaterThan(0);
+  }, slow);
+});
+
+describe("B14 only features of the oldest web part", () => {
+  test("a style that is too new is found", () => {
+    expect(styleProblems("a { text-box: trim-both cap alphabetic; color: red }")).toEqual(["text-box"]);
+    expect(styleProblems("a { backdrop-filter: blur(28px) }")).toEqual(["backdrop-filter"]);
+    expect(styleProblems("a { -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px) }")).toEqual([]);
+    expect(styleProblems("@starting-style { a { color: red } }")).toEqual(["@starting-style"]);
+    expect(styleProblems("a:has(b) { inset: 0; width: min(1px, 2px) }")).toEqual([]);
+    expect(styleProblems("a { colour: red }")).toEqual(["colour (unknown)"]);
+  });
+
+  test("code that is too new is found", () => {
+    expect(codeProblems("a.ts", "Promise.try(() => 1)")).toEqual([".try"]);
+    expect(codeProblems("a.ts", "document.startViewTransition(() => {})")).toEqual([".startViewTransition"]);
+    expect(codeProblems("a.ts", "new Set([1]).has(1); document.body.focus()")).toEqual([]);
+  });
+});
+
+describe("B17 both kinds of chips", () => {
+  const program = (types) => {
+    const bytes = Buffer.alloc(8 + types.length * 20);
+    bytes.writeUInt32BE(0xcafebabe, 0);
+    bytes.writeUInt32BE(types.length, 4);
+    types.forEach((type, index) => bytes.writeUInt32BE(type, 8 + index * 20));
+    return bytes;
+  };
+
+  test.each([
+    ["both", [0x01000007, 0x0100000c], 0],
+    ["only Apple", [0x0100000c], 1],
+    ["only Intel", [0x01000007], 1],
+  ])("%s", (_, types, count) => {
+    const folder = mkdtempSync(join(tmpdir(), "kinds-"));
+    writeFileSync(join(folder, "program"), program(types));
+    expect(wrongKinds(folder)).toHaveLength(count);
+    rmSync(folder, { recursive: true });
+  });
+});
+
+test("a name outside its file is found", () => {
+  const brand = { name: "Brand", identifier: "org.example.brand" };
+  const code = [
+    { path: "a", content: "hello Brand" },
+    { path: "b", content: "hello" },
+  ];
+  expect(named(code, brand)).toHaveLength(1);
+});
+
+test("a requirement without a test is found", () => {
+  expect(untested(["A1", "A11"], "describe('A11')")).toEqual(["A1 has no test"]);
+});
