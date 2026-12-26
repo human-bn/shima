@@ -1,0 +1,130 @@
+{
+  "step2": {
+    "width": 580,
+    "height": 748,
+    "x": 756,
+    "y": -40,
+    "shapes": [
+      {
+        "x": 80,
+        "y": 80,
+        "width": 40,
+        "height": 40,
+        "radius": 20,
+        "kind": "cg"
+      },
+      {
+        "x": 128,
+        "y": 80,
+        "width": 40,
+        "height": 40,
+        "radius": 20,
+        "kind": "cg"
+      },
+      {
+        "x": 176,
+        "y": 80,
+        "width": 40,
+        "height": 40,
+        "radius": 20,
+        "kind": "cg"
+      },
+      {
+        "x": 241,
+        "y": 80,
+        "width": 40,
+        "height": 40,
+        "radius": 20,
+        "kind": "cg"
+      },
+      {
+        "x": 289,
+        "y": 80,
+        "width": 40,
+        "height": 40,
+        "radius": 20,
+        "kind": "cg"
+      },
+      {
+        "x": 80,
+        "y": 132,
+        "width": 249,
+        "height": 44,
+        "radius": 22,
+        "kind": "glass"
+      },
+      {
+        "x": 80,
+        "y": 188,
+        "width": 420,
+        "height": 480,
+        "radius": 20,
+        "kind": "glass"
+      }
+    ]
+  },
+  "step8": {
+    "width": 580,
+    "height": 748,
+    "x": 1020,
+    "y": 136,
+    "shapes": [
+      {
+        "x": 246,
+        "y": 628,
+        "width": 40,
+        "height": 40,
+        "radius": 20,
+        "kind": "cg"
+      },
+      {
+        "x": 294,
+        "y": 628,
+        "width": 40,
+        "height": 40,
+        "radius": 20,
+        "kind": "cg"
+      },
+      {
+        "x": 342,
+        "y": 628,
+        "width": 40,
+        "height": 40,
+        "radius": 20,
+        "kind": "cg"
+      },
+      {
+        "x": 407,
+        "y": 628,
+        "width": 40,
+        "height": 40,
+        "radius": 20,
+        "kind": "cg"
+      },
+      {
+        "x": 455,
+        "y": 628,
+        "width": 40,
+        "height": 40,
+        "radius": 20,
+        "kind": "cg"
+      },
+      {
+        "x": 246,
+        "y": 80,
+        "width": 249,
+        "height": 44,
+        "radius": 22,
+        "kind": "glass"
+      },
+      {
+        "x": 80,
+        "y": 136,
+        "width": 420,
+        "height": 480,
+        "radius": 20,
+        "kind": "glass"
+      }
+    ]
+  }
+}

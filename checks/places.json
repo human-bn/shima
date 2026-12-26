@@ -20,6 +20,10 @@
     "mathquill": [
       "src/math/",
       "tools/mathquill.mjs"
-    ]
+    ],
+    "objc2": "src-tauri/src/mac/",
+    "objc2-app-kit": "src-tauri/src/mac/",
+    "objc2-foundation": "src-tauri/src/mac/",
+    "windows": "src-tauri/src/win/"
   }
 }

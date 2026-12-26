@@ -12,6 +12,7 @@ export function uses(name, path, code) {
 export function strangers(code, { one }) {
   return Object.entries(one).flatMap(([name, place]) =>
     code
+      .filter(({ path }) => path.endsWith(".rs") === [place].flat()[0].startsWith("src-tauri/"))
       .filter(({ path }) => ![place].flat().some((start) => path.startsWith(start)))
       .filter(({ path, content }) => uses(name, path, content))
       .map(({ path }) => `${name} is used in ${path}, allowed is only ${[place].flat().join(", ")}`),

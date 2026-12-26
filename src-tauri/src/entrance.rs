@@ -13,6 +13,7 @@ pub const MARK: &str = "test-entrance-is-open";
 pub enum Request {
     State,
     Trial { order: Value },
+    Toggle,
     Quit,
 }
 

@@ -18,6 +18,14 @@ serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 tauri = { version = "=2.13.1", default-features = false, features = ["wry", "compression", "common-controls-v6", "macos-private-api"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "=0.6.5"
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "NSColor", "NSEvent", "NSGraphics", "NSPanel", "NSResponder", "NSScreen", "NSView", "NSWindow", "objc2-core-foundation"] }
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSArray", "NSGeometry", "objc2-core-foundation"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 

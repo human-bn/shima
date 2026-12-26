@@ -55,6 +55,7 @@ describe("B9 one place for each part", () => {
       { path: "src-tauri/src/other.rs", content: "use tauri_build::x;" },
       { path: "src/system/bridge.ts", content: 'import { invoke } from "@tauri-apps/api/core";' },
       { path: "src/Page.tsx", content: 'import { invoke } from "@tauri-apps/api/core";' },
+      { path: "src/word.ts", content: 'const word = "tauri";' },
     ];
     expect(strangers(code, map)).toEqual([
       "tauri is used in src-tauri/src/main.rs, allowed is only src-tauri/src/shell.rs",
