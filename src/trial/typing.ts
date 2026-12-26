@@ -12,7 +12,7 @@ function press(key: string) {
   target?.dispatchEvent(new KeyboardEvent("keyup", settings));
 }
 
-export async function typing({ count, rate }: { count: number; rate: number }) {
+export async function typing({ count, rate }: { count: number; rate?: number }) {
   const place = document.body.appendChild(document.createElement("span"));
   await Promise.all([...document.fonts].map((font) => font.load()));
   const field = formula(place, () => {});
@@ -20,7 +20,7 @@ export async function typing({ count, rate }: { count: number; rate: number }) {
   const times: number[] = [];
   const begin = performance.now();
   for (let index = 0; index < count; index++) {
-    await pause(begin + (index * 1000) / rate - performance.now());
+    if (rate) await pause(begin + (index * 1000) / rate - performance.now());
     const start = performance.now();
     press(text.charAt(index % text.length));
     place.getBoundingClientRect();

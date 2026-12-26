@@ -5,7 +5,7 @@ test("MathQuill takes every typed character (MR11)", async () => {
   const program = start(process.env.TEST_PROGRAM);
   await program.next();
   await expect.poll(async () => (await program.ask({ do: "state" })).pageReady, { timeout: 20000 }).toBe(true);
-  const order = { trial: "typing", count: 20, rate: 20 };
+  const order = { trial: "typing", count: 20 };
   const result = await program.ask({ do: "trial", order });
   expect(result.error).toBeUndefined();
   expect(result.times).toHaveLength(20);
