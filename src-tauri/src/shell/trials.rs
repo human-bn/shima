@@ -86,7 +86,11 @@ mod only_here {
         place::{self, Area},
     };
 
-    fn spots(app: &AppHandle, view: &str) -> Option<(u32, Vec<(Area, f64)>)> {
+    fn spots(
+        app: &AppHandle,
+        view: &str,
+        more: Option<(f64, f64)>,
+    ) -> Option<(u32, Vec<(Area, f64)>)> {
         let view = view.to_owned();
         ask(app, move |app| {
             let layout = place::layout(system::display(app)?);
@@ -95,25 +99,24 @@ mod only_here {
                 |x: f64, y: f64| Area::new(layout.canvas.x + x, layout.canvas.y + y, 1.0, 1.0);
             let (row, window) = (layout.row, layout.views.get(&view)?.window);
             let middle = row.y + row.height / 2.0;
-            Some((
-                u32::try_from(number).ok()?,
-                vec![
-                    (spot(row.x + 6.0, middle), 0.5),
-                    (
-                        spot(
-                            window.x + window.width / 2.0,
-                            window.y + window.height / 2.0,
-                        ),
-                        0.5,
+            let mut spots = vec![
+                (spot(row.x + 6.0, middle), 0.5),
+                (
+                    spot(
+                        window.x + window.width / 2.0,
+                        window.y + window.height / 2.0,
                     ),
-                ],
-            ))
+                    0.5,
+                ),
+            ];
+            spots.extend(more.map(|(x, y)| (spot(x, y), -1.0)));
+            Some((u32::try_from(number).ok()?, spots))
         })?
     }
 
-    pub fn time_opening(app: &AppHandle, longer: u64) -> Value {
+    pub fn time_opening(app: &AppHandle, longer: u64, spot: Option<(f64, f64)>) -> Value {
         let first = held(&app.state::<Program>().apps)[0].clone();
-        let Some((number, spots)) = spots(app, &first) else {
+        let Some((number, spots)) = spots(app, &first, spot) else {
             return json!({ "error": "no display" });
         };
         let begin = Instant::now();
@@ -173,6 +176,7 @@ mod only_here {
     pub fn describe_icon(app: &AppHandle) -> Value {
         json!({
             "name": ask(app, |_| icon::name()).flatten(),
+            "colored": ask(app, |_| icon::colored()).flatten(),
             "accessory": ask(app, |_| panel::with(panel::Panel::accessory)).flatten(),
         })
     }
@@ -235,7 +239,7 @@ mod only_here {
         json!({ "error": "not built for this system" })
     }
 
-    pub fn time_opening(_: &AppHandle, _: u64) -> Value {
+    pub fn time_opening(_: &AppHandle, _: u64, _: Option<(f64, f64)>) -> Value {
         missing()
     }
 
@@ -290,7 +294,7 @@ pub fn open_entrance(app: AppHandle) {
                 json!({ "clicked": true })
             }
             Request::Icon => only_here::describe_icon(&app),
-            Request::Open { longer } => only_here::time_opening(&app, longer),
+            Request::Open { longer, spot } => only_here::time_opening(&app, longer, spot),
             Request::Hold {
                 moment,
                 open,

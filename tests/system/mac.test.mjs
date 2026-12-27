@@ -36,7 +36,11 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
         await expect.poll(program.state).toMatchObject({ visible: true, keyboard: true });
         expect(await behind.state()).toMatchObject({ key: false, front: true, seen: true, full });
         await program.ask({ do: "toggle" });
-        await expect.poll(async () => (await behind.state()).key, { timeout: 100, interval: 5 }).toBe(true);
+        const begin = performance.now();
+        let other = await behind.state();
+        while (!other.key && performance.now() - begin < 2000) other = await behind.state();
+        expect(other).toMatchObject({ key: true, active: true, front: true });
+        expect(performance.now() - begin).toBeLessThan(100);
         await expect.poll(program.state).toMatchObject({ visible: false });
       }
       await program.quit();
@@ -53,7 +57,7 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     await expect.poll(async () => (await parts(program)).badge.map(({ opacity }) => opacity)).toEqual([1, 1, 1]);
     for (let round = 0; round < 3; round++) {
       await behind.take();
-      await expect.poll(async () => (await behind.state()).key).toBe(true);
+      await expect.poll(behind.state).toMatchObject({ key: true, active: true, front: true });
       await pause(200);
       expect(await program.state()).toMatchObject({ open: true, visible: true, keyboard: false });
       expect((await parts(program)).badge.map(({ opacity }) => opacity)).toEqual([0, 0, 0]);
@@ -97,9 +101,36 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     await behind.quit();
   }, 40000);
 
-  test("the icon stands in the bar under its name, and nothing stands in the Dock (A1, A2)", async () => {
+  test("work goes on while another app is shown, and nothing of the last use returns (A15, A24, A50)", async () => {
     const program = await ready();
-    expect(await program.ask({ do: "icon" })).toEqual({ name: json("branding.json").name, accessory: true });
+    const { panes } = (await program.ask({ do: "layout" })).layout;
+    const { window } = panes.converter;
+    const spot = [window.x + window.width - 40, window.y + 150];
+    await program.ask({ do: "job", start: true });
+    for (let round = 0; round < 20; round++) {
+      const { looks } = await program.ask({ do: "open", longer: 60, spot });
+      expect(Math.max(...looks.map(([, [, , old]]) => old))).toBeLessThan(0.02);
+      await pause(200);
+      await press(program, "3");
+      await expect.poll(() => view(program)).toBe("converter");
+      await pause(200);
+      await program.ask({ do: "click" });
+      await expect.poll(program.state).toMatchObject({ visible: false });
+    }
+    const { seconds } = await program.ask({ do: "job", start: false });
+    expect(seconds).toBeGreaterThan(8);
+    await program.quit();
+  }, 60000);
+
+  test("the icon stands in the bar under its name, and nothing stands in the Dock (A1, A2, A3)", async () => {
+    const program = await ready();
+    const icon = () => program.ask({ do: "icon" });
+    const { name } = json("branding.json");
+    expect(await icon()).toEqual({ name, accessory: true, colored: false });
+    await program.ask({ do: "toggle" });
+    expect(await icon()).toEqual({ name, accessory: true, colored: true });
+    await program.ask({ do: "toggle" });
+    expect(await icon()).toEqual({ name, accessory: true, colored: false });
     await program.quit();
   }, 30000);
 

@@ -171,6 +171,12 @@ pub fn name() -> Option<String> {
 }
 
 #[cfg(feature = "test-entrance")]
+pub fn colored() -> Option<bool> {
+    let main = MainThreadMarker::new()?;
+    with(|icon| Some(!icon.item.button(main)?.image()?.isTemplate()))?
+}
+
+#[cfg(feature = "test-entrance")]
 pub fn click() {
     if let Some(main) = MainThreadMarker::new() {
         with(|icon| {

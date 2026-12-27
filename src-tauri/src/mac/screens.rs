@@ -3,7 +3,7 @@ use objc2_app_kit::{NSEvent, NSScreen, NSStatusBar};
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 
 use super::icon;
-use crate::place::{Area, Display, Edge};
+use crate::place::{self, Area, Display};
 
 pub fn plain(place: Area) -> NSRect {
     NSRect::new(
@@ -36,47 +36,24 @@ fn area(rect: NSRect, main: MainThreadMarker) -> Area {
     )
 }
 
-fn holds(area: Area, x: f64, y: f64) -> bool {
-    (area.x..area.right()).contains(&x) && (area.y..area.bottom()).contains(&y)
-}
-
 pub fn pointer(main: MainThreadMarker) -> (f64, f64) {
     let pointer = NSEvent::mouseLocation();
     (pointer.x, top(main) - pointer.y)
 }
 
 pub fn in_use(main: MainThreadMarker) -> Option<Display> {
-    let screens: Vec<_> = NSScreen::screens(main)
+    let hidden_bar = NSStatusBar::systemStatusBar().thickness();
+    let displays: Vec<_> = NSScreen::screens(main)
         .iter()
         .map(|screen| {
-            (
-                area(screen.frame(), main),
-                area(screen.visibleFrame(), main),
-            )
+            let whole = area(screen.frame(), main);
+            let bar = area(screen.visibleFrame(), main).y - whole.y;
+            (whole, if bar > 0.0 { bar } else { hidden_bar })
         })
         .collect();
-    let (x, y) = pointer(main);
-    let (screen, free) = *screens
-        .iter()
-        .find(|(screen, _)| holds(*screen, x, y))
-        .or(screens.first())?;
-    let icon = icon::place().map(|rect| area(rect, main));
-    let own = icon.and_then(|icon| {
-        let center = icon.x + icon.width / 2.0;
-        screens
-            .iter()
-            .find(|(screen, _)| holds(*screen, center, icon.y + icon.height / 2.0))
-            .map(|(from, _)| from.right() - center)
+    let icon = icon::place().map(|rect| {
+        let icon = area(rect, main);
+        (icon.x + icon.width / 2.0, icon.y + icon.height / 2.0)
     });
-    let bar_size = if free.y > screen.y {
-        free.y - screen.y
-    } else {
-        NSStatusBar::systemStatusBar().thickness()
-    };
-    Some(Display {
-        area: screen,
-        bar: Edge::Top,
-        bar_size,
-        icon: own.map(|from_right| (screen.right() - from_right, screen.y)),
-    })
+    place::in_use(&displays, pointer(main), icon)
 }

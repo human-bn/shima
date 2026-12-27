@@ -21,6 +21,7 @@ pub enum Request {
     Open {
         #[serde(default)]
         longer: u64,
+        spot: Option<(f64, f64)>,
     },
     Hold {
         moment: f64,

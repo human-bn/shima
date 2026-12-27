@@ -122,6 +122,29 @@ impl Layout {
     }
 }
 
+/// The display in use is the one with the pointer. The icon keeps its distance from the right edge,
+/// because the bar looks the same on every display.
+#[cfg_attr(windows, allow(dead_code))]
+pub fn in_use(
+    displays: &[(Area, f64)],
+    pointer: (f64, f64),
+    icon: Option<(f64, f64)>,
+) -> Option<Display> {
+    let on = |(x, y): (f64, f64)| {
+        displays
+            .iter()
+            .find(|(area, _)| area.holds_rounded(0.0, x, y))
+    };
+    let (area, bar_size) = *on(pointer).or(displays.first())?;
+    let from_right = icon.and_then(|icon| Some(on(icon)?.0.right() - icon.0));
+    Some(Display {
+        area,
+        bar: Edge::Top,
+        bar_size,
+        icon: from_right.map(|from_right| (area.right() - from_right, area.y)),
+    })
+}
+
 pub fn button_places() -> [f64; 5] {
     let (app, gap) = (LOOK.size("app"), LOOK.size("app-gap"));
     let after = 3.0 * app + 2.0 * gap + 2.0 * LOOK.size("divider-gap") + LOOK.size("divider");
@@ -312,6 +335,29 @@ mod tests {
         let lowest = on(780.0, 300.0, Edge::Top, 28.0, None);
         assert_eq!(seen(&lowest, "juno").1.height, 320.0);
         assert_eq!(seen(&lowest, "math").1.height, 240.0);
+    }
+
+    #[test]
+    fn it_opens_on_the_display_with_the_pointer_a9_a10() {
+        let first = (Area::new(0.0, 0.0, 1440.0, 900.0), 28.0);
+        let second = (Area::new(1440.0, -180.0, 1920.0, 1080.0), 24.0);
+        let icon = Some((960.0, 14.0));
+        let place = |pointer| {
+            let display = in_use(&[first, second], pointer, icon).unwrap();
+            seen(&layout(display), "juno").0
+        };
+        assert_eq!(place((700.0, 500.0)), Area::new(836.0, 40.0, 249.0, 40.0));
+        let right = Area::new(3360.0 - 604.0, -180.0 + 24.0 + 12.0, 249.0, 40.0);
+        assert_eq!(place((1500.0, -100.0)), right);
+    }
+
+    #[test]
+    fn it_moves_to_the_display_that_is_left_a33() {
+        let left = (Area::new(0.0, 0.0, 1440.0, 900.0), 28.0);
+        let display = in_use(&[left], (2000.0, 300.0), Some((960.0, 14.0))).unwrap();
+        assert_eq!(display.area, left.0);
+        let nowhere = in_use(&[left], (2000.0, 300.0), Some((2500.0, 14.0))).unwrap();
+        assert_eq!(seen(&layout(nowhere), "juno").0.right(), 1424.0);
     }
 
     #[test]

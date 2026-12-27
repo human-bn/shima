@@ -2,7 +2,7 @@ import { files, json, text } from "./read.mjs";
 
 export const untested = (finished, tests) =>
   finished
-    .filter((number) => !new RegExp(`\\b${number}\\b`).test(tests))
+    .filter((number) => !new RegExp(`(?<![a-z0-9])${number}(?![a-z0-9])`, "i").test(tests))
     .map((number) => `${number} has no test`);
 
 export function requirements() {
