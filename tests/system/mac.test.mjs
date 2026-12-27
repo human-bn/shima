@@ -38,11 +38,13 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     test(`another program ${full ? "in full screen " : ""}keeps its place and gets the keyboard back (A7, A8, A41)`, async () => {
       const behind = await other(path, full);
       const program = await ready();
-      expect(await behind.state()).toMatchObject({ key: true, front: true, full });
+      const before = { key: true, front: true, full };
+      expect(await until("the other program is ready", behind.state, before)).toMatchObject(before);
       for (let round = 0; round < 3; round++) {
         await program.ask({ do: "toggle" });
         await expect.poll(program.state).toMatchObject({ visible: true, keyboard: true });
-        expect(await behind.state()).toMatchObject({ key: false, front: true, seen: true, full });
+        const during = { key: false, front: true, seen: true, full };
+        expect(await until("the other program knows it", behind.state, during)).toMatchObject(during);
         await program.ask({ do: "toggle" });
         const back = { key: true, active: true, front: true };
         const now = await until("the other program has the keyboard", behind.state, back);
