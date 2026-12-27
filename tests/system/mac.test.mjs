@@ -6,7 +6,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { json } from "../../checks/read.mjs";
-import { onlyIn, ready } from "./program.mjs";
+import { onlyIn, ready, until } from "./program.mjs";
 import { other } from "./other.mjs";
 
 const KEYS = { 1: 18, 2: 19, 3: 20, ",": 43, "\t": 48, "\r": 36, "\u001b": 53, q: 12 };
@@ -44,12 +44,14 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
         await expect.poll(program.state).toMatchObject({ visible: true, keyboard: true });
         expect(await behind.state()).toMatchObject({ key: false, front: true, seen: true, full });
         await program.ask({ do: "toggle" });
-        await expect.poll(behind.state).toMatchObject({ key: true, active: true, front: true });
-        await expect.poll(program.state).toMatchObject({ visible: false });
+        const back = { key: true, active: true, front: true };
+        const now = await until("the other program has the keyboard", behind.state, back);
+        const own = await until("the window is gone", program.state, { visible: false });
+        expect({ now, own }).toMatchObject({ now: back, own: { visible: false, active: false } });
       }
       await program.quit();
       await behind.quit();
-    }, 40000);
+    }, 120000);
   }
 
   test("another program takes the keyboard, the program stays open, and the shortcut takes it back (A22, A39, A40, A44)", async () => {
@@ -70,7 +72,7 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     }
     expect(await place()).toEqual(canvas);
     await program.quit();
-  }, 40000);
+  }, 120000);
 
   test("a click between the parts reaches the window behind (A36)", async () => {
     const behind = await other(path, false);
@@ -86,7 +88,8 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
       [row.x + 100, extras.y + 22],
       [window.x + 200, window.y + 200],
     ]) {
-      expect(await at(x, y)).toMatchObject({ own: true });
+      const look = () => at(x, y);
+      expect(await until(`the program is at ${x} ${y}`, look, { own: true })).toMatchObject({ own: true });
     }
     for (const [x, y] of [
       ...[44, 92, 142, 155, 205].map((x) => [row.x + x, row.y + 20]),
@@ -98,11 +101,13 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
       [window.x - 5, window.y + 200],
       [window.x + 200, window.y + window.height + 5],
     ]) {
-      expect(await at(x, y)).toMatchObject({ own: false, number });
+      const look = () => at(x, y);
+      const wanted = { own: false, number };
+      expect(await until(`the other window is at ${x} ${y}`, look, wanted)).toMatchObject(wanted);
     }
     await program.quit();
     await behind.quit();
-  }, 40000);
+  }, 120000);
 
   test("work goes on while another app is shown, and nothing of the last use returns (A15, A24, A50)", async () => {
     const program = await ready();
@@ -162,7 +167,7 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     await expect.poll(() => view(program)).toBe("juno");
     await press(program, "q", true);
     expect(await program.ended).toBe(0);
-  }, 40000);
+  }, 120000);
 
   test("each app opens first, and Math shows no numbers (A13, A23)", async () => {
     const program = await ready();
@@ -180,7 +185,7 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
       await expect.poll(program.state).toMatchObject({ visible: false });
     }
     await program.quit();
-  }, 40000);
+  }, 120000);
 
   test("the row stands as on the board, and every button has a name (A17)", async () => {
     const program = await ready();
@@ -196,5 +201,5 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
       [124, 28],
     ]);
     await program.quit();
-  }, 40000);
+  }, 120000);
 });

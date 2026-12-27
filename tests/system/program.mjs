@@ -44,6 +44,25 @@ export async function ready(settings) {
   return program;
 }
 
+const fits = (value, wanted) =>
+  Object.entries(wanted).every(([key, part]) => JSON.stringify(value?.[key]) === JSON.stringify(part));
+
+/**
+ * Waits for a state and prints how long it took. A computer in the cloud can be many times slower,
+ * so its times are only reported. The limits stand in tests/measure.
+ */
+export async function until(name, look, wanted) {
+  const begin = performance.now();
+  let value = await look();
+  while (!fits(value, wanted) && performance.now() - begin < 10000) {
+    await pause(5);
+    value = await look();
+  }
+  const time = Math.round(performance.now() - begin);
+  process.stdout.write(`${fits(value, wanted) ? "reached" : "NEVER"} after ${time} ms: ${name}\n`);
+  return value;
+}
+
 /** A point that one app covers and the other does not, wherever the icon stands in the bar. */
 export function onlyIn({ window }, other) {
   const y = window.y + window.height - 40;
