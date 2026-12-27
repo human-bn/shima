@@ -1,0 +1,232 @@
+{
+  "colors": {
+    "accent": "#e5702a",
+    "on-accent": "#ffffff",
+    "text": [
+      "#f7f1ea",
+      "#1f1b18"
+    ],
+    "secondary": [
+      "#c9bfb5",
+      "#5f574f"
+    ],
+    "faint": [
+      "#8f867d",
+      "#857c73"
+    ],
+    "on-text": [
+      "#141413",
+      "#f7f1ea"
+    ],
+    "glass": [
+      "rgba(44, 38, 34, 0.86)",
+      "rgba(250, 247, 242, 0.86)"
+    ],
+    "solid": [
+      "#2d2723",
+      "#f9f6f1"
+    ],
+    "control": [
+      "rgba(255, 255, 255, 0.08)",
+      "rgba(0, 0, 0, 0.05)"
+    ],
+    "hover": [
+      "rgba(255, 255, 255, 0.11)",
+      "rgba(0, 0, 0, 0.06)"
+    ],
+    "selected": [
+      "rgba(255, 255, 255, 0.16)",
+      "rgba(0, 0, 0, 0.08)"
+    ],
+    "line": [
+      "rgba(255, 255, 255, 0.09)",
+      "rgba(0, 0, 0, 0.09)"
+    ],
+    "control-border": [
+      "rgba(255, 255, 255, 0.13)",
+      "rgba(0, 0, 0, 0.13)"
+    ],
+    "window-border": [
+      "rgba(255, 255, 255, 0.16)",
+      "rgba(0, 0, 0, 0.14)"
+    ],
+    "strong": [
+      "rgba(255, 255, 255, 0.34)",
+      "rgba(0, 0, 0, 0.34)"
+    ],
+    "highlight": [
+      "rgba(255, 255, 255, 0.1)",
+      "rgba(255, 255, 255, 0.7)"
+    ],
+    "scrollbar": [
+      "rgba(255, 255, 255, 0.28)",
+      "rgba(0, 0, 0, 0.25)"
+    ],
+    "focused": [
+      "rgba(255, 255, 255, 0.045)",
+      "rgba(0, 0, 0, 0.035)"
+    ],
+    "darker-box": [
+      "rgba(0, 0, 0, 0.24)",
+      "rgba(0, 0, 0, 0.045)"
+    ],
+    "green": [
+      "#5fd08a",
+      "#17804a"
+    ],
+    "red-text": [
+      "#ff6b6b",
+      "#c62f35"
+    ],
+    "red-button": "#c62f35",
+    "dim": [
+      "rgba(8, 10, 12, 0.46)",
+      "rgba(8, 10, 12, 0.34)"
+    ],
+    "accent-hover": "color-mix(in srgb, var(--accent) 86%, #000)",
+    "accent-tint": "color-mix(in srgb, var(--accent) 14%, transparent)",
+    "red-tint": "color-mix(in srgb, var(--red-text) 14%, transparent)",
+    "knob": "#ffffff"
+  },
+  "shadows": {
+    "button": {
+      "down": 6,
+      "blur": 18,
+      "strength": [
+        0.22,
+        0.22
+      ]
+    },
+    "window": {
+      "down": 24,
+      "blur": 56,
+      "strength": [
+        0.38,
+        0.2
+      ]
+    },
+    "menu": {
+      "down": 12,
+      "blur": 32,
+      "strength": [
+        0.28,
+        0.28
+      ]
+    }
+  },
+  "times": {
+    "small": 80,
+    "medium": 120,
+    "large": 160,
+    "dots": 1200,
+    "dots-apart": 160
+  },
+  "curve": [
+    0.2,
+    0.8,
+    0.2,
+    1
+  ],
+  "sizes": {
+    "app": 40,
+    "app-gap": 8,
+    "divider": 1,
+    "divider-height": 20,
+    "divider-gap": 12,
+    "badge": 15,
+    "badge-corner": 8,
+    "badge-over": 3,
+    "badge-text": 10,
+    "badge-line": 16,
+    "icon": 18,
+    "icon-line": 1.7,
+    "border": 1,
+    "ring": 1.5,
+    "focus-gap": 2,
+    "focus-ring": 4,
+    "part-gap": 12,
+    "extras-height": 44,
+    "corner": 20,
+    "extras-corner": 22,
+    "edge": 16,
+    "canvas-edge": 8,
+    "bar-icon-width": 28,
+    "bar-icon-height": 22,
+    "bar-icon-corner": 6,
+    "bar-icon-drawing": 16,
+    "space-1": 4,
+    "space-2": 8,
+    "space-3": 12,
+    "space-4": 16,
+    "space-5": 24,
+    "text-small": 12,
+    "line-small": 16,
+    "text": 13,
+    "line": 20,
+    "text-title": 14,
+    "text-math": 21,
+    "line-math": 28,
+    "control": 36,
+    "control-corner": 10,
+    "compact": 28,
+    "compact-corner": 8,
+    "compact-edge": 10,
+    "row": 40,
+    "item": 34,
+    "menu-corner": 12,
+    "segment-gap": 2,
+    "button-gap": 6,
+    "icon-button": 32,
+    "icon-small": 16,
+    "switch-width": 36,
+    "switch-height": 20,
+    "knob": 16,
+    "check-corner": 4,
+    "mark-line": 1.5,
+    "mark-ring": 5,
+    "dot": 6,
+    "dot-gap": 4,
+    "icon-check": 12,
+    "icon-search": 16,
+    "line-strong": 2.2,
+    "line-check": 3
+  },
+  "closed": {
+    "fan": 0.55,
+    "up": 6,
+    "window-scale": 0.985,
+    "badge-scale": 0.6,
+    "extras-up": 6
+  },
+  "panes": {
+    "juno": {
+      "width": 420,
+      "height": 480,
+      "least": 320,
+      "extras": true,
+      "typing": false
+    },
+    "math": {
+      "width": 420,
+      "height": 440,
+      "least": 240,
+      "extras": false,
+      "typing": true
+    },
+    "converter": {
+      "width": 560,
+      "height": 307,
+      "least": 307,
+      "extras": false,
+      "typing": false
+    },
+    "settings": {
+      "width": 600,
+      "height": 480,
+      "least": 320,
+      "extras": false,
+      "typing": false
+    }
+  },
+  "off": 0.4
+}

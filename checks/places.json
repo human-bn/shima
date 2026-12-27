@@ -15,7 +15,10 @@
     "@tauri-apps/api": "src/system/bridge.ts",
     "@tauri-apps/cli": "tools/tauri.mjs",
     "@mdn/browser-compat-data": "checks/features.mjs",
-    "tauri": "src-tauri/src/shell.rs",
+    "tauri": [
+      "src-tauri/src/shell.rs",
+      "src-tauri/src/shell/"
+    ],
     "tauri-build": "src-tauri/build.rs",
     "mathquill": [
       "src/math/",
@@ -24,6 +27,11 @@
     "objc2": "src-tauri/src/mac/",
     "objc2-app-kit": "src-tauri/src/mac/",
     "objc2-foundation": "src-tauri/src/mac/",
-    "windows": "src-tauri/src/win/"
+    "windows": "src-tauri/src/win/",
+    "objc2-core-foundation": "src-tauri/src/mac/",
+    "objc2-core-graphics": "src-tauri/src/mac/",
+    "objc2-quartz-core": "src-tauri/src/mac/",
+    "block2": "src-tauri/src/mac/",
+    "objc2-web-kit": "src-tauri/src/mac/"
   }
 }

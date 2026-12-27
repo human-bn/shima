@@ -1,114 +1,324 @@
-use std::sync::atomic::{AtomicBool, Ordering};
-
-use serde::Deserialize;
-use tauri::{
-    App, AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder, generate_context,
-    generate_handler,
+use std::{
+    path::PathBuf,
+    sync::{
+        Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
+    time::{SystemTime, UNIX_EPOCH},
 };
 
-use crate::keys::{FIRST, Shortcut, hold};
+use serde::Serialize;
+use tauri::{
+    App, AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder, generate_context,
+    generate_handler, ipc::Channel, utils::config::BackgroundThrottlingPolicy,
+};
+
+use crate::{
+    keys::{FIRST, Shortcut, hold},
+    place::{self, Layout},
+    single,
+};
+
+#[cfg(target_os = "macos")]
+mod mac;
+#[cfg(target_os = "macos")]
+use mac as system;
+#[cfg(windows)]
+mod win;
+#[cfg(windows)]
+use win as system;
+
+#[cfg(feature = "test-entrance")]
+mod trials;
 
 const PROGRAM: &str = "program";
 
-const PICTURES: &str = include_str!("../../src/pictures/shapes.json");
+#[derive(Clone, Serialize)]
+#[serde(tag = "do", rename_all = "kebab-case")]
+enum Order {
+    Show {
+        #[serde(rename = "turn")]
+        run: u64,
+        began: f64,
+        apps: Vec<String>,
+        plan: Layout,
+    },
+    Place {
+        plan: Layout,
+    },
+    Hide {
+        #[serde(rename = "turn")]
+        run: u64,
+    },
+    Rest {
+        #[serde(rename = "turn")]
+        run: u64,
+        apps: Vec<String>,
+        plan: Layout,
+    },
+}
 
-#[derive(Default)]
-struct Page {
+struct Program {
     ready: AtomicBool,
+    open: AtomicBool,
+    run: AtomicU64,
+    apps: Mutex<Vec<String>>,
+    view: Mutex<String>,
+    layout: Mutex<Option<Layout>>,
+    orders: Mutex<Option<Channel<Order>>>,
 }
 
-#[derive(Clone, Copy, Deserialize)]
-struct Place {
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
+fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> {
+    lock.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-#[derive(Deserialize)]
-struct Pictures {
-    #[cfg_attr(windows, allow(dead_code))]
-    step2: Place,
-    #[cfg_attr(not(windows), allow(dead_code))]
-    step8: Place,
+impl Default for Program {
+    fn default() -> Self {
+        let apps = ["juno", "math", "converter"].map(String::from);
+        Self {
+            ready: AtomicBool::default(),
+            open: AtomicBool::default(),
+            run: AtomicU64::default(),
+            view: Mutex::new(apps[0].clone()),
+            apps: Mutex::new(apps.into()),
+            layout: Mutex::default(),
+            orders: Mutex::default(),
+        }
+    }
 }
 
-fn place() -> Place {
-    let pictures: Pictures = serde_json::from_str(PICTURES).expect("shapes.json is damaged");
-    if cfg!(windows) {
-        pictures.step8
+impl Program {
+    fn is_open(&self) -> bool {
+        self.open.load(Ordering::Acquire)
+    }
+
+    fn send(&self, order: Order) {
+        if let Some(orders) = &*held(&self.orders) {
+            let _ = orders.send(order);
+        }
+    }
+}
+
+struct HeldShortcut {
+    _shortcut: Mutex<Option<Shortcut>>,
+}
+
+#[tauri::command]
+fn follow_program(app: AppHandle, program: State<Program>, orders: Channel<Order>) {
+    *held(&program.orders) = Some(orders);
+    on_main(&app, return_to_start);
+}
+
+#[tauri::command]
+fn change_view(app: AppHandle, program: State<Program>, view: String, run: u64) {
+    let known = held(&program.layout)
+        .as_ref()
+        .is_some_and(|layout| layout.views.contains_key(&view));
+    if known && program.is_open() && run == program.run.load(Ordering::Acquire) {
+        held(&program.view).clone_from(&view);
+        on_main(&app, move |app| system::change_view(app, &view));
+    }
+}
+
+#[tauri::command]
+fn close(app: AppHandle) {
+    on_main(&app, leave);
+}
+
+/// The page tells that its own closing movement is over. Only Windows needs this.
+#[tauri::command]
+fn closed(app: AppHandle, run: u64) {
+    on_main(&app, move |app| left(app, run));
+}
+
+#[tauri::command]
+fn rested(app: AppHandle, program: State<Program>, run: u64) {
+    if !program.is_open() && run == program.run.load(Ordering::Acquire) {
+        on_main(&app, |app| {
+            system::rest(app);
+            app.state::<Program>().ready.store(true, Ordering::Release);
+        });
+    }
+}
+
+#[tauri::command]
+fn quit(app: AppHandle) {
+    app.exit(0);
+}
+
+fn on_main(app: &AppHandle, work: impl FnOnce(&AppHandle) + Send + 'static) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || work(&handle));
+}
+
+fn epoch() -> f64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0.0, |time| time.as_secs_f64() * 1000.0)
+}
+
+fn enter(app: &AppHandle) {
+    let program = app.state::<Program>();
+    let Some(display) = system::display(app) else {
+        return;
+    };
+    let layout = place::layout(display);
+    let run = program.run.fetch_add(1, Ordering::AcqRel) + 1;
+    let first = !system::state(app).0;
+    let apps = held(&program.apps).clone();
+    system::prepare(app, &layout, &apps[0]);
+    held(&program.view).clone_from(&apps[0]);
+    *held(&program.layout) = Some(layout.clone());
+    program.open.store(true, Ordering::Release);
+    let began = epoch();
+    system::show(app, first);
+    program.send(Order::Show {
+        run,
+        began,
+        apps,
+        plan: layout,
+    });
+}
+
+fn leave(app: &AppHandle) {
+    let program = app.state::<Program>();
+    if program.open.swap(false, Ordering::AcqRel) {
+        let run = program.run.fetch_add(1, Ordering::AcqRel) + 1;
+        program.send(Order::Hide { run });
+        system::leave(app, run);
+    }
+}
+
+fn left(app: &AppHandle, run: u64) {
+    let program = app.state::<Program>();
+    if !program.is_open() && run == program.run.load(Ordering::Acquire) {
+        return_to_start(app);
+    }
+}
+
+fn return_to_start(app: &AppHandle) {
+    let program = app.state::<Program>();
+    let Some(display) = system::display(app) else {
+        return;
+    };
+    let layout = place::layout(display);
+    let apps = held(&program.apps).clone();
+    system::prepare(app, &layout, &apps[0]);
+    held(&program.view).clone_from(&apps[0]);
+    *held(&program.layout) = Some(layout.clone());
+    program.send(Order::Rest {
+        run: program.run.load(Ordering::Acquire),
+        apps,
+        plan: layout,
+    });
+}
+
+fn shortcut_pressed(app: &AppHandle) {
+    if !app.state::<Program>().is_open() {
+        enter(app);
+    } else if system::state(app).1 {
+        leave(app);
     } else {
-        pictures.step2
+        system::take_keyboard(app);
     }
 }
 
-type HeldShortcut = std::sync::Mutex<Option<Shortcut>>;
-
-#[tauri::command]
-fn page_ready(page: State<Page>) {
-    page.ready.store(true, Ordering::Release);
-}
-
-#[cfg(feature = "test-entrance")]
-#[derive(Default)]
-struct Trials {
-    orders: std::sync::Mutex<Option<tauri::ipc::Channel<serde_json::Value>>>,
-    results: std::sync::Mutex<Option<std::sync::mpsc::Sender<serde_json::Value>>>,
-}
-
-#[cfg(feature = "test-entrance")]
-impl Trials {
-    fn run(&self, order: serde_json::Value) -> Option<serde_json::Value> {
-        let (sender, receiver) = std::sync::mpsc::channel();
-        *self.results.lock().ok()? = Some(sender);
-        self.orders.lock().ok()?.as_ref()?.send(order).ok()?;
-        receiver.recv().ok()
+fn icon_clicked(app: &AppHandle) {
+    if app.state::<Program>().is_open() {
+        leave(app);
+    } else {
+        enter(app);
     }
 }
 
-#[cfg(feature = "test-entrance")]
-#[tauri::command]
-fn follow_trials(trials: State<Trials>, orders: tauri::ipc::Channel<serde_json::Value>) {
-    *trials.orders.lock().expect("a trial has crashed") = Some(orders);
+fn open_again(app: &AppHandle) {
+    if app.state::<Program>().is_open() {
+        system::take_keyboard(app);
+    } else {
+        enter(app);
+    }
 }
 
-#[cfg(feature = "test-entrance")]
-#[tauri::command]
-fn trial_result(trials: State<Trials>, result: serde_json::Value) {
-    if let Some(sender) = trials.results.lock().expect("a trial has crashed").take() {
-        let _ = sender.send(result);
+#[cfg_attr(windows, allow(dead_code))]
+fn displays_changed(app: &AppHandle) {
+    let program = app.state::<Program>();
+    if !program.is_open() {
+        return_to_start(app);
+    } else if let Some(display) = system::display(app) {
+        let layout = place::layout(display);
+        let view = held(&program.view).clone();
+        system::prepare(app, &layout, &view);
+        *held(&program.layout) = Some(layout.clone());
+        program.send(Order::Place { plan: layout });
     }
+}
+
+#[cfg_attr(windows, allow(dead_code))]
+fn theme_changed(app: &AppHandle) {
+    displays_changed(app);
+}
+
+fn folder(app: &App) -> tauri::Result<PathBuf> {
+    #[cfg(feature = "test-entrance")]
+    if let Some(folder) = std::env::var_os("TEST_FOLDER") {
+        return Ok(folder.into());
+    }
+    app.path().app_local_data_dir()
+}
+
+fn sleeping() -> BackgroundThrottlingPolicy {
+    #[cfg(feature = "test-entrance")]
+    if std::env::var_os("TEST_AWAKE").is_some() {
+        return BackgroundThrottlingPolicy::Disabled;
+    }
+    BackgroundThrottlingPolicy::Suspend
 }
 
 pub fn run() {
-    let builder = tauri::Builder::default().manage(Page::default());
+    let builder = tauri::Builder::default()
+        .activate_ignoring_other_apps(false)
+        .manage(Program::default());
     #[cfg(feature = "test-entrance")]
-    let builder = builder.manage(Trials::default());
-    builder
+    let builder = builder.manage(trials::Trials::default());
+    #[cfg_attr(windows, allow(unused_mut))]
+    let mut app = builder
         .invoke_handler(generate_handler![
-            page_ready,
+            follow_program,
+            change_view,
+            close,
+            closed,
+            rested,
+            quit,
             #[cfg(feature = "test-entrance")]
-            follow_trials,
+            trials::follow_trials,
             #[cfg(feature = "test-entrance")]
-            trial_result,
+            trials::trial_result,
         ])
         .setup(|app| {
-            #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-            build_window(app)?;
+            let handle = app.handle().clone();
+            match single::claim(&folder(app)?, move || on_main(&handle, open_again))? {
+                Some(only) => app.manage(only),
+                None => std::process::exit(0),
+            };
+            build(app)?;
             #[cfg(feature = "test-entrance")]
-            open_entrance(app.handle().clone());
+            trials::open_entrance(app.handle().clone());
             Ok(())
         })
-        .run(generate_context!())
+        .build(generate_context!())
         .expect("the program could not start");
+    #[cfg(target_os = "macos")]
+    app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+    app.run(|_app, _event| {
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = _event {
+            open_again(_app);
+        }
+    });
 }
 
-fn build_window(app: &App) -> tauri::Result<()> {
-    let place = place();
-    app.manage(place);
+fn build(app: &App) -> tauri::Result<()> {
     let window = WebviewWindowBuilder::new(app, PROGRAM, WebviewUrl::default())
-        .inner_size(place.width, place.height)
         .visible(false)
         .focused(false)
         .skip_taskbar(true)
@@ -117,95 +327,13 @@ fn build_window(app: &App) -> tauri::Result<()> {
         .shadow(false)
         .resizable(false)
         .always_on_top(true)
+        .background_throttling(sleeping())
         .build()?;
-    #[cfg(target_os = "macos")]
-    window.with_webview(|page| unsafe { crate::mac::panel::build(page.inner()) })?;
-    #[cfg(windows)]
-    window.set_position(tauri::LogicalPosition::new(place.x, place.y))?;
+    system::build(app, &window)?;
     let handle = app.handle().clone();
-    let shortcut = hold(FIRST, move |_| toggle(&handle)).ok();
-    app.manage(HeldShortcut::new(shortcut));
+    let shortcut = hold(FIRST, move |_| on_main(&handle, shortcut_pressed)).ok();
+    app.manage(HeldShortcut {
+        _shortcut: Mutex::new(shortcut),
+    });
     Ok(())
-}
-
-#[cfg(target_os = "macos")]
-fn toggle(app: &AppHandle) {
-    let place = *app.state::<Place>();
-    let _ = app.run_on_main_thread(move || {
-        crate::mac::panel::with(|panel| {
-            if panel.state().0 {
-                panel.hide();
-            } else {
-                panel.show(place.x, place.y, place.width, place.height);
-            }
-        });
-    });
-}
-
-#[cfg(windows)]
-fn toggle(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(PROGRAM) {
-        if window.is_visible().unwrap_or(false) {
-            let _ = window.hide();
-        } else {
-            let _ = window.show();
-            let _ = window.set_focus();
-        }
-    }
-}
-
-#[cfg(all(feature = "test-entrance", target_os = "macos"))]
-fn window_state(app: &AppHandle) -> (bool, bool) {
-    let (sender, receiver) = std::sync::mpsc::channel();
-    let _ = app.run_on_main_thread(move || {
-        let _ = sender.send(crate::mac::panel::with(crate::mac::panel::Panel::state));
-    });
-    receiver.recv().ok().flatten().unwrap_or_default()
-}
-
-#[cfg(all(feature = "test-entrance", windows))]
-fn window_state(app: &AppHandle) -> (bool, bool) {
-    app.get_webview_window(PROGRAM)
-        .map(|window| {
-            (
-                window.is_visible().unwrap_or(false),
-                window.is_focused().unwrap_or(false),
-            )
-        })
-        .unwrap_or_default()
-}
-
-#[cfg(feature = "test-entrance")]
-fn open_entrance(app: AppHandle) {
-    use crate::entrance::{Request, open};
-    use serde_json::json;
-
-    open(move |request| match request {
-        Request::State => {
-            let (visible, keyboard) = window_state(&app);
-            json!({
-                "name": app.package_info().name,
-                "identifier": app.config().identifier,
-                "pageReady": app.state::<Page>().ready.load(Ordering::Acquire),
-                "shortcut": app
-                    .state::<HeldShortcut>()
-                    .lock()
-                    .is_ok_and(|shortcut| shortcut.is_some()),
-                "visible": visible,
-                "keyboard": keyboard,
-            })
-        }
-        Request::Toggle => {
-            toggle(&app);
-            json!({ "toggled": true })
-        }
-        Request::Trial { order } => app
-            .state::<Trials>()
-            .run(order)
-            .unwrap_or_else(|| json!({ "error": "no page" })),
-        Request::Quit => {
-            app.exit(0);
-            json!({ "quitting": true })
-        }
-    });
 }

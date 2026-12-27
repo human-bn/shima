@@ -12,8 +12,43 @@ pub const MARK: &str = "test-entrance-is-open";
 #[serde(tag = "do", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum Request {
     State,
-    Trial { order: Value },
+    Trial {
+        order: Value,
+    },
     Toggle,
+    Click,
+    Icon,
+    Open {
+        #[serde(default)]
+        longer: u64,
+    },
+    Hold {
+        moment: f64,
+        open: bool,
+        views: Option<[String; 2]>,
+    },
+    Layout,
+    At {
+        x: f64,
+        y: f64,
+    },
+    Backdrop {
+        picture: Option<String>,
+    },
+    Keep {
+        path: String,
+    },
+    Press {
+        code: u16,
+        letters: String,
+        command: bool,
+    },
+    Apps {
+        apps: Vec<String>,
+    },
+    Job {
+        start: bool,
+    },
     Quit,
 }
 

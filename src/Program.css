@@ -1,0 +1,241 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color-scheme: dark light;
+  font-family: system-ui, sans-serif;
+  color: var(--text-color);
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[data-system="mac"] :is(.glass, .app) {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-system="mac"] :is(.body, .app, .divider) {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+[data-system="windows"] {
+  --ground: var(--solid);
+}
+
+[data-system="windows"] .glass {
+  box-shadow:
+    var(--window-shadow),
+    inset 0 var(--border) 0 var(--highlight);
+}
+
+[data-system="windows"] .app {
+  box-shadow: var(--button-shadow);
+}
+
+.body {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(var(--up)) scale(var(--window-scale));
+  transition:
+    opacity var(--medium) var(--curve),
+    transform var(--medium) var(--curve);
+}
+
+[data-open="true"] > .body {
+  opacity: 1;
+  transform: none;
+}
+
+.glass {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: auto;
+  background: var(--ground);
+  border: var(--border) solid var(--window-border);
+  box-shadow: inset 0 var(--border) 0 var(--highlight);
+}
+
+.extras {
+  border-radius: var(--extras-corner);
+  transition:
+    opacity var(--medium) var(--curve),
+    transform var(--medium) var(--curve);
+}
+
+.extras[data-seen="false"] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(var(--extras-up));
+}
+
+.window {
+  border-radius: var(--corner);
+  overflow: hidden;
+}
+
+[data-open="true"] .window {
+  transition:
+    left var(--large) var(--curve),
+    top var(--large) var(--curve),
+    width var(--large) var(--curve),
+    height var(--large) var(--curve);
+}
+
+.row {
+  position: absolute;
+}
+
+.app,
+.divider {
+  position: absolute;
+  opacity: 0;
+  transform: translateX(calc(var(--x) * var(--fan)));
+  transition:
+    opacity var(--medium) var(--curve),
+    transform var(--medium) var(--curve);
+}
+
+[data-open="true"] .app,
+[data-open="true"] .divider {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--large);
+}
+
+.app {
+  top: 0;
+  box-sizing: border-box;
+  width: var(--app);
+  height: var(--app);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--border) solid var(--window-border);
+  border-radius: 50%;
+  outline: none;
+  background: var(--ground);
+  background-clip: border-box;
+  color: var(--secondary);
+}
+
+.app::before,
+.app::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--border) * -1);
+  box-sizing: border-box;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity var(--small) var(--curve);
+}
+
+.app::before {
+  background: var(--hover);
+  border: var(--border) solid var(--strong);
+}
+
+.app::after {
+  border: var(--ring) solid var(--accent);
+}
+
+.app:hover::before {
+  opacity: 1;
+}
+
+.app:active::before {
+  background: var(--selected);
+}
+
+.app:hover,
+.app[aria-pressed="true"] {
+  color: var(--text-color);
+}
+
+.app:not(.settings)[aria-pressed="true"]::after {
+  opacity: 1;
+}
+
+.page .settings[aria-pressed="true"] {
+  background: var(--text-color);
+  color: var(--on-text);
+}
+
+.icon {
+  position: relative;
+  width: var(--icon);
+  height: var(--icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.badge {
+  position: absolute;
+  z-index: 1;
+  right: calc((var(--badge-over) + var(--border)) * -1);
+  bottom: calc((var(--badge-over) + var(--border)) * -1);
+  width: var(--badge);
+  height: var(--badge);
+  border-radius: var(--badge-corner);
+  background: var(--text-color);
+  color: var(--on-text);
+  font-size: var(--badge-text);
+  font-weight: 500;
+  line-height: var(--badge);
+  text-align: center;
+  opacity: 0;
+  transform: scale(var(--badge-scale));
+  transition:
+    opacity var(--medium) var(--curve),
+    transform var(--medium) var(--curve);
+}
+
+.badge[data-seen="true"] {
+  opacity: 1;
+  transform: none;
+  transition-delay: var(--wait);
+}
+
+[data-open="false"] .badge {
+  transition: none;
+}
+
+.divider {
+  top: calc((var(--app) - var(--divider-height)) / 2);
+  width: var(--divider);
+  height: var(--divider-height);
+  background: var(--window-border);
+}
+
+.focus {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--app);
+  height: var(--app);
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 var(--focus-gap) var(--solid),
+    0 0 0 var(--focus-ring) var(--text-color);
+  opacity: 0;
+  transition: opacity var(--small) var(--curve);
+}
+
+.focus[data-seen="true"] {
+  opacity: 1;
+  transition:
+    opacity var(--small) var(--curve),
+    transform var(--small) var(--curve);
+}

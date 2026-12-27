@@ -20,6 +20,8 @@
 | block2 | 0.6.2 | MIT | https://crates.io/crates/block2/0.6.2 |
 | brotli | 9.1.6 | BSD-3-Clause AND MIT | https://crates.io/crates/brotli/9.1.6 |
 | brotli-decompressor | 6.4.2 | BSD-3-Clause OR MIT | https://crates.io/crates/brotli-decompressor/6.4.2 |
+| bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT | https://crates.io/crates/bytemuck/1.25.2 |
+| byteorder-lite | 0.1.0 | Unlicense OR MIT | https://crates.io/crates/byteorder-lite/0.1.0 |
 | bytes | 1.12.2 | MIT | https://crates.io/crates/bytes/1.12.2 |
 | camino | 1.2.6 | MIT OR Apache-2.0 | https://crates.io/crates/camino/1.2.6 |
 | cargo-platform | 0.3.3 | MIT OR Apache-2.0 | https://crates.io/crates/cargo-platform/0.3.3 |
@@ -73,6 +75,7 @@
 | icu_provider | 2.4.0 | Unicode-3.0 | https://crates.io/crates/icu_provider/2.4.0 |
 | idna | 1.1.0 | MIT OR Apache-2.0 | https://crates.io/crates/idna/1.1.0 |
 | idna_adapter | 1.2.2 | Apache-2.0 OR MIT | https://crates.io/crates/idna_adapter/1.2.2 |
+| image | 0.25.10 | MIT OR Apache-2.0 | https://crates.io/crates/image/0.25.10 |
 | indexmap | 2.15.0 | Apache-2.0 OR MIT | https://crates.io/crates/indexmap/2.15.0 |
 | infer | 0.22.0 | MIT | https://crates.io/crates/infer/0.22.0 |
 | itoa | 1.0.19 | MIT OR Apache-2.0 | https://crates.io/crates/itoa/1.0.19 |
@@ -89,9 +92,11 @@
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 | https://crates.io/crates/miniz_oxide/0.8.9 |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | https://crates.io/crates/miniz_oxide/0.9.1 |
 | mio | 1.2.6 | MIT | https://crates.io/crates/mio/1.2.6 |
+| moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 | https://crates.io/crates/moxcms/0.8.1 |
 | muda | 0.22.3 | Apache-2.0 OR MIT | https://crates.io/crates/muda/0.22.3 |
 | new_debug_unreachable | 1.0.6 | MIT | https://crates.io/crates/new_debug_unreachable/1.0.6 |
 | num-conv | 0.2.2 | MIT OR Apache-2.0 | https://crates.io/crates/num-conv/0.2.2 |
+| num-traits | 0.2.19 | MIT OR Apache-2.0 | https://crates.io/crates/num-traits/0.2.19 |
 | objc2 | 0.6.5 | MIT | https://crates.io/crates/objc2/0.6.5 |
 | objc2-app-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT | https://crates.io/crates/objc2-app-kit/0.3.2 |
 | objc2-core-foundation | 0.3.2 | Zlib OR Apache-2.0 OR MIT | https://crates.io/crates/objc2-core-foundation/0.3.2 |
@@ -115,6 +120,7 @@
 | powerfmt | 0.2.1 | MIT OR Apache-2.0 | https://crates.io/crates/powerfmt/0.2.1 |
 | precomputed-hash | 0.1.1 | MIT | https://crates.io/crates/precomputed-hash/0.1.1 |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 | https://crates.io/crates/proc-macro2/1.0.107 |
+| pxfm | 0.1.30 | BSD-3-Clause OR Apache-2.0 | https://crates.io/crates/pxfm/0.1.30 |
 | quick-xml | 0.42.0 | MIT | https://crates.io/crates/quick-xml/0.42.0 |
 | quote | 1.0.47 | MIT OR Apache-2.0 | https://crates.io/crates/quote/1.0.47 |
 | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | https://crates.io/crates/raw-window-handle/0.6.2 |
@@ -267,6 +273,7 @@
 | @vitest/mocker | 5.1.2 | MIT | https://www.npmjs.com/package/@vitest/mocker/v/5.1.2 |
 | @vitest/spy | 5.1.2 | MIT | https://www.npmjs.com/package/@vitest/spy/v/5.1.2 |
 | assertion-error | 2.0.1 | MIT | https://www.npmjs.com/package/assertion-error/v/2.0.1 |
+| autocfg | 1.5.2 | Apache-2.0 OR MIT | https://crates.io/crates/autocfg/1.5.2 |
 | block-buffer | 0.12.3 | MIT OR Apache-2.0 | https://crates.io/crates/block-buffer/0.12.3 |
 | byteorder | 1.5.1 | Unlicense OR MIT | https://crates.io/crates/byteorder/1.5.1 |
 | cargo-deny | 0.22.3 | MIT OR Apache-2.0 | https://github.com/EmbarkStudios/cargo-deny/releases/download/ |

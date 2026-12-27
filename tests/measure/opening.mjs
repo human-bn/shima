@@ -1,0 +1,92 @@
+import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { cpus, release, totalmem } from "node:os";
+import { setTimeout as pause } from "node:timers/promises";
+import { start } from "../system/program.mjs";
+
+const [path, target, wanted = "100"] = process.argv.slice(2);
+const count = Number(wanted);
+const helpers = () =>
+  execFileSync("ps", ["-axo", "pid=,comm="], { encoding: "utf8" })
+    .split("\n")
+    .filter((line) => line.includes("com.apple.WebKit"))
+    .map((line) => line.trim().split(/\s+/)[0]);
+const at = (sorted, part) => sorted[Math.min(sorted.length - 1, Math.ceil(part * sorted.length) - 1)];
+
+async function opened(awake) {
+  const before = new Set(helpers());
+  const program = start(path, awake ? { TEST_AWAKE: "1" } : {});
+  await program.next();
+  while (!(await program.state()).pageReady) await pause(50);
+  await pause(1500);
+  return { program, processes: [String(program.child.pid), ...helpers().filter((pid) => !before.has(pid))] };
+}
+
+async function openings(awake) {
+  const { program } = await opened(awake);
+  const times = [];
+  let keyboard = 0;
+  let disturbed = 0;
+  while (times.length < count) {
+    const { ms } = await program.ask({ do: "open" });
+    const now = await program.state();
+    await pause(350);
+    if (now.keyboard) keyboard++;
+    times.push(ms ?? Number.POSITIVE_INFINITY);
+    if (!(await program.state()).keyboard) disturbed++;
+    await program.ask({ do: "click" });
+    await pause(1200);
+    const after = await program.state();
+    if (after.open || after.visible) throw new Error("the program did not close");
+  }
+  await program.quit();
+  const sorted = [...times].sort((one, two) => one - two);
+  return {
+    count,
+    median: at(sorted, 0.5),
+    of95: at(sorted, 0.95),
+    slowest: at(sorted, 1),
+    over100: times.filter((time) => time > 100).length,
+    over83WithOneRefresh: times.filter((time) => time + 1000 / 60 > 100).length,
+    keyboard,
+    disturbed,
+    times: times.map((time) => Math.round(time * 10) / 10),
+  };
+}
+
+const footprint = (pid) => {
+  const text = execFileSync("footprint", ["-p", pid], { encoding: "utf8" });
+  const [, name] = text.match(/^(\S.*?) \[\d+\]/m) ?? [];
+  const [, size, unit] = text.match(/Footprint: ([\d.]+) (KB|MB|GB)/) ?? [];
+  return { name, mb: Number(size) * { KB: 1 / 1024, MB: 1, GB: 1024 }[unit] };
+};
+const seconds = (pid) =>
+  execFileSync("ps", ["-o", "time=", "-p", pid], { encoding: "utf8" })
+    .trim()
+    .split(":")
+    .reduce((sum, part) => sum * 60 + Number(part), 0);
+
+async function closed() {
+  const { program, processes } = await opened(false);
+  await program.ask({ do: "open" });
+  await pause(1000);
+  await program.ask({ do: "click" });
+  await pause(60000);
+  const memory = processes.map(footprint);
+  const begin = processes.map(seconds);
+  await pause(60000);
+  const work = processes.map(seconds).reduce((sum, time, index) => sum + time - begin[index], 0);
+  await program.quit();
+  return { memory, mb: memory.reduce((sum, { mb }) => sum + mb, 0), processorPercent: (work / 60) * 100 };
+}
+
+const result = {
+  computer: { processor: cpus()[0].model, memory: totalmem() / 2 ** 30, system: `${process.platform} ${release()}` },
+};
+const save = () => writeFileSync(target, `${JSON.stringify(result, null, 1)}\n`);
+result.closed = await closed();
+save();
+result.asleep = await openings(false);
+save();
+result.awake = await openings(true);
+save();

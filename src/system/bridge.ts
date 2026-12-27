@@ -1,6 +1,14 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 
-export const pageReady = () => invoke<void>("page_ready");
+export function followProgram<Order>(take: (order: Order) => void) {
+  return invoke<void>("follow_program", { orders: new Channel<Order>(take) });
+}
+
+export const changeView = (view: string, turn: number) => void invoke("change_view", { view, run: turn });
+export const close = () => void invoke("close");
+export const closed = (turn: number) => void invoke("closed", { run: turn });
+export const rested = (turn: number) => void invoke("rested", { run: turn });
+export const quit = () => void invoke("quit");
 
 export function followTrials<Order>(run: (order: Order) => Promise<unknown>) {
   const orders = new Channel<Order>((order) => {

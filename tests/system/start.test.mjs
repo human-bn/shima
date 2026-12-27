@@ -14,6 +14,8 @@ test("the program starts hidden, loads its page and quits", async () => {
   await expect.poll(() => program.ask({ do: "state" }), { timeout: 20000 }).toEqual({
     ...json("branding.json"),
     pageReady: true,
+    active: false,
+    open: false,
     shortcut: true,
     visible: false,
     keyboard: false,

@@ -9,6 +9,7 @@ import { codeProblems, styleProblems } from "./features.mjs";
 import { moduleHoles, partHoles } from "./holes.mjs";
 import { wrongKinds } from "./kinds.mjs";
 import { fits, wrongModules, wrongParts as wrongLicenses } from "./licenses.mjs";
+import { typed } from "./look.mjs";
 import { named } from "./names.mjs";
 import { direct, strangers } from "./places.mjs";
 import { json, root } from "./read.mjs";
@@ -167,4 +168,11 @@ test("a name outside its file is found", () => {
 
 test("a requirement without a test is found", () => {
   expect(untested(["A1", "A11"], "describe('A11')")).toEqual(["A1 has no test"]);
+});
+
+test("a color, size or time that does not come from the look file is found (SR1)", () => {
+  const right = "a { color: var(--text-color); margin: 0; width: 100%; left: calc(var(--x) * 2); opacity: 0.3 }";
+  expect(typed("right.css", right)).toEqual([]);
+  const wrong = "a { color: #fff; background: rgba(0, 0, 0, 0.5); margin: 4px; transition: color 80ms }";
+  expect(typed("wrong.css", wrong)).toHaveLength(4);
 });
