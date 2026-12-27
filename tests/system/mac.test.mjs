@@ -24,8 +24,14 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     program.ask({ do: "press", code: KEYS[key], letters: key, command });
   const parts = async (program) =>
     Object.groupBy(await program.ask({ do: "trial", order: { trial: "places" } }), ({ name }) => name);
-  const numbers = (program, wanted) =>
-    expect.poll(async () => (await parts(program)).badge.map(({ opacity }) => opacity)).toEqual(wanted);
+  const numbers = (program, shown, keyboard = true) =>
+    expect
+      .poll(async () => ({
+        shown: (await parts(program)).badge.map(({ opacity }) => opacity),
+        keyboard: (await program.state()).keyboard,
+        why: (await program.ask({ do: "trial", order: { trial: "used" } })).why,
+      }))
+      .toMatchObject({ shown, keyboard });
   const view = async (program) => (await program.ask({ do: "trial", order: { trial: "view" } })).view;
 
   for (const full of [false, true]) {
@@ -56,10 +62,10 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
       const behind = await other(path, false);
       await expect.poll(behind.state).toMatchObject({ key: true, active: true, front: true });
       await expect.poll(program.state).toMatchObject({ open: true, visible: true, keyboard: false });
-      await numbers(program, [0, 0, 0]);
+      await numbers(program, [0, 0, 0], false);
       await program.ask({ do: "toggle" });
       await expect.poll(program.state).toMatchObject({ open: true, visible: true, keyboard: true });
-      expect(await behind.state()).toMatchObject({ key: false, front: true });
+      await expect.poll(behind.state).toMatchObject({ key: false, front: true });
       await behind.quit();
     }
     expect(await place()).toEqual(canvas);

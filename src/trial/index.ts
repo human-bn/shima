@@ -7,7 +7,13 @@ export type Order =
   | { trial: "ticks"; begin: boolean }
   | { trial: "frames"; time: number }
   | { trial: "places" }
-  | { trial: "view" };
+  | { trial: "view" }
+  | { trial: "used" };
+
+const why: string[] = [];
+for (const name of ["blur", "focus", "keydown", "mousedown"]) {
+  window.addEventListener(name, () => why.push(`${name} ${Math.round(performance.now())}`), true);
+}
 
 async function places() {
   return [...document.querySelectorAll(".app, .glass, .badge, .focus")].map((part) => {
@@ -25,5 +31,6 @@ export function run(order: Order): Promise<unknown> {
   if (order.trial === "view") {
     return Promise.resolve({ view: document.querySelector("main")?.dataset.view });
   }
+  if (order.trial === "used") return Promise.resolve({ why });
   return places();
 }
