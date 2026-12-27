@@ -52,7 +52,7 @@ async function run(order, subjects, manifest) {
   writeFileSync(config, configuration(json("checks/allowed.json")));
   const done = spawnSync(
     path,
-    ["--manifest-path", join(root, manifest), "--locked", "--config", config, ...order],
+    [...order.before, "--manifest-path", join(root, manifest), "--locked", "--config", config, ...order.then],
     { encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } },
   );
   return done.status === 0 ? [] : [done.stderr.trim() || String(done.error)];
@@ -60,7 +60,7 @@ async function run(order, subjects, manifest) {
 
 const own = "src-tauri/Cargo.toml";
 
-export const loadKnownHoles = () => run(["fetch", "db"], ["advisories"], own);
+export const loadKnownHoles = () => run({ before: [], then: ["fetch", "db"] }, ["advisories"], own);
 
 export const deny = (subjects, manifest = own, { loaded = false } = {}) =>
-  run(["check", ...(loaded ? ["--disable-fetch"] : []), ...subjects], subjects, manifest);
+  run({ before: loaded ? ["--offline"] : [], then: ["check", ...subjects] }, subjects, manifest);
