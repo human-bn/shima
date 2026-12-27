@@ -1,8 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
-import { cpus, release, totalmem } from "node:os";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpus, release, tmpdir, totalmem } from "node:os";
+import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
-import { start } from "../system/program.mjs";
+import { fileURLToPath } from "node:url";
+import { other } from "../system/other.mjs";
+import { onlyIn, start } from "../system/program.mjs";
 
 const [path, target, wanted = "100"] = process.argv.slice(2);
 const count = Number(wanted);
@@ -87,12 +90,12 @@ async function changes() {
   await pause(500);
   const times = [];
   const frames = [];
-  const right = panes.converter.window;
-  const low = panes.juno.window;
+  const converter = onlyIn(panes.converter, panes.juno);
+  const juno = onlyIn(panes.juno, panes.converter);
   while (times.length < count) {
-    for (const [code, letters, x, y] of [
-      [20, "3", right.x + right.width - 40, right.y + 150],
-      [18, "1", low.x + 200, low.y + low.height - 40],
+    for (const [code, letters, [x, y]] of [
+      [20, "3", converter],
+      [18, "1", juno],
     ]) {
       times.push((await program.ask({ do: "time", code, letters, x, y })).ms ?? Number.POSITIVE_INFINITY);
       await pause(300);
@@ -116,6 +119,30 @@ async function changes() {
   };
 }
 
+async function keyboardBack() {
+  const folder = mkdtempSync(join(tmpdir(), "other-"));
+  const helper = join(folder, "other");
+  execFileSync("swiftc", ["-O", fileURLToPath(new URL("../system/other.swift", import.meta.url)), "-o", helper]);
+  const behind = await other(helper, false);
+  const { program } = await opened(false);
+  const times = [];
+  while (times.length < 20) {
+    await program.ask({ do: "toggle" });
+    await pause(400);
+    if (!(await program.state()).keyboard) throw new Error("the program has no keyboard");
+    await program.ask({ do: "toggle" });
+    const begin = performance.now();
+    while (!(await behind.state()).key) if (performance.now() - begin > 2000) throw new Error("never back");
+    times.push(performance.now() - begin);
+    await pause(700);
+  }
+  await program.quit();
+  await behind.quit();
+  rmSync(folder, { recursive: true, force: true });
+  const sorted = [...times].sort((one, two) => one - two);
+  return { count: times.length, median: at(sorted, 0.5), slowest: at(sorted, 1), over100: times.filter((time) => time > 100).length };
+}
+
 const result = {
   computer: { processor: cpus()[0].model, memory: totalmem() / 2 ** 30, system: `${process.platform} ${release()}` },
 };
@@ -127,4 +154,6 @@ save();
 result.awake = await openings(true);
 save();
 result.changes = await changes();
+save();
+result.keyboardBack = await keyboardBack();
 save();

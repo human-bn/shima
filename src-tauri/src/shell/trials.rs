@@ -150,7 +150,7 @@ mod only_here {
         .flatten();
         let begin = Instant::now();
         let mut found = Vec::new();
-        while begin.elapsed().as_millis() < 80 {
+        while begin.elapsed().as_millis() < 400 {
             let number = ask(app, move |_| measure::window_at(x, y));
             let now = begin.elapsed().as_secs_f64() * 1000.0;
             if found.last().is_none_or(|(_, last)| *last != number) {

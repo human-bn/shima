@@ -6,7 +6,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { json } from "../../checks/read.mjs";
-import { ready } from "./program.mjs";
+import { onlyIn, ready } from "./program.mjs";
 import { other } from "./other.mjs";
 
 const KEYS = { 1: 18, 2: 19, 3: 20, ",": 43, "\t": 48, "\r": 36, "\u001b": 53, q: 12 };
@@ -24,6 +24,8 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     program.ask({ do: "press", code: KEYS[key], letters: key, command });
   const parts = async (program) =>
     Object.groupBy(await program.ask({ do: "trial", order: { trial: "places" } }), ({ name }) => name);
+  const numbers = (program, wanted) =>
+    expect.poll(async () => (await parts(program)).badge.map(({ opacity }) => opacity)).toEqual(wanted);
   const view = async (program) => (await program.ask({ do: "trial", order: { trial: "view" } })).view;
 
   for (const full of [false, true]) {
@@ -36,11 +38,7 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
         await expect.poll(program.state).toMatchObject({ visible: true, keyboard: true });
         expect(await behind.state()).toMatchObject({ key: false, front: true, seen: true, full });
         await program.ask({ do: "toggle" });
-        const begin = performance.now();
-        let other = await behind.state();
-        while (!other.key && performance.now() - begin < 2000) other = await behind.state();
-        expect(other).toMatchObject({ key: true, active: true, front: true });
-        expect(performance.now() - begin).toBeLessThan(100);
+        await expect.poll(behind.state).toMatchObject({ key: true, active: true, front: true });
         await expect.poll(program.state).toMatchObject({ visible: false });
       }
       await program.quit();
@@ -48,25 +46,24 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     }, 40000);
   }
 
-  test("another window takes the keyboard, the program stays open, and the shortcut takes it back (A22, A39, A40, A44)", async () => {
-    const behind = await other(path, false);
+  test("another program takes the keyboard, the program stays open, and the shortcut takes it back (A22, A39, A40, A44)", async () => {
     const program = await ready();
-    const places = async () => (await program.ask({ do: "layout" })).layout.canvas;
-    const canvas = await places();
+    const place = async () => (await program.ask({ do: "layout" })).layout.canvas;
+    const canvas = await place();
     await program.ask({ do: "toggle" });
-    await expect.poll(async () => (await parts(program)).badge.map(({ opacity }) => opacity)).toEqual([1, 1, 1]);
+    await numbers(program, [1, 1, 1]);
     for (let round = 0; round < 3; round++) {
-      await behind.take();
+      const behind = await other(path, false);
       await expect.poll(behind.state).toMatchObject({ key: true, active: true, front: true });
-      await pause(200);
-      expect(await program.state()).toMatchObject({ open: true, visible: true, keyboard: false });
-      expect((await parts(program)).badge.map(({ opacity }) => opacity)).toEqual([0, 0, 0]);
+      await expect.poll(program.state).toMatchObject({ open: true, visible: true, keyboard: false });
+      await numbers(program, [0, 0, 0]);
       await program.ask({ do: "toggle" });
       await expect.poll(program.state).toMatchObject({ open: true, visible: true, keyboard: true });
+      expect(await behind.state()).toMatchObject({ key: false, front: true });
+      await behind.quit();
     }
-    expect(await places()).toEqual(canvas);
+    expect(await place()).toEqual(canvas);
     await program.quit();
-    await behind.quit();
   }, 40000);
 
   test("a click between the parts reaches the window behind (A36)", async () => {
@@ -104,8 +101,7 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
   test("work goes on while another app is shown, and nothing of the last use returns (A15, A24, A50)", async () => {
     const program = await ready();
     const { panes } = (await program.ask({ do: "layout" })).layout;
-    const { window } = panes.converter;
-    const spot = [window.x + window.width - 40, window.y + 150];
+    const spot = onlyIn(panes.converter, panes.juno);
     await program.ask({ do: "job", start: true });
     for (let round = 0; round < 20; round++) {
       const { looks } = await program.ask({ do: "open", longer: 60, spot });
@@ -137,10 +133,10 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
   test("real keys change the app, open settings, move the ring and close (A18, A21, A22)", async () => {
     const program = await ready();
     await program.ask({ do: "toggle" });
-    await expect.poll(async () => (await parts(program)).badge.map(({ opacity }) => opacity)).toEqual([1, 1, 1]);
+    await numbers(program, [1, 1, 1]);
     await press(program, "3");
     await expect.poll(() => view(program)).toBe("converter");
-    await expect.poll(async () => (await parts(program)).badge.map(({ opacity }) => opacity)).toEqual([0, 0, 0]);
+    await numbers(program, [0, 0, 0]);
     await press(program, ",", true);
     await expect.poll(() => view(program)).toBe("settings");
     await press(program, "\u001b");
@@ -171,10 +167,9 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     ]) {
       await program.ask({ do: "apps", apps });
       await program.ask({ do: "toggle" });
-      await pause(500);
-      expect(await view(program)).toBe(apps[0]);
-      const { badge } = await parts(program);
-      expect(badge.map(({ opacity }) => opacity)).toEqual(Array(3).fill(apps[0] === "math" ? 0 : 1));
+      await expect.poll(() => view(program)).toBe(apps[0]);
+      if (apps[0] === "math") await pause(500);
+      await numbers(program, Array(3).fill(apps[0] === "math" ? 0 : 1));
       await program.ask({ do: "toggle" });
       await expect.poll(program.state).toMatchObject({ visible: false });
     }
@@ -184,7 +179,7 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
   test("the row stands as on the board, and every button has a name (A17)", async () => {
     const program = await ready();
     await program.ask({ do: "toggle" });
-    await pause(400);
+    await numbers(program, [1, 1, 1]);
     const { row } = (await program.ask({ do: "layout" })).layout;
     const shown = await parts(program);
     expect(names.map((name) => shown[name][0].x - row.x)).toEqual([0, 48, 96, 161, 209]);

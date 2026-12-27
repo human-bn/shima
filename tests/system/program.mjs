@@ -43,3 +43,18 @@ export async function ready(settings) {
   while (!(await program.state()).pageReady) await pause(20);
   return program;
 }
+
+/** A point that one app covers and the other does not, wherever the icon stands in the bar. */
+export function onlyIn({ window }, other) {
+  const y = window.y + window.height - 40;
+  const spot = [window.x + 40, window.x + window.width - 40]
+    .map((x) => [x, y])
+    .find(
+      ([x]) =>
+        [other.window, other.extras].filter(Boolean).every(
+          (part) => x < part.x || x > part.x + part.width || y < part.y || y > part.y + part.height,
+        ),
+    );
+  if (!spot) throw new Error("both apps cover the same place");
+  return spot;
+}
