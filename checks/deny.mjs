@@ -60,7 +60,14 @@ async function run(order, subjects, manifest) {
 
 const own = "src-tauri/Cargo.toml";
 
-export const loadKnownHoles = () => run({ before: [], then: ["fetch", "db"] }, ["advisories"], own);
+/** Loads the list of known holes and the parts of one example, so that its test needs no network. */
+export async function loadKnownHoles(manifest) {
+  const parts = spawnSync("cargo", ["fetch", "--locked", "--manifest-path", join(root, manifest)], {
+    encoding: "utf8",
+  });
+  const list = await run({ before: [], then: ["fetch", "db"] }, ["advisories"], manifest);
+  return parts.status === 0 ? list : [parts.stderr.trim() || String(parts.error), ...list];
+}
 
 export const deny = (subjects, manifest = own, { loaded = false } = {}) =>
   run({ before: loaded ? ["--offline"] : [], then: ["check", ...subjects] }, subjects, manifest);

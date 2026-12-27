@@ -71,7 +71,8 @@ describe("B9 one place for each part", () => {
 });
 
 describe("B11 licenses and holes", () => {
-  beforeAll(async () => expect(await loadKnownHoles()).toEqual([]), 600000);
+  const hole = "checks/fixtures/hole/Cargo.toml";
+  beforeAll(async () => expect(await loadKnownHoles(hole)).toEqual([]), 600000);
 
   const allowed = json("checks/allowed.json");
 
@@ -105,7 +106,7 @@ describe("B11 licenses and holes", () => {
   }, slow);
 
   test("a Rust library with a known hole is found", async () => {
-    const found = await deny(["advisories"], "checks/fixtures/hole/Cargo.toml", { loaded: true });
+    const found = await deny(["advisories"], hole, { loaded: true });
     expect(found.join()).toContain("RUSTSEC-2020-0071");
   }, slow);
 
