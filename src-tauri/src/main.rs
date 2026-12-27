@@ -3,9 +3,11 @@
 #[cfg(feature = "test-entrance")]
 mod entrance;
 mod keys;
+#[cfg_attr(windows, allow(dead_code))]
 mod look;
 #[cfg(target_os = "macos")]
 mod mac;
+#[cfg_attr(windows, allow(dead_code))]
 mod place;
 mod shell;
 mod single;

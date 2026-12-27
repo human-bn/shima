@@ -60,11 +60,12 @@ fn state(app: &AppHandle) -> Value {
     let active = ask(app, |_| {
         crate::mac::panel::with(crate::mac::panel::Panel::active)
     })
-    .flatten();
+    .flatten()
+    .unwrap_or_default();
     #[cfg(windows)]
-    let active = Some(keyboard);
+    let active = keyboard;
     json!({
-        "active": active.unwrap_or_default(),
+        "active": active,
         "name": app.package_info().name,
         "identifier": app.config().identifier,
         "pageReady": program.ready.load(Ordering::Acquire),
@@ -187,6 +188,25 @@ mod only_here {
             const { std::cell::RefCell::new(None) };
     }
 
+    /// Times a key until a spot of the canvas, which was empty before, shows the new app.
+    pub fn time_key(app: &AppHandle, code: u16, letters: String, x: f64, y: f64) -> Value {
+        let place = ask(app, move |app| {
+            let canvas = place::layout(system::display(app)?).canvas;
+            let number = panel::with(panel::Panel::number)?;
+            let spot = Area::new(canvas.x + x, canvas.y + y, 1.0, 1.0);
+            Some((u32::try_from(number).ok()?, vec![(spot, 0.5)]))
+        })
+        .flatten();
+        let Some((number, spots)) = place else {
+            return json!({ "error": "no display" });
+        };
+        let begin = Instant::now();
+        on_main(app, move |_| {
+            panel::with(|panel| panel.press(code, &letters, false));
+        });
+        json!({ "ms": measure::watch(number, &spots, begin, Duration::ZERO).seen })
+    }
+
     pub fn backdrop(app: &AppHandle, picture: Option<String>) -> Value {
         json!({ "backdrop": ask(app, move |_| {
             BACKDROP.with(|cell| {
@@ -243,6 +263,10 @@ mod only_here {
         missing()
     }
 
+    pub fn time_key(_: &AppHandle, _: u16, _: String, _: f64, _: f64) -> Value {
+        missing()
+    }
+
     pub fn backdrop(_: &AppHandle, _: Option<String>) -> Value {
         missing()
     }
@@ -281,6 +305,12 @@ pub fn open_entrance(app: AppHandle) {
                 letters,
                 command,
             } => only_here::press(&app, code, letters, command),
+            Request::Time {
+                code,
+                letters,
+                x,
+                y,
+            } => only_here::time_key(&app, code, letters, x, y),
             Request::Apps { apps } => {
                 *held(&app.state::<Program>().apps) = apps;
                 json!({ "ordered": true })

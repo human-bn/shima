@@ -33,6 +33,11 @@ final class Other: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
   func answer(_ line: String) {
     if line == "quit" { exit(0) }
+    if line == "take" {
+      NSApp.activate(ignoringOtherApps: true)
+      window.makeKeyAndOrderFront(nil)
+      window.makeFirstResponder(field)
+    }
     say([
       "number": window.windowNumber, "key": window.isKeyWindow, "active": NSApp.isActive,
       "full": window.styleMask.contains(.fullScreen),

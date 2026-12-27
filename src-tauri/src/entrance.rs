@@ -43,6 +43,12 @@ pub enum Request {
         letters: String,
         command: bool,
     },
+    Time {
+        code: u16,
+        letters: String,
+        x: f64,
+        y: f64,
+    },
     Apps {
         apps: Vec<String>,
     },

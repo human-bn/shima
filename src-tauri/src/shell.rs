@@ -275,9 +275,9 @@ fn sleeping() -> BackgroundThrottlingPolicy {
 }
 
 pub fn run() {
-    let builder = tauri::Builder::default()
-        .activate_ignoring_other_apps(false)
-        .manage(Program::default());
+    let builder = tauri::Builder::default().manage(Program::default());
+    #[cfg(target_os = "macos")]
+    let builder = builder.activate_ignoring_other_apps(false);
     #[cfg(feature = "test-entrance")]
     let builder = builder.manage(trials::Trials::default());
     #[cfg_attr(windows, allow(unused_mut))]

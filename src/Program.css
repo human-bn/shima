@@ -7,6 +7,8 @@ body {
   color-scheme: dark light;
   font-family: system-ui, sans-serif;
   color: var(--text-color);
+  font-size: var(--text-size);
+  line-height: var(--line);
   cursor: default;
   -webkit-user-select: none;
   user-select: none;

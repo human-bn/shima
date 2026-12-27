@@ -9,14 +9,16 @@ export async function other(path, full) {
   const lines = createInterface({ input: child.stdout });
   const next = () => new Promise((resolve) => waiting.push(resolve));
   lines.on("line", (line) => waiting.shift()?.(JSON.parse(line)));
-  const state = () => {
-    child.stdin.write("state\n");
+  const send = (line) => {
+    child.stdin.write(`${line}\n`);
     return next();
   };
+  const state = () => send("state");
   if (full) await next();
   else await pause(500);
   return {
     state,
+    take: () => send("take"),
     quit: () => {
       child.stdin.write("quit\n");
       return new Promise((resolve) => child.on("exit", resolve));

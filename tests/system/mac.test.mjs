@@ -44,6 +44,27 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     }, 40000);
   }
 
+  test("another window takes the keyboard, the program stays open, and the shortcut takes it back (A22, A39, A40, A44)", async () => {
+    const behind = await other(path, false);
+    const program = await ready();
+    const places = async () => (await program.ask({ do: "layout" })).layout.canvas;
+    const canvas = await places();
+    await program.ask({ do: "toggle" });
+    await expect.poll(async () => (await parts(program)).badge.map(({ opacity }) => opacity)).toEqual([1, 1, 1]);
+    for (let round = 0; round < 3; round++) {
+      await behind.take();
+      await expect.poll(async () => (await behind.state()).key).toBe(true);
+      await pause(200);
+      expect(await program.state()).toMatchObject({ open: true, visible: true, keyboard: false });
+      expect((await parts(program)).badge.map(({ opacity }) => opacity)).toEqual([0, 0, 0]);
+      await program.ask({ do: "toggle" });
+      await expect.poll(program.state).toMatchObject({ open: true, visible: true, keyboard: true });
+    }
+    expect(await places()).toEqual(canvas);
+    await program.quit();
+    await behind.quit();
+  }, 40000);
+
   test("a click between the parts reaches the window behind (A36)", async () => {
     const behind = await other(path, false);
     const program = await ready();

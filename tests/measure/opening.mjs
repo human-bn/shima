@@ -80,6 +80,42 @@ async function closed() {
   return { memory, mb: memory.reduce((sum, { mb }) => sum + mb, 0), processorPercent: (work / 60) * 100 };
 }
 
+async function changes() {
+  const { program } = await opened(false);
+  const { panes } = (await program.ask({ do: "layout" })).layout;
+  await program.ask({ do: "open" });
+  await pause(500);
+  const times = [];
+  const frames = [];
+  const right = panes.converter.window;
+  const low = panes.juno.window;
+  while (times.length < count) {
+    for (const [code, letters, x, y] of [
+      [20, "3", right.x + right.width - 40, right.y + 150],
+      [18, "1", low.x + 200, low.y + low.height - 40],
+    ]) {
+      times.push((await program.ask({ do: "time", code, letters, x, y })).ms ?? Number.POSITIVE_INFINITY);
+      await pause(300);
+    }
+  }
+  for (let round = 0; round < 20; round++) {
+    await program.ask({ do: "press", code: round % 2 ? 18 : 20, letters: round % 2 ? "1" : "3", command: false });
+    frames.push(...(await program.ask({ do: "trial", order: { trial: "frames", time: 250 } })));
+  }
+  await program.quit();
+  const sorted = [...times].sort((one, two) => one - two);
+  return {
+    count: times.length,
+    median: at(sorted, 0.5),
+    of95: at(sorted, 0.95),
+    slowest: at(sorted, 1),
+    over100: times.filter((time) => time > 100).length,
+    pageFrames: frames.length,
+    latePageFrames: frames.filter((time) => time > (1000 / 60) * 1.5).length,
+    times: times.map((time) => Math.round(time * 10) / 10),
+  };
+}
+
 const result = {
   computer: { processor: cpus()[0].model, memory: totalmem() / 2 ** 30, system: `${process.platform} ${release()}` },
 };
@@ -89,4 +125,6 @@ save();
 result.asleep = await openings(false);
 save();
 result.awake = await openings(true);
+save();
+result.changes = await changes();
 save();
