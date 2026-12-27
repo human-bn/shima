@@ -46,14 +46,21 @@ unsound = "all"
 `;
 }
 
-export async function deny(subjects, manifest = "src-tauri/Cargo.toml") {
+async function run(order, subjects, manifest) {
   const path = await program();
   const config = join(folder, `deny-${subjects.join("-")}.toml`);
   writeFileSync(config, configuration(json("checks/allowed.json")));
-  const run = spawnSync(
+  const done = spawnSync(
     path,
-    ["--manifest-path", join(root, manifest), "--locked", "--config", config, "check", ...subjects],
+    ["--manifest-path", join(root, manifest), "--locked", "--config", config, ...order],
     { encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } },
   );
-  return run.status === 0 ? [] : [run.stderr.trim() || String(run.error)];
+  return done.status === 0 ? [] : [done.stderr.trim() || String(done.error)];
 }
+
+const own = "src-tauri/Cargo.toml";
+
+export const loadKnownHoles = () => run(["fetch", "db"], ["advisories"], own);
+
+export const deny = (subjects, manifest = own, { loaded = false } = {}) =>
+  run(["check", ...(loaded ? ["--disable-fetch"] : []), ...subjects], subjects, manifest);

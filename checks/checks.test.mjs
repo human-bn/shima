@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test } from "vitest";
 import { tooYoung } from "./age.mjs";
-import { deny } from "./deny.mjs";
+import { deny, loadKnownHoles } from "./deny.mjs";
 import { codeProblems, styleProblems } from "./features.mjs";
 import { moduleHoles, partHoles } from "./holes.mjs";
 import { wrongKinds } from "./kinds.mjs";
@@ -71,6 +71,8 @@ describe("B9 one place for each part", () => {
 });
 
 describe("B11 licenses and holes", () => {
+  beforeAll(async () => expect(await loadKnownHoles()).toEqual([]), 600000);
+
   const allowed = json("checks/allowed.json");
 
   test("license terms are read", () => {
@@ -103,7 +105,7 @@ describe("B11 licenses and holes", () => {
   }, slow);
 
   test("a Rust library with a known hole is found", async () => {
-    const found = await deny(["advisories"], "checks/fixtures/hole/Cargo.toml");
+    const found = await deny(["advisories"], "checks/fixtures/hole/Cargo.toml", { loaded: true });
     expect(found.join()).toContain("RUSTSEC-2020-0071");
   }, slow);
 
