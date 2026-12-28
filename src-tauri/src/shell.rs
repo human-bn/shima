@@ -243,6 +243,7 @@ fn open_again(app: &AppHandle) {
 fn displays_changed(app: &AppHandle) {
     let program = app.state::<Program>();
     if !program.is_open() {
+        system::wake(app);
         return_to_start(app);
     } else if let Some(display) = system::display(app) {
         let layout = place::layout(display);

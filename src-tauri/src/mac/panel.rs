@@ -14,7 +14,7 @@ use objc2_app_kit::{
     NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowOrderingMode,
     NSWindowStyleMask,
 };
-use objc2_foundation::{NSError, NSRect};
+use objc2_foundation::{NSError, NSRect, NSTimer};
 use objc2_quartz_core::CATransaction;
 use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
 
@@ -94,6 +94,7 @@ pub struct Panel {
     view: RefCell<String>,
     rest: RefCell<Option<Picture>>,
     loaded: Cell<bool>,
+    settling: Cell<bool>,
     turn: Cell<u64>,
     light: Cell<Option<bool>>,
     watchers: RefCell<Vec<Retained<AnyObject>>>,
@@ -122,6 +123,7 @@ impl Panel {
             view: RefCell::default(),
             rest: RefCell::default(),
             loaded: Cell::default(),
+            settling: Cell::default(),
             turn: Cell::default(),
             light: Cell::default(),
             watchers: RefCell::default(),
@@ -169,6 +171,7 @@ impl Panel {
         let layout = self.layout.borrow();
         let Some(layout) = &*layout else { return };
         self.load_rest(layout);
+        self.settling.set(false);
         self.stage.picture_seen(true);
         self.page.setAlphaValue(0.0);
         self.movement(layout, true, first, move |panel| {
@@ -180,6 +183,14 @@ impl Panel {
         self.bring_forward();
         self.take_keyboard();
         self.watch();
+    }
+
+    /// The page may draw only while its window is there, also when nothing of it can be seen.
+    pub fn wake(&self) {
+        if !self.front.isVisible() {
+            self.settling.set(true);
+            self.bring_forward();
+        }
     }
 
     fn bring_forward(&self) {
@@ -243,6 +254,8 @@ impl Panel {
     }
 
     /// Runs once the page has returned to its start. Its picture is ready for the next opening.
+    /// The page releases the memory of its last pictures only while its window is still there.
+    /// Without this moment, it tries again five times a second for as long as the program is closed.
     pub fn rest(&self) {
         let turn = self.turn.get();
         self.take_picture(move |panel, picture| {
@@ -250,12 +263,23 @@ impl Panel {
                 *panel.rest.borrow_mut() = Some(picture);
             }
             if panel.turn.get() == turn {
-                panel.front.orderOut(None);
-                panel.back.orderOut(None);
                 if let Some(layout) = &*panel.layout.borrow() {
                     panel.loaded.set(false);
                     panel.load_rest(layout);
                 }
+                panel.settling.set(true);
+                let leave = RcBlock::new(move |_: NonNull<NSTimer>| {
+                    with(|panel| {
+                        if panel.turn.get() == turn {
+                            panel.front.orderOut(None);
+                            panel.back.orderOut(None);
+                        }
+                    });
+                });
+                let time = f64::from(LOOK.times.settle) / 1000.0;
+                unsafe {
+                    NSTimer::scheduledTimerWithTimeInterval_repeats_block(time, false, &leave)
+                };
             }
         });
     }
@@ -333,6 +357,9 @@ impl Panel {
     }
 
     pub fn pointer_at(&self, x: f64, y: f64) {
+        if self.watchers.borrow().is_empty() {
+            return;
+        }
         let layout = self.layout.borrow();
         let Some(layout) = &*layout else { return };
         let on = layout.holds(
@@ -346,7 +373,15 @@ impl Panel {
     }
 
     pub fn state(&self) -> (bool, bool) {
-        (self.front.isVisible(), self.front.isKeyWindow())
+        (
+            self.front.isVisible() && !self.settling.get(),
+            self.front.isKeyWindow(),
+        )
+    }
+
+    #[cfg(feature = "test-entrance")]
+    pub fn present(&self) -> bool {
+        self.front.isVisible() || self.back.isVisible()
     }
 
     /// Shows one moment of opening, closing or changing from one view to another.
@@ -357,6 +392,7 @@ impl Panel {
         let layout = self.layout.borrow();
         let Some(layout) = &*layout else { return };
         self.load_rest(layout);
+        self.settling.set(false);
         self.stage.picture_seen(true);
         self.page.setAlphaValue(0.0);
         self.stage.hold(Some(START));

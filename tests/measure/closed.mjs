@@ -18,15 +18,16 @@ for (let minute = 0; minute < minutes; minute++) {
   each.push(Number(((next.at(-1) - last.at(-1)) / 600).toFixed(3)));
   last = next;
 }
-const memory = processes.map(footprint);
+const share = (index) => Number(((last.at(index) - first.at(index)) / (minutes * 600)).toFixed(3));
+const parts = processes.map((pid, index) => ({ ...footprint(pid), processorPercent: share(index) }));
 await program.quit();
 counter.end();
 save(target, {
   closed: {
-    memory,
-    mb: memory.reduce((sum, { mb }) => sum + mb, 0),
+    processes: parts,
+    mb: parts.reduce((sum, { mb }) => sum + mb, 0),
     minutes,
-    processorPercent: Number(((last.at(-1) - first.at(-1)) / (minutes * 600)).toFixed(3)),
+    processorPercent: share(-1),
     processorPercentEachMinute: each,
   },
 });

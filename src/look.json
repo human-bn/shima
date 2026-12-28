@@ -118,6 +118,7 @@
     "small": 80,
     "medium": 120,
     "large": 160,
+    "settle": 1000,
     "dots": 1200,
     "dots-apart": 160
   },

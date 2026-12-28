@@ -98,6 +98,8 @@ pub fn prepare(app: &AppHandle, layout: &Layout, _: &str) {
     }
 }
 
+pub fn wake(_: &AppHandle) {}
+
 pub fn rest(app: &AppHandle) {
     if let Some(window) = window(app) {
         let _ = window.hide();

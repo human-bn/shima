@@ -26,9 +26,9 @@ async function openings(awake) {
     times.push(ms ?? Number.POSITIVE_INFINITY);
     if (!(await program.state()).keyboard) disturbed++;
     await program.ask({ do: "click" });
-    await pause(1200);
+    await pause(2000);
     const after = await program.state();
-    if (after.open || after.visible) throw new Error("the program did not close");
+    if (after.open || after.present) throw new Error("the program did not close");
   }
   await program.quit();
   const sorted = [...times].sort((one, two) => one - two);

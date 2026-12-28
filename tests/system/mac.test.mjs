@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { json } from "../../checks/read.mjs";
 import { onlyIn, ready, until } from "./program.mjs";
 import { other } from "./other.mjs";
+import { opened, workCounter } from "../measure/processes.mjs";
 
 const KEYS = { 1: 18, 2: 19, 3: 20, ",": 43, "\t": 48, "\r": 36, "\u001b": 53, q: 12 };
 const names = ["Juno", "Math", "File Converter", "Settings", "Close app"];
@@ -79,10 +80,10 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
   test("a click between the parts reaches the window behind (A36)", async () => {
     const behind = await other(path, false);
     const program = await ready();
-    const { canvas, row, panes } = (await program.ask({ do: "layout" })).layout;
-    const { window, extras } = panes.juno;
     await program.ask({ do: "toggle" });
     await expect.poll(program.state).toMatchObject({ visible: true });
+    const { canvas, row, panes } = (await program.ask({ do: "layout" })).layout;
+    const { window, extras } = panes.juno;
     const at = async (x, y) => (await program.ask({ do: "at", x: canvas.x + x, y: canvas.y + y })).window;
     const { number } = await behind.state();
     for (const [x, y] of [
@@ -111,12 +112,45 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     await behind.quit();
   }, 120000);
 
+  test("after closing, clicks reach the window behind, and the closed program does nothing (A44, A96)", async () => {
+    const behind = await other(path, false);
+    const { number } = await behind.state();
+    const counter = workCounter();
+    const used = await opened(process.env.TEST_PROGRAM);
+    const changed = await opened(process.env.TEST_PROGRAM);
+    for (const { program } of [used, changed]) {
+      const { canvas, row } = (await program.ask({ do: "layout" })).layout;
+      const place = { do: "at", x: canvas.x + row.x + 20, y: canvas.y + row.y + 20 };
+      await program.ask({ do: "open" });
+      await pause(700);
+      await program.ask({ do: "click" });
+      await until("nothing of the window can be seen", program.state, { visible: false });
+      expect(await program.state()).toMatchObject({ visible: false, present: true, keyboard: false });
+      expect((await program.ask(place)).window).toMatchObject({ own: false, number });
+      await until("the window is no longer there", program.state, { present: false });
+    }
+    await changed.program.ask({ do: "theme", light: true });
+    await changed.program.ask({ do: "theme", light: false });
+    await until("the window is no longer there", changed.program.state, { present: false });
+    await pause(20000);
+    const time = 10000;
+    const both = [used, changed].map(({ processes }) => processes);
+    const before = both.map((processes) => counter.read(processes).at(-1));
+    await pause(time);
+    const percent = both.map((processes, index) => ((counter.read(processes).at(-1) - before[index]) / time) * 100);
+    process.stdout.write(`the closed program needs ${percent.map((one) => one.toFixed(3)).join(" and ")} percent\n`);
+    expect(Math.max(...percent)).toBeLessThan(0.1);
+    counter.end();
+    for (const { program } of [used, changed]) await program.quit();
+    await behind.quit();
+  }, 120000);
+
   test("work goes on while another app is shown, and nothing of the last use returns (A15, A24, A50)", async () => {
     const program = await ready();
-    const { panes } = (await program.ask({ do: "layout" })).layout;
-    const spot = onlyIn(panes.converter, panes.juno);
     await program.ask({ do: "job", start: true });
     for (let round = 0; round < 20; round++) {
+      const { panes } = (await program.ask({ do: "layout" })).layout;
+      const spot = onlyIn(panes.converter, panes.juno);
       const { looks } = await program.ask({ do: "open", longer: 60, spot });
       expect(Math.max(...looks.map(([, [, , old]]) => old))).toBeLessThan(0.02);
       await pause(200);

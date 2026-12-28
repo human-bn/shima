@@ -18,6 +18,7 @@ test("the program starts hidden, loads its page and quits", async () => {
     open: false,
     shortcut: true,
     visible: false,
+    present: false,
     keyboard: false,
   });
   expect(await program.ask({ do: "quit" })).toEqual({ quitting: true });

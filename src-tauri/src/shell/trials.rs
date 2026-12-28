@@ -62,8 +62,14 @@ fn state(app: &AppHandle) -> Value {
     })
     .flatten()
     .unwrap_or_default();
+    #[cfg(target_os = "macos")]
+    let present = ask(app, |_| {
+        crate::mac::panel::with(crate::mac::panel::Panel::present)
+    })
+    .flatten()
+    .unwrap_or_default();
     #[cfg(windows)]
-    let active = keyboard;
+    let (active, present) = (keyboard, visible);
     json!({
         "active": active,
         "name": app.package_info().name,
@@ -72,6 +78,7 @@ fn state(app: &AppHandle) -> Value {
         "shortcut": held(&app.state::<HeldShortcut>()._shortcut).is_some(),
         "open": program.is_open(),
         "visible": visible,
+        "present": present,
         "keyboard": keyboard,
     })
 }

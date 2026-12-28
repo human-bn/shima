@@ -30,6 +30,10 @@ pub fn prepare(_: &AppHandle, layout: &Layout, view: &str) {
     panel::with(|panel| panel.place(layout, view));
 }
 
+pub fn wake(_: &AppHandle) {
+    panel::with(panel::Panel::wake);
+}
+
 pub fn rest(_: &AppHandle) {
     panel::with(panel::Panel::rest);
 }
