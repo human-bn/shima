@@ -95,6 +95,7 @@ pub struct Panel {
     rest: RefCell<Option<Picture>>,
     loaded: Cell<bool>,
     settling: Cell<bool>,
+    drawings: Cell<u64>,
     turn: Cell<u64>,
     light: Cell<Option<bool>>,
     watchers: RefCell<Vec<Retained<AnyObject>>>,
@@ -124,6 +125,7 @@ impl Panel {
             rest: RefCell::default(),
             loaded: Cell::default(),
             settling: Cell::default(),
+            drawings: Cell::default(),
             turn: Cell::default(),
             light: Cell::default(),
             watchers: RefCell::default(),
@@ -159,6 +161,12 @@ impl Panel {
         view.clone_into(&mut self.view.borrow_mut());
     }
 
+    /// Every new drawing keeps the window there, so that an older one cannot remove it too early.
+    fn next_drawing(&self) -> u64 {
+        self.drawings.set(self.drawings.get() + 1);
+        self.drawings.get()
+    }
+
     fn next_turn(&self) -> u64 {
         self.turn.set(self.turn.get() + 1);
         self.turn.get()
@@ -187,6 +195,7 @@ impl Panel {
 
     /// The page may draw only while its window is there, also when nothing of it can be seen.
     pub fn wake(&self) {
+        self.next_drawing();
         if !self.front.isVisible() {
             self.settling.set(true);
             self.bring_forward();
@@ -258,6 +267,7 @@ impl Panel {
     /// Without this moment, it tries again five times a second for as long as the program is closed.
     pub fn rest(&self) {
         let turn = self.turn.get();
+        let drawing = self.next_drawing();
         self.take_picture(move |panel, picture| {
             if let Some(picture) = picture {
                 *panel.rest.borrow_mut() = Some(picture);
@@ -270,7 +280,7 @@ impl Panel {
                 panel.settling.set(true);
                 let leave = RcBlock::new(move |_: NonNull<NSTimer>| {
                     with(|panel| {
-                        if panel.turn.get() == turn {
+                        if panel.turn.get() == turn && panel.drawings.get() == drawing {
                             panel.front.orderOut(None);
                             panel.back.orderOut(None);
                         }

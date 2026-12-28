@@ -135,11 +135,14 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     await pause(20000);
     const time = 10000;
     const both = [used, changed].map(({ processes }) => processes);
-    const before = both.map((processes) => counter.read(processes).at(-1));
+    const before = both.map(counter.read);
     await pause(time);
-    const percent = both.map((processes, index) => ((counter.read(processes).at(-1) - before[index]) / time) * 100);
-    process.stdout.write(`the closed program needs ${percent.map((one) => one.toFixed(3)).join(" and ")} percent\n`);
-    expect(Math.max(...percent)).toBeLessThan(0.1);
+    const percent = both.map((processes, index) =>
+      counter.read(processes).map((work, part) => ((work - before[index][part]) / time) * 100),
+    );
+    for (const parts of percent)
+      process.stdout.write(`the closed program needs ${parts.map((one) => one.toFixed(3)).join(" ")} percent\n`);
+    expect(Math.max(...percent.map((parts) => parts.at(-1)))).toBeLessThan(0.1);
     counter.end();
     for (const { program } of [used, changed]) await program.quit();
     await behind.quit();
