@@ -1,6 +1,5 @@
 import { frames } from "./frames";
 import { ticks } from "./ticks";
-import { typing } from "./typing";
 
 export type Order =
   | { trial: "typing"; count: number; rate?: number }
@@ -24,13 +23,13 @@ async function places() {
   });
 }
 
-export function run(order: Order): Promise<unknown> {
-  if (order.trial === "typing") return typing(order);
+export async function run(order: Order): Promise<unknown> {
+  if (order.trial === "typing") return (await import("./typing")).typing(order);
   if (order.trial === "ticks") return ticks(order.begin);
   if (order.trial === "frames") return frames(order.time);
   if (order.trial === "view") {
-    return Promise.resolve({ view: document.querySelector("main")?.dataset.view });
+    return { view: document.querySelector("main")?.dataset.view };
   }
-  if (order.trial === "used") return Promise.resolve({ why });
+  if (order.trial === "used") return { why };
   return places();
 }

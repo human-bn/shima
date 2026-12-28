@@ -173,6 +173,13 @@ mod only_here {
         ask(app, |_| icon::click());
     }
 
+    pub fn theme(app: &AppHandle, light: bool) {
+        ask(app, move |app| {
+            panel::with(|panel| panel.theme(light));
+            super::super::theme_changed(app);
+        });
+    }
+
     pub fn describe_icon(app: &AppHandle) -> Value {
         json!({
             "name": ask(app, |_| icon::name()).flatten(),
@@ -259,6 +266,8 @@ mod only_here {
         ask(app, icon_clicked);
     }
 
+    pub fn theme(_: &AppHandle, _: bool) {}
+
     pub fn describe_icon(_: &AppHandle) -> Value {
         missing()
     }
@@ -292,6 +301,10 @@ pub fn open_entrance(app: AppHandle) {
             Request::Click => {
                 only_here::click_icon(&app);
                 json!({ "clicked": true })
+            }
+            Request::Theme { light } => {
+                only_here::theme(&app, light);
+                json!({ "light": light })
             }
             Request::Icon => only_here::describe_icon(&app),
             Request::Open { longer, spot } => only_here::time_opening(&app, longer, spot),

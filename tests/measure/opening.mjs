@@ -1,36 +1,24 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { cpus, release, tmpdir, totalmem } from "node:os";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { other } from "../system/other.mjs";
-import { onlyIn, start } from "../system/program.mjs";
+import { onlyIn } from "../system/program.mjs";
+import { nobodyThere, opened, save } from "./processes.mjs";
 
 const [path, target, wanted = "100"] = process.argv.slice(2);
 const count = Number(wanted);
-const helpers = () =>
-  execFileSync("ps", ["-axo", "pid=,comm="], { encoding: "utf8" })
-    .split("\n")
-    .filter((line) => line.includes("com.apple.WebKit"))
-    .map((line) => line.trim().split(/\s+/)[0]);
 const at = (sorted, part) => sorted[Math.min(sorted.length - 1, Math.ceil(part * sorted.length) - 1)];
 
-async function opened(awake) {
-  const before = new Set(helpers());
-  const program = start(path, awake ? { TEST_AWAKE: "1" } : {});
-  await program.next();
-  while (!(await program.state()).pageReady) await pause(50);
-  await pause(1500);
-  return { program, processes: [String(program.child.pid), ...helpers().filter((pid) => !before.has(pid))] };
-}
-
 async function openings(awake) {
-  const { program } = await opened(awake);
+  const { program } = await opened(path, awake ? { TEST_AWAKE: "1" } : {});
   const times = [];
   let keyboard = 0;
   let disturbed = 0;
   while (times.length < count) {
+    await nobodyThere(60);
     const { ms } = await program.ask({ do: "open" });
     const now = await program.state();
     await pause(350);
@@ -57,35 +45,10 @@ async function openings(awake) {
   };
 }
 
-const footprint = (pid) => {
-  const text = execFileSync("footprint", ["-p", pid], { encoding: "utf8" });
-  const [, name] = text.match(/^(\S.*?) \[\d+\]/m) ?? [];
-  const [, size, unit] = text.match(/Footprint: ([\d.]+) (KB|MB|GB)/) ?? [];
-  return { name, mb: Number(size) * { KB: 1 / 1024, MB: 1, GB: 1024 }[unit] };
-};
-const seconds = (pid) =>
-  execFileSync("ps", ["-o", "time=", "-p", pid], { encoding: "utf8" })
-    .trim()
-    .split(":")
-    .reduce((sum, part) => sum * 60 + Number(part), 0);
-
-async function closed() {
-  const { program, processes } = await opened(false);
-  await program.ask({ do: "open" });
-  await pause(1000);
-  await program.ask({ do: "click" });
-  await pause(60000);
-  const memory = processes.map(footprint);
-  const begin = processes.map(seconds);
-  await pause(60000);
-  const work = processes.map(seconds).reduce((sum, time, index) => sum + time - begin[index], 0);
-  await program.quit();
-  return { memory, mb: memory.reduce((sum, { mb }) => sum + mb, 0), processorPercent: (work / 60) * 100 };
-}
-
 async function changes() {
-  const { program } = await opened(false);
+  const { program } = await opened(path);
   const { panes } = (await program.ask({ do: "layout" })).layout;
+  await nobodyThere(60);
   await program.ask({ do: "open" });
   await pause(500);
   const times = [];
@@ -124,9 +87,10 @@ async function keyboardBack() {
   const helper = join(folder, "other");
   execFileSync("swiftc", ["-O", fileURLToPath(new URL("../system/other.swift", import.meta.url)), "-o", helper]);
   const behind = await other(helper, false);
-  const { program } = await opened(false);
+  const { program } = await opened(path);
   const times = [];
   while (times.length < 20) {
+    await nobodyThere(60);
     await program.ask({ do: "toggle" });
     await pause(400);
     if (!(await program.state()).keyboard) throw new Error("the program has no keyboard");
@@ -143,17 +107,7 @@ async function keyboardBack() {
   return { count: times.length, median: at(sorted, 0.5), slowest: at(sorted, 1), over100: times.filter((time) => time > 100).length };
 }
 
-const result = {
-  computer: { processor: cpus()[0].model, memory: totalmem() / 2 ** 30, system: `${process.platform} ${release()}` },
-};
-const save = () => writeFileSync(target, `${JSON.stringify(result, null, 1)}\n`);
-result.closed = await closed();
-save();
-result.asleep = await openings(false);
-save();
-result.awake = await openings(true);
-save();
-result.changes = await changes();
-save();
-result.keyboardBack = await keyboardBack();
-save();
+save(target, { asleep: await openings(false) });
+save(target, { awake: await openings(true) });
+save(target, { changes: await changes() });
+save(target, { keyboardBack: await keyboardBack() });

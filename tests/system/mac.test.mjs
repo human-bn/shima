@@ -198,9 +198,9 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     expect(names.map((name) => shown[name][0].x - row.x)).toEqual([0, 48, 96, 161, 209]);
     for (const name of names) expect(shown[name][0]).toMatchObject({ width: 40, height: 40 });
     expect(shown.badge.map(({ x, y }) => [x - row.x, y - row.y])).toEqual([
-      [28, 28],
-      [76, 28],
-      [124, 28],
+      [27, 27],
+      [75, 27],
+      [123, 27],
     ]);
     await program.quit();
   }, 120000);

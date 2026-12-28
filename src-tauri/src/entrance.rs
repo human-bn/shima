@@ -18,6 +18,9 @@ pub enum Request {
     Toggle,
     Click,
     Icon,
+    Theme {
+        light: bool,
+    },
     Open {
         #[serde(default)]
         longer: u64,

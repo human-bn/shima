@@ -185,8 +185,8 @@ body {
 .badge {
   position: absolute;
   z-index: 1;
-  right: calc((var(--badge-over) + var(--border)) * -1);
-  bottom: calc((var(--badge-over) + var(--border)) * -1);
+  right: calc(var(--badge-over) * -1);
+  bottom: calc(var(--badge-over) * -1);
   width: var(--badge);
   height: var(--badge);
   border-radius: var(--badge-corner);

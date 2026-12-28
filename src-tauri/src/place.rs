@@ -317,6 +317,10 @@ mod tests {
                 Some(Area::new(1266.0, 216.0, 249.0, 44.0))
             )
         );
+        assert_eq!(
+            seen(&layout, "converter").1,
+            Area::new(960.0, 445.0, 560.0, 307.0)
+        );
     }
 
     #[test]

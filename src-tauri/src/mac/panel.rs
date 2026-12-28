@@ -419,6 +419,23 @@ impl Panel {
     }
 
     #[cfg(feature = "test-entrance")]
+    pub fn theme(&self, light: bool) {
+        use objc2_app_kit::{
+            NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
+        };
+        let name = unsafe {
+            if light {
+                NSAppearanceNameAqua
+            } else {
+                NSAppearanceNameDarkAqua
+            }
+        };
+        let look = NSAppearance::appearanceNamed(name);
+        self.front.setAppearance(look.as_deref());
+        self.back.setAppearance(look.as_deref());
+    }
+
+    #[cfg(feature = "test-entrance")]
     pub fn accessory(&self) -> bool {
         use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
         NSApplication::sharedApplication(self.front.mtm()).activationPolicy()
