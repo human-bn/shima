@@ -24,9 +24,9 @@ Each of these has at least one test with its number. A15 is tested with empty ap
 | Unit tests and checks of the project | 33 of 33 passed |
 | Rust tests | 14 of 14 passed |
 | System tests on this Mac | 22 of 22 passed |
-| GitHub, commit 280520d, Apple chip | 22 of 22 system tests passed |
-| GitHub, commit 280520d, Windows | Built with its installer, 9 system tests passed. The other 13 exist only for macOS. |
-| GitHub, commit 7abaa43, Intel | 22 of 22 system tests passed. For commit 280520d, which holds only the repair of failure 12, GitHub cancelled this job twice before it began, because no computer was free. |
+| GitHub, commit bae3ed5, Apple chip | 22 of 22 system tests passed |
+| GitHub, commit bae3ed5, Intel | 22 of 22 system tests passed |
+| GitHub, commit bae3ed5, Windows | Built with its installer, 9 system tests passed. The other 13 exist only for macOS. |
 
 ## Numbers
 
