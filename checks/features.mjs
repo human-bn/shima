@@ -22,6 +22,17 @@ function has(browser, compat, prefix) {
   );
 }
 
+/** Whether both web parts know a property under a name of their own, such as -webkit-font-smoothing. */
+const ownName = (name) =>
+  Object.values(data.css.properties).some(({ __compat: compat }) =>
+    Object.keys(oldest).every((browser) =>
+      [compat?.support[browser] ?? []].flat().some(
+        (entry) =>
+          entry.alternative_name === name && atMost(number(entry.version_added), oldest[browser]) && !entry.version_removed,
+      ),
+    ),
+  );
+
 const works = (compat, prefix = "") =>
   Object.keys(oldest).every((browser) => has(browser, compat, prefix));
 
@@ -77,7 +88,7 @@ export function styleProblems(css) {
       const entry = data.css.properties[name] ?? data.css.properties[base];
       const isOwn = Boolean(data.css.properties[name]);
       if (!entry) {
-        if (data.css["at-rules"]["font-face"][name] === undefined) problems.add(`${name} (unknown)`);
+        if (data.css["at-rules"]["font-face"][name] === undefined && !ownName(name)) problems.add(`${name} (unknown)`);
         continue;
       }
       const helped =

@@ -79,7 +79,7 @@ function rustPackages(target) {
   };
   visit(data.resolve.root);
   return data.resolve.nodes
-    .filter(({ id }) => id !== data.resolve.root)
+    .filter(({ id }) => packages.get(id).source !== null)
     .map(({ id }) => ({ ...packages.get(id), inside: inside.has(id) }));
 }
 

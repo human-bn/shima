@@ -319,6 +319,8 @@
 | magic-string | 1.5.1 | MIT | https://www.npmjs.com/package/magic-string/v/1.5.1 |
 | nanoid | 3.3.20 | MIT | https://www.npmjs.com/package/nanoid/v/3.3.20 |
 | napi-windows-process-start-time | 0.1.0 | MIT | https://www.npmjs.com/package/napi-windows-process-start-time/v/0.1.0 |
+| num-bigint | 0.5.1 | MIT OR Apache-2.0 | https://crates.io/crates/num-bigint/0.5.1 |
+| num-integer | 0.1.47 | MIT OR Apache-2.0 | https://crates.io/crates/num-integer/0.1.47 |
 | obug | 3.0.0 | MIT | https://www.npmjs.com/package/obug/v/3.0.0 |
 | phf_codegen | 0.14.0 | MIT | https://crates.io/crates/phf_codegen/0.14.0 |
 | phf_generator | 0.14.0 | MIT | https://crates.io/crates/phf_generator/0.14.0 |

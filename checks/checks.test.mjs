@@ -130,6 +130,7 @@ describe("B14 only features of the oldest web part", () => {
     expect(styleProblems("a { clip: rect(1px, 1px, 1px, 1px) }")).toEqual([]);
     expect(styleProblems("a { clip-path: rect(0 1px 1px 0) }").join()).toContain("rect");
     expect(styleProblems("a { colour: red }")).toEqual(["colour (unknown)"]);
+    expect(styleProblems("a { -webkit-font-smoothing: antialiased }")).toEqual([]);
   });
 
   test("code that is too new is found", () => {

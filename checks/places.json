@@ -32,6 +32,7 @@
     "objc2-core-graphics": "src-tauri/src/mac/",
     "objc2-quartz-core": "src-tauri/src/mac/",
     "block2": "src-tauri/src/mac/",
-    "objc2-web-kit": "src-tauri/src/mac/"
+    "objc2-web-kit": "src-tauri/src/mac/",
+    "num-bigint": "src-tauri/engine/src/"
   }
 }

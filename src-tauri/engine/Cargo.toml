@@ -1,0 +1,12 @@
+[package]
+name = "engine"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+num-bigint = { version = "=0.5.1", default-features = false, features = ["std"] }
+
+[lints.rust]
+unsafe_code = "forbid"

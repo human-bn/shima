@@ -9,6 +9,7 @@ body {
   color: var(--text-color);
   font-size: var(--text-size);
   line-height: var(--line);
+  -webkit-font-smoothing: antialiased;
   cursor: default;
   -webkit-user-select: none;
   user-select: none;
