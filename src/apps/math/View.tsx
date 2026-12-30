@@ -9,7 +9,7 @@ import { useLong } from "../../parts/long";
 import { followMath, readText, setBeside, setRows } from "../../system/bridge";
 import texts from "../../texts.json";
 import { times } from "../../times";
-import type { News, Outcome } from "./answers";
+import { type News, type Outcome, withNews } from "./answers";
 import { type Curve, curveOf } from "./curve";
 import type { Field } from "./Input";
 import { Line, type Motion } from "./Line";
@@ -152,7 +152,7 @@ export function View({ shown: onDisplay, open, width, height, settings, facts, i
         return;
       }
       for (const { id, change: number } of news.reports) answered.current.set(id, number);
-      setOutcomes((before) => new Map([...before, ...news.reports.map(({ id, outcome }) => [id, outcome] as const)]));
+      setOutcomes((before) => withNews(before, news.reports, now.current.rows));
       setSlow((before) => (news.reports.some(({ id }) => before.has(id)) ? new Set([...before].filter((id) => !news.reports.some((one) => one.id === id))) : before));
     };
     followMath<News, Row>(take).then((rows) => {
