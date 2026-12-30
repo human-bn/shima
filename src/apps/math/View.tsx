@@ -183,28 +183,28 @@ export function View({ shown: onDisplay, open, width, height, settings, facts, i
     place.current = null;
   }, [seen, active]);
 
-  const order = useRef(inOrder()).current;
+  const queue = useRef(inOrder()).current;
   /** The next task needs the cursor in its new row. */
   const soon = useCallback((action: Action) => flushSync(() => run(action)), [run]);
   const step = useCallback(
     (id: number, down: boolean) =>
-      order(() => {
+      queue(() => {
         const { rows, active } = now.current;
         const next = rows[rows.findIndex((row) => row.id === (active ?? id)) + (down ? 1 : -1)];
         if (next) soon({ do: "enter", id: next.id });
       }),
-    [order, soon],
+    [queue, soon],
   );
-  const add = useCallback((id: number | null) => order(() => soon({ do: "add", after: id && (now.current.active ?? id) })), [order, soon]);
+  const add = useCallback((id: number | null) => queue(() => soon({ do: "add", after: id && (now.current.active ?? id) })), [queue, soon]);
   const paste = useCallback(
     (id: number, lines: string) =>
-      order(async () => {
+      queue(async () => {
         const texts = await readText(lines);
         const at = now.current.active ?? id;
         if (texts.length === 1 && texts[0]) fields.current.get(at)?.insert(texts[0]);
         else if (texts.length) soon({ do: "paste", id: at, texts });
       }),
-    [order, soon],
+    [queue, soon],
   );
   const settle = useCallback((id: number) => {
     setShown((before) => before.filter((one) => one.row.id !== id || one.motion !== "leaves").map((one) => (one.row.id === id ? { ...one, motion: null } : one)));
