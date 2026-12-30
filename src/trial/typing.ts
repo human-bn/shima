@@ -7,7 +7,7 @@ const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, tim
 interface Order {
   count: number;
   rate?: number;
-  /** Types into the row in use of Math instead of a field of its own. */
+  /** Types into the rows of Math, each formula into a new one, instead of a field of its own. */
   inside?: boolean;
 }
 
@@ -30,6 +30,7 @@ export async function typing({ count, rate, inside }: Order) {
   const begin = performance.now();
   for (let index = 0; index < count; index++) {
     if (rate) await pause(begin + (index * 1000) / rate - performance.now());
+    if (inside && index && index % text.length === 0) press("Enter");
     const start = performance.now();
     press(text.charAt(index % text.length));
     place.getBoundingClientRect();

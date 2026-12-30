@@ -4,9 +4,11 @@ use objc2_app_kit::{
 };
 use objc2_core_foundation::{CFRetained, CGPoint, CGRect, CGSize};
 use objc2_core_graphics::{CGColor, CGMutablePath, CGPath};
-use objc2_foundation::{NSString, NSValue, ns_string};
+use objc2_foundation::{NSNumber, NSString, NSValue, ns_string};
 use objc2_quartz_core::{CALayer, CAShapeLayer, kCAFillRuleEvenOdd};
 
+#[cfg(feature = "test-entrance")]
+use super::motion::shown;
 use super::{
     motion::{Clock, animate},
     screens::plain,
@@ -100,20 +102,46 @@ impl Skin {
         }
     }
 
-    pub fn paint(&self, light: bool, solid: bool) {
+    /// With a clock, the new colors arrive as softly as those of the page.
+    pub fn paint(&self, light: bool, solid: bool, clock: Option<Clock>) {
         self.blur.setHidden(solid);
+        let change = |layer: &CALayer, key: &NSString, name: &str| {
+            let to = color(name, light);
+            let to: &AnyObject = unsafe { &*std::ptr::from_ref(&*to).cast() };
+            animate(layer, key, to, clock);
+            let _: () = unsafe { objc2::msg_send![layer, setValue: to, forKey: key] };
+        };
         let ground = if solid { "solid" } else { "glass" };
-        self.tint
-            .own_layer()
-            .setBackgroundColor(Some(&color(ground, light)));
-        self.clip
-            .own_layer()
-            .setBorderColor(Some(&color("window-border", light)));
+        change(
+            &self.tint.own_layer(),
+            ns_string!("backgroundColor"),
+            ground,
+        );
+        let border = ns_string!("borderColor");
+        change(&self.clip.own_layer(), border, "window-border");
         if let Some((line, _)) = &self.highlight {
-            line.setFillColor(Some(&color("highlight", light)));
+            change(line, ns_string!("fillColor"), "highlight");
         }
-        self.shadow
-            .setShadowOpacity(self.look.strength[usize::from(light)] as f32);
+        let strength = self.look.strength[usize::from(light)] as f32;
+        let key = ns_string!("shadowOpacity");
+        animate(
+            &self.shadow,
+            key,
+            &NSNumber::numberWithFloat(strength),
+            clock,
+        );
+        self.shadow.setShadowOpacity(strength);
+    }
+
+    /// How far the color of the ground has come, from 0 to 1, as its red part.
+    #[cfg(feature = "test-entrance")]
+    pub fn ground(&self) -> f64 {
+        let layer = self.tint.own_layer();
+        let color = shown(&layer, ns_string!("backgroundColor"));
+        color.map_or(0.0, |color| {
+            let color: &CGColor = unsafe { &*std::ptr::from_ref(&*color).cast() };
+            unsafe { *CGColor::components(Some(color)) }
+        })
     }
 
     #[cfg(feature = "test-entrance")]

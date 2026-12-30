@@ -9,11 +9,12 @@ import { codeProblems, styleProblems } from "./features.mjs";
 import { moduleHoles, partHoles } from "./holes.mjs";
 import { wrongKinds } from "./kinds.mjs";
 import { fits, wrongModules, wrongParts as wrongLicenses } from "./licenses.mjs";
-import { typed } from "./look.mjs";
+import { foreign, typed } from "./look.mjs";
 import { named } from "./names.mjs";
 import { direct, strangers } from "./places.mjs";
-import { json, root } from "./read.mjs";
+import { json, root, text } from "./read.mjs";
 import { untested } from "./requirements.mjs";
+import { written } from "./texts.mjs";
 import { looseActions, looseCrates, looseModules, wrongParts } from "./versions.mjs";
 
 const slow = 60000;
@@ -179,4 +180,29 @@ test("a color, size or time that does not come from the look file is found (SR1)
   expect(typed("right.css", right)).toEqual([]);
   const wrong = "a { color: #fff; background: rgba(0, 0, 0, 0.5); margin: 4px; transition: color 80ms }";
   expect(typed("wrong.css", wrong)).toHaveLength(4);
+});
+
+test("an app that takes something else than the shared parts is found (A88)", () => {
+  const right = `import { Icon } from "../../icons"; import own from "./own"; import { useState } from "react"; const a = <Icon name="copy" />;`;
+  expect(foreign("src/apps/a/View.tsx", right, ["react"])).toEqual([]);
+  const wrong = `import a from "../math/sheet"; import b from "../../state"; import c from "icons"; const d = <svg><path d="M0 0" /></svg>;`;
+  expect(foreign("src/apps/a/View.tsx", wrong, ["react"])).toEqual([
+    "src/apps/a/View.tsx uses ../math/sheet",
+    "src/apps/a/View.tsx uses ../../state",
+    "src/apps/a/View.tsx uses icons",
+    "src/apps/a/View.tsx draws <svg> itself",
+    "src/apps/a/View.tsx draws <path> itself",
+  ]);
+  expect(typed("src/apps/a/View.tsx", 'const a = { color: "#fff", width: "4px" }')).toHaveLength(2);
+});
+
+test("a text outside the file with all texts is found (A101)", () => {
+  expect(written("a.tsx", 'const a = <p className="b" title={texts.c}>{texts.d} · {"·"}</p>;')).toEqual([]);
+  expect(written("a.tsx", 'const a = <p title="Hello">Good {"day"}</p>;')).toHaveLength(3);
+});
+
+test("the program is built for macOS 14 and later (A99)", () => {
+  expect(json("src-tauri/tauri.conf.json").bundle.macOS.minimumSystemVersion).toBe("14.0");
+  expect(json("checks/allowed.json").targets).toEqual(expect.arrayContaining(["aarch64-apple-darwin", "x86_64-apple-darwin"]));
+  expect(text(".github/workflows/build.yml")).toContain("universal-apple-darwin");
 });

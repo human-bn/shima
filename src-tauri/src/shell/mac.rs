@@ -64,6 +64,10 @@ pub fn rest(_: &AppHandle) {
     panel::with(panel::Panel::rest);
 }
 
+pub fn swept(_: &AppHandle) {
+    panel::with(panel::Panel::swept);
+}
+
 pub fn show(_: &AppHandle, first: bool) {
     panel::with(|panel| panel.open(first));
     icon::mark(true);

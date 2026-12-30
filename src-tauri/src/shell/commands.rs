@@ -12,7 +12,7 @@ use crate::{
     details,
     gate::{self, Work},
     keys::Keys,
-    math::{self, Row, Rows},
+    math::{self, Given, Row, Rows},
     notes::{self, Setup},
     settings,
     updates::Updates,
@@ -70,6 +70,14 @@ pub fn close(app: AppHandle) {
 #[tauri::command]
 pub fn closed(app: AppHandle, run: u64) {
     on_main(&app, move |app| left(app, run));
+}
+
+/// The page has cleaned up after the program was closed.
+#[tauri::command]
+pub fn swept(app: AppHandle, program: State<Program>, run: u64) {
+    if !program.is_open() && run == program.run.load(Ordering::Acquire) {
+        on_main(&app, system::swept);
+    }
 }
 
 #[tauri::command]
@@ -269,7 +277,7 @@ pub fn ask(
         Work::Load {} => works.load(&from),
         Work::Details { list } => {
             if app.state::<details::Held>().set(&from, list) {
-                on_main(&app, tell);
+                super::tell_soon(&app);
             }
             care::remind(&app);
             Value::Null
@@ -299,7 +307,7 @@ pub fn follow_math(app: AppHandle, program: State<Program>, news: Channel<Value>
         move |detail| {
             let list = detail.into_iter().collect();
             if handle.state::<details::Held>().set(math::APP, list) {
-                on_main(&handle, tell);
+                super::tell_soon(&handle);
             }
         },
     );
@@ -307,8 +315,8 @@ pub fn follow_math(app: AppHandle, program: State<Program>, news: Channel<Value>
 }
 
 #[tauri::command]
-pub fn set_rows(state: State<Rows>, rows: Vec<Row>, change: u64) -> Vec<u64> {
-    state.set(rows, change)
+pub fn set_rows(state: State<Rows>, rows: Vec<Given>, change: u64) -> Option<Vec<u64>> {
+    Some(state.set(state.complete(rows)?, change))
 }
 
 #[tauri::command]

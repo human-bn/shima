@@ -110,8 +110,8 @@ describe("the right-click panel", () => {
     for (const percent of [20, 40, 100]) {
       await program.ask({ do: "details", app: "converter", list: [converting(percent)] });
       await until(() => words(".tray-detail[data-kind=progress] .aside"), [`${percent}%`]);
-      const [[bar], [whole]] = [await texts(".tray-bar span"), await texts(".tray-bar")];
-      expect(bar.width / whole.width).toBeCloseTo(percent / 100, 1);
+      const share = async () => (await texts(".tray-bar span"))[0].width / (await texts(".tray-bar"))[0].width;
+      await expect.poll(share).toBeCloseTo(percent / 100, 2);
     }
     await use({ click: '.tray [aria-label="Copy"]' });
     if (onMac) await until(async () => (await program.ask({ do: "copied" })).text, "2.25732735");
@@ -121,6 +121,35 @@ describe("the right-click panel", () => {
     await use({ click: ".tray-value" });
     await until(async () => (await program.state()).tray, false);
     expect(await program.state()).toMatchObject({ open: true });
+  }, 60000);
+
+  test("a row that finishes folds into its new state, and the panel stays where it is (AnimMaster)", async () => {
+    const { program, until, words, texts } = await begin();
+    const set = (app, list) => program.ask({ do: "details", app, list });
+    await set("juno", [working]);
+    await set("converter", [converting(20)]);
+    await program.ask({ do: "right-click" });
+    await until(() => words(".tray-row .tray-text"), [working.name, converting(20).name]);
+    await pause(300);
+    const height = async () => (await texts(".tray"))[0].height;
+    const before = await height();
+    const seen = [];
+    const watch = async (time) => {
+      for (const end = performance.now() + time; performance.now() < end; ) if (onMac) seen.push((await program.ask({ do: "layout" })).layout.panel);
+    };
+    for (const percent of [40, 60, 80]) await Promise.all([watch(100), set("converter", [converting(percent)])]);
+    await Promise.all([watch(300), set("converter", [{ id: "c", kind: "done", name: "5 files to PNG" }])]);
+    await until(() => words(".tray-row .tray-text"), [working.name, "5 files to PNG"]);
+    await until(height, before - 12);
+    await Promise.all([watch(200), set("juno", [{ id: "1", kind: "done", name: working.name, value: "Answered" }])]);
+    await until(() => words(".tray-row .fade-old"), []);
+    expect(await height()).toBe(before - 12);
+    for (const [opacity, way] of seen) expect([opacity, way]).toEqual([1, 0]);
+    if (onMac) {
+      const heights = seen.map(([, , high]) => high);
+      expect([heights[0], heights.at(-1)]).toEqual([before, before - 12]);
+      expect(heights.some((high) => high > before - 12 && high < before)).toBe(true);
+    }
   }, 60000);
 
   test("the last answer of Math stands on its row, and a click opens Math there (A56, A58)", async () => {
@@ -212,8 +241,15 @@ describe("the first launch", () => {
     const again = await follow(program);
     await until(async () => (await program.state()).open, true, 10000);
     expect((await again.facts()).setup.step).toBe("connect");
-    expect(await again.words('.steps li[aria-current="step"] .step-name')).toEqual(["Connect a model"]);
+    await until(() => again.words('.steps li[aria-current="step"] .step-name'), ["Connect a model"]);
     expect(facts).toBeTypeOf("function");
+  }, 60000);
+
+  test.runIf(!onMac)("on Windows, Juno starts with the step Connect a model (A63)", async () => {
+    const { words, open, facts } = await begin();
+    await open();
+    expect(await words(".step-name")).toEqual(["Connect a model"]);
+    expect((await facts()).setup).toEqual({ steps: ["connect"], step: "connect" });
   }, 60000);
 
   test.runIf(onMac)("Skip leaves out the restart, and the other apps work during the setup (A62, A65)", async () => {

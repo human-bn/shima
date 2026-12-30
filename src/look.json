@@ -98,35 +98,38 @@
       "#141413",
       "#ffffff"
     ],
-    "curve-2": [
+    "curve-orange": [
+      "#e5702a",
+      "#d9621f"
+    ],
+    "curve-blue": [
       "#3d8bf2",
       "#2f7fe6"
     ],
-    "curve-3": [
+    "curve-violet": [
       "#8b6cf0",
       "#7a59e6"
     ],
-    "curve-4": [
+    "curve-rose": [
       "#e5527a",
       "#d63f66"
     ],
-    "curve-5": [
+    "curve-teal": [
       "#1fa89b",
       "#158579"
     ],
-    "curve-6": [
+    "curve-gold": [
       "#cf9f12",
       "#9c7600"
     ],
-    "curve-7": [
+    "curve-brown": [
       "#a5673f",
       "#8f5631"
     ],
-    "curve-8": [
+    "curve-sky": [
       "#54b8e0",
       "#1d86b3"
     ],
-    "curve-1": "var(--accent)",
     "stop-hover": "color-mix(in srgb, var(--red-button) 86%, #000)",
     "stop-pressed": "color-mix(in srgb, var(--red-button) 86%, #fff)"
   },

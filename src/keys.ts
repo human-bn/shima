@@ -1,7 +1,12 @@
 import type { Keys } from "./apps";
 import texts from "./texts.json";
 
-const own = import.meta.env.TAURI_ENV_PLATFORM === "windows" ? texts.keys.windows : texts.keys.mac;
+const system = import.meta.env.TAURI_ENV_PLATFORM === "windows" ? "windows" : "mac";
+const own = texts.keys[system];
+
+/** The short signs of the keys that do something everywhere. */
+export const signs = texts.signs[system];
+
 const names: Record<string, unknown> = { ...texts.keys, ...own };
 
 /** The words of a shortcut, such as Option, Shift and S. */

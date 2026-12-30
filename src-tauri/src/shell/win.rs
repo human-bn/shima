@@ -187,6 +187,9 @@ pub fn rest(app: &AppHandle) {
     }
 }
 
+/// Windows goes on with the clean-up of a hidden page.
+pub fn swept(_: &AppHandle) {}
+
 pub fn show(app: &AppHandle, _: bool) {
     if let Some(window) = window(app) {
         let _ = window.show();

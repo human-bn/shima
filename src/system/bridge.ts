@@ -8,6 +8,7 @@ export const changeView = (view: string, turn: number) => void invoke("change_vi
 export const close = () => void invoke("close");
 export const closed = (turn: number) => void invoke("closed", { run: turn });
 export const rested = (turn: number) => void invoke("rested", { run: turn });
+export const swept = (turn: number) => void invoke("swept", { run: turn });
 export const quit = () => void invoke("quit");
 
 export const changeSetting = (key: string, value: unknown, of: string | null = null) =>
@@ -56,5 +57,6 @@ function copy(text: string, ask: () => Promise<null>) {
 
 export const followMath = <News, Row>(take: (news: News) => void) =>
   invoke<Row[]>("follow_math", { news: new Channel<News>(take) });
-export const setRows = <Row>(rows: Row[], change: number) => invoke<number[]>("set_rows", { rows, change });
+/** A row that has not changed is told by its number. Without an answer, one of them was never told. */
+export const setRows = <Row>(rows: (Row | number)[], change: number) => invoke<number[] | null>("set_rows", { rows, change });
 export const readText = (text: string) => invoke<string[]>("read_text", { text });

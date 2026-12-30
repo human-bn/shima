@@ -45,7 +45,7 @@
 
 .math-scroll {
   position: relative;
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
   overflow: hidden auto;
 }
@@ -75,7 +75,7 @@
 .slot,
 .area {
   display: grid;
-  grid-template-rows: 1fr;
+  grid-template: 1fr / minmax(0, 1fr);
 }
 
 .clip {
@@ -103,20 +103,6 @@
 .slot[data-motion] > .clip,
 .area[data-opens="true"] > .clip {
   overflow: hidden;
-}
-
-@keyframes opens {
-  from {
-    grid-template-rows: 0fr;
-    opacity: 0;
-  }
-}
-
-@keyframes closes {
-  to {
-    grid-template-rows: 0fr;
-    opacity: 0;
-  }
 }
 
 .line {
@@ -181,27 +167,15 @@
 .swap-old {
   position: absolute;
   inset: 0;
-  animation: vanishes var(--small) var(--curve) forwards;
+  animation: fade-out var(--small) var(--curve) forwards;
 }
 
 .swap[data-moves="true"] > .swap-new {
-  animation: fades var(--small) var(--curve);
+  animation: fade-in var(--small) var(--curve);
 }
 
 .swap[data-moves="true"][data-slow="true"] > .swap-new {
   animation-duration: var(--medium);
-}
-
-@keyframes fades {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes vanishes {
-  to {
-    opacity: 0;
-  }
 }
 
 .line-top {
@@ -692,15 +666,15 @@
   align-items: center;
   justify-content: flex-end;
   pointer-events: none;
-  animation: vanishes var(--small) var(--curve) forwards;
+  animation: fade-out var(--small) var(--curve) forwards;
 }
 
 .slider-place[data-moves="true"] > .slider-field {
-  animation: fades var(--small) var(--curve);
+  animation: fade-in var(--small) var(--curve);
 }
 
 .slider-place[data-moves="true"] > .slider-end {
-  animation: fades var(--medium) var(--curve);
+  animation: fade-in var(--medium) var(--curve);
 }
 
 .slider-field[data-wrong="true"] {

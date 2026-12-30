@@ -1,15 +1,17 @@
-import { type CSSProperties, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, useLayoutEffect, useMemo, useRef } from "react";
 import "./tray.css";
 import { appOf, type Detail, type Facts, nameOf } from "../apps";
 import { AppIcon, Icon } from "../icons";
-import { wordsOf } from "../keys";
-import { Button, Dots, Fade } from "../parts";
+import { signs, wordsOf } from "../keys";
+import { Button, Dots, Fade, Folds, restingHeight } from "../parts";
 import type { Layout, Target } from "../state";
 import { chooseTray, drawTray } from "../system/bridge";
 import texts from "../texts.json";
 
-const signs = import.meta.env.TAURI_ENV_PLATFORM === "windows" ? texts.signs.windows : texts.signs.mac;
 const open = (target: Target | null) => chooseTray({ do: "open", target });
+const none: Detail[] = [];
+/** Only work with a bar is higher, so it folds away when it is over. Every other row fades into its new state. */
+const foldOf = ({ id, kind }: Detail) => `${id} ${kind === "progress"}`;
 const names = { stop: texts.stop, copy: texts.copy, folder: texts["show-in-downloads"] };
 
 interface Props {
@@ -25,11 +27,15 @@ interface Props {
 export function Tray({ name, facts, plan, tray, over }: Props) {
   const own = useRef<HTMLDivElement>(null);
   const { settings, details, update, sign } = facts;
+  const drawn = useRef({ turn: 0, height: 0 });
   useLayoutEffect(() => {
-    if (!tray.open) return;
-    const height = own.current?.offsetHeight ?? 0;
-    requestAnimationFrame(() => drawTray(tray.turn, height));
-  }, [tray.open, tray.turn, details]);
+    if (!tray.open || !own.current) return;
+    const { turn } = tray;
+    const height = restingHeight(own.current);
+    if (drawn.current.turn === turn && drawn.current.height === height) return;
+    drawn.current = { turn, height };
+    requestAnimationFrame(() => drawTray(turn, height));
+  }, [tray, details]);
   const place: CSSProperties = plan.hangs ? { top: plan.tray.y } : { bottom: `calc(100% - ${plan.tray.y + plan.tray.height}px)` };
   const ready = update.state === "ready";
   return (
@@ -47,7 +53,7 @@ export function Tray({ name, facts, plan, tray, over }: Props) {
       <Line />
       <div className="tray-apps">
         {settings.apps.map((app) => (
-          <App key={app} app={app} details={details[app] ?? []} />
+          <App key={app} app={app} details={details[app] ?? none} moves={tray.open} />
         ))}
       </div>
       <Line />
@@ -78,10 +84,10 @@ function Entry({ text, onPress, children }: { text: string; onPress: () => void;
   );
 }
 
-function App({ app, details }: { app: string; details: Detail[] }) {
+function App({ app, details, moves }: { app: string; details: Detail[]; moves: boolean }) {
   const icon = appOf(app)?.about.icon;
   const value = details.find((detail) => detail.kind === "value");
-  const rows = details.filter((detail) => detail.kind !== "value");
+  const rows = useMemo(() => details.filter((detail) => detail.kind !== "value"), [details]);
   return (
     <div role="group" aria-label={nameOf(app)}>
       <div className="tray-line-of">
@@ -101,9 +107,9 @@ function App({ app, details }: { app: string; details: Detail[] }) {
           </>
         )}
       </div>
-      {rows.map((detail) => (
-        <One key={detail.id} app={app} detail={detail} />
-      ))}
+      <Folds items={rows} keyOf={foldOf} moves={moves}>
+        {(detail) => <One app={app} detail={detail} />}
+      </Folds>
     </div>
   );
 }
@@ -123,11 +129,15 @@ function One({ app, detail }: { app: string; detail: Detail }) {
     <div className="tray-detail" data-kind={kind}>
       <div className="tray-line-of" data-press={detail.button !== undefined}>
         <button type="button" className="part tray-row" role="menuitem" onClick={() => open({ view: app, item: detail.id })}>
-          {kind === "done" && <Icon name="check" />}
-          {kind === "failed" && <Icon name="warning" />}
-          <span className="tray-text">{name}</span>
-          {kind === "working" && <Dots name={texts.working} />}
-          {kind === "progress" ? <span className="aside small digits">{percent}%</span> : value && <span className="aside small digits"><Fade value={value}>{value}</Fade></span>}
+          <Fade wide value={kind}>
+            <span className="tray-inside" data-kind={kind}>
+              {kind === "done" && <Icon name="check" />}
+              {kind === "failed" && <Icon name="warning" />}
+              <span className="tray-text">{name}</span>
+              {kind === "working" && <Dots name={texts.working} />}
+              {(kind === "progress" || value) && <span className="aside small digits">{kind === "progress" ? `${percent}%` : value}</span>}
+            </span>
+          </Fade>
         </button>
         <Press app={app} detail={detail} />
       </div>

@@ -103,3 +103,10 @@ test("every icon stands in one file and is drawn as the plan says (SR11)", () =>
   expect(drawn).toEqual(["src/icons.tsx"]);
   expect(look.sizes["icon-line"]).toBe(1.7);
 });
+
+test("every curve color is the one in the table of the plan", () => {
+  const rows = section("Colors").split("\n").filter((line) => /^\| [A-Z][a-z]+ \| #/.test(line)).map(cells);
+  expect(rows).toHaveLength(8);
+  for (const [name, ...wanted] of rows) expect([name, ...both(`curve-${name.toLowerCase()}`)]).toEqual([name, ...wanted]);
+  expect(Object.keys(colors).filter((name) => name.startsWith("curve-"))).toEqual(rows.map(([name]) => `curve-${name.toLowerCase()}`));
+});

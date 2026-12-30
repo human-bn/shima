@@ -175,13 +175,13 @@ export function Dots({ name }: { name: string }) {
 }
 
 /** Shows a new content in the place of the old one. One fades out while the other one fades in. */
-export function Fade({ value, children }: { value: string; children: ReactNode }) {
+export function Fade({ value, wide = false, children }: { value: string; wide?: boolean; children: ReactNode }) {
   const [now, setNow] = useState({ value, children, old: null as ReactNode });
   if (now.value !== value) setNow({ value, children, old: now.children });
   else if (now.children !== children) setNow({ ...now, children });
   const end = () => setNow((before) => ({ ...before, old: null }));
   return (
-    <span className="fade-holder">
+    <span className="fade-holder" data-wide={wide}>
       {now.old !== null && (
         <span className="fade-old" aria-hidden="true" onAnimationEnd={end}>
           {now.old}
@@ -192,6 +192,59 @@ export function Fade({ value, children }: { value: string; children: ReactNode }
       </span>
     </span>
   );
+}
+
+interface Fold<Item> {
+  key: string;
+  item: Item;
+  motion?: "enters" | "leaves";
+}
+
+function merge<Item>(shown: Fold<Item>[], items: Item[], keyOf: (item: Item) => string): Fold<Item>[] {
+  const next: Fold<Item>[] = items.map((item) => {
+    const key = keyOf(item);
+    const before = shown.find((one) => one.key === key && one.motion !== "leaves");
+    return { key, item, motion: before ? before.motion : "enters" };
+  });
+  shown.forEach((one, index) => {
+    if (next.some(({ key }) => key === one.key)) return;
+    const after = shown.slice(index + 1).find(({ key }) => next.some((other) => other.key === key));
+    const place = after ? next.findIndex(({ key }) => key === after.key) : next.length;
+    next.splice(place, 0, { ...one, motion: "leaves" });
+  });
+  return next;
+}
+
+interface Folded<Item> {
+  items: Item[];
+  keyOf: (item: Item) => string;
+  /** Whether a change can be seen now. Otherwise the new rows stand there at once. */
+  moves: boolean;
+  children: (item: Item) => ReactNode;
+}
+
+/** Rows of which new ones unfold and old ones fold away. */
+export function Folds<Item>({ items, keyOf, moves, children }: Folded<Item>) {
+  const [now, setNow] = useState({ items, shown: items.map((item): Fold<Item> => ({ key: keyOf(item), item })) });
+  if (now.items !== items) setNow({ items, shown: moves ? merge(now.shown, items, keyOf) : items.map((item) => ({ key: keyOf(item), item })) });
+  const end = (key: string) =>
+    setNow((before) => ({
+      ...before,
+      shown: before.shown.flatMap((one) => (one.key !== key ? [one] : one.motion === "leaves" ? [] : [{ key, item: one.item }])),
+    }));
+  return now.shown.map(({ key, item, motion }) => (
+    <div key={key} className="fold" data-motion={motion} inert={motion === "leaves"} onAnimationEnd={(event) => event.target === event.currentTarget && end(key)}>
+      <div>{children(item)}</div>
+    </div>
+  ));
+}
+
+/** How high a part with folding rows is as soon as they rest. */
+export function restingHeight(part: HTMLElement) {
+  return [...part.querySelectorAll<HTMLElement>(".fold[data-motion]")].reduce((height, fold) => {
+    const full = fold.dataset.motion === "leaves" ? 0 : (fold.firstElementChild?.scrollHeight ?? 0);
+    return height + full - fold.offsetHeight;
+  }, part.offsetHeight);
 }
 
 interface Picked {

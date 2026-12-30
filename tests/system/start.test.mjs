@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
@@ -43,7 +43,9 @@ test("the public version has no test entrance", async () => {
   expect(readFileSync(PUBLIC_PROGRAM).includes(mark)).toBe(false);
   // It has its own home, so that it never touches what the user has saved.
   const home = mkdtempSync(join(tmpdir(), "home-"));
-  const program = start(PUBLIC_PROGRAM, { HOME: home, USERPROFILE: home, LOCALAPPDATA: home });
+  const [local, roaming] = ["Local", "Roaming"].map((name) => join(home, "AppData", name));
+  for (const folder of [local, roaming]) mkdirSync(folder, { recursive: true });
+  const program = start(PUBLIC_PROGRAM, { HOME: home, USERPROFILE: home, LOCALAPPDATA: local, APPDATA: roaming });
   const silent = Symbol("silent");
   program.child.stdin.write(`${JSON.stringify({ do: "state" })}\n`);
   expect(await Promise.race([program.next(), program.ended, pause(3000, silent)])).toBe(silent);

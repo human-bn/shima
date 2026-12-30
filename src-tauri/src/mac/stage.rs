@@ -186,13 +186,13 @@ impl Stage {
         &self.pieces[button_count() + 1]
     }
 
-    pub fn paint(&self, solid: bool) {
+    pub fn paint(&self, solid: bool, clock: Option<Clock>) {
         let light = self.light();
         CATransaction::begin();
         CATransaction::setDisableActions(true);
         let pieces = self.pieces.iter().chain([&self.tray]);
         for skin in pieces.flat_map(|piece| &piece.skins) {
-            skin.paint(light, solid);
+            skin.paint(light, solid, clock);
         }
         CATransaction::commit();
     }
@@ -421,6 +421,22 @@ impl Stage {
         CATransaction::commit();
     }
 
+    /// Gives the open panel another height, as long as its rows on the page need for theirs.
+    pub fn grow_tray(&self, place: Area) {
+        let far = shadow_reach();
+        let clock = Clock {
+            begin: self.now(),
+            time: times().medium,
+        };
+        CATransaction::begin();
+        CATransaction::setDisableActions(true);
+        self.tray.holder.setFrame(plain(place));
+        self.tray.shade.setFrame(plain(shift(place, far, far)));
+        let own = shift(place, -place.x, -place.y);
+        self.tray.skins[0].place(own, own, Some(clock));
+        CATransaction::commit();
+    }
+
     /// Ends the movement of the panel, so that the program can be seen again.
     pub fn end_tray(&self, sheet: &Sheet) {
         for layer in [sheet.own_layer(), self.back.own_layer()] {
@@ -447,6 +463,10 @@ impl Stage {
         };
         let body = self.body();
         let (extras, window) = (&body.skins[0], &body.skins[1]);
+        let skins = || {
+            let pieces = self.pieces.iter().chain([&self.tray]);
+            pieces.flat_map(|piece| &piece.skins)
+        };
         serde_json::json!({
             "pieces": self
                 .pieces
@@ -455,8 +475,22 @@ impl Stage {
                 .collect::<Vec<_>>(),
             "extras": [read(&extras.clip.own_layer()), read(&extras.shadow)],
             "window": place(&window.clip.own_layer()),
-            "solid": window.is_solid(),
+            "solid": skins().all(Skin::is_solid),
+            "glass": !skins().any(Skin::is_solid),
         })
+    }
+
+    #[cfg(feature = "test-entrance")]
+    pub fn tray_shown(&self, sheet: &Sheet) -> Option<[f64; 3]> {
+        let whole = unsafe { sheet.own_layer().presentationLayer() }?;
+        let skin = unsafe { self.tray.skins[0].clip.own_layer().presentationLayer() }?;
+        let way = whole.transform().m42;
+        Some([f64::from(whole.opacity()), way, skin.bounds().size.height])
+    }
+
+    #[cfg(feature = "test-entrance")]
+    pub fn ground(&self) -> f64 {
+        self.body().skins[1].ground()
     }
 
     /// Holds every movement at one moment, so that a test can compare it with the board.

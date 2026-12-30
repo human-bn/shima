@@ -61,11 +61,19 @@ body {
   --tip-side: 0;
 }
 
+[data-changes] {
+  --change: var(--small);
+}
+
+[data-changes="theme"] {
+  --change: var(--medium);
+}
+
 [data-changes] * {
   transition:
-    background-color var(--medium) var(--curve),
-    border-color var(--medium) var(--curve),
-    color var(--medium) var(--curve) !important;
+    background-color var(--change) var(--curve),
+    border-color var(--change) var(--curve),
+    color var(--change) var(--curve) !important;
 }
 
 [data-system="windows"] .glass {

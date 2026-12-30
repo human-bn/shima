@@ -1,7 +1,7 @@
 const piece = 16 * 1024 * 1024;
 const pieces = 8;
 const least = 3;
-const most = 8;
+const most = 30;
 const rest = 60;
 
 let mark: object | null = {};

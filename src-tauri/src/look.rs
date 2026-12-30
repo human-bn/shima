@@ -16,6 +16,7 @@ pub struct Times {
     pub large: u32,
     #[cfg_attr(windows, allow(dead_code))]
     pub settle: u32,
+    pub follow: u32,
 }
 
 #[derive(Deserialize)]

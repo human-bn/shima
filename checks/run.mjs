@@ -5,9 +5,10 @@ import { look } from "./look.mjs";
 import { names } from "./names.mjs";
 import { places } from "./places.mjs";
 import { requirements } from "./requirements.mjs";
+import { texts } from "./texts.mjs";
 import { versions } from "./versions.mjs";
 
-const checks = { age, features, licenses, look, names, places, requirements, versions };
+const checks = { age, features, licenses, look, names, places, requirements, texts, versions };
 await Promise.all(
   Object.entries(checks).map(async ([name, check]) => {
     const problems = await check();

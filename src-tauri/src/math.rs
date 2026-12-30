@@ -34,6 +34,14 @@ pub struct Row {
     pub fraction: bool,
 }
 
+/// A row as the page tells it. Of a row that has not changed, it tells only the number.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+pub enum Given {
+    Same(u64),
+    New(Row),
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Slider {
     pub low: String,
@@ -239,6 +247,19 @@ impl Rows {
     }
 
     /// Takes the rows and returns those whose answer is still to come.
+    /// The whole sheet, or nothing if one of its rows was never told.
+    pub fn complete(&self, given: Vec<Given>) -> Option<Vec<Row>> {
+        let held = lock(&self.inside);
+        let known: HashMap<u64, &Row> = held.saved.rows.iter().map(|row| (row.id, row)).collect();
+        given
+            .into_iter()
+            .map(|one| match one {
+                Given::New(row) => Some(row),
+                Given::Same(id) => known.get(&id).copied().cloned(),
+            })
+            .collect()
+    }
+
     pub fn set(&self, rows: Vec<Row>, change: u64) -> Vec<u64> {
         let lines = rows
             .iter()
@@ -456,6 +477,26 @@ mod tests {
             slider: None,
             fraction: false,
         }
+    }
+
+    #[test]
+    fn a_row_that_has_not_changed_is_told_by_its_number_mr29() {
+        let folder = folder("told");
+        let rows = open(&folder);
+        let given = |text: &str| serde_json::from_str::<Vec<Given>>(text).unwrap();
+        assert_eq!(rows.complete(given("[1]")), None);
+        let first = rows
+            .complete(given(r#"[{"id":1,"text":"k=2"},{"id":2,"text":"3k"}]"#))
+            .unwrap();
+        assert_eq!(first, [row(1, "k=2"), row(2, "3k")]);
+        rows.set(first, 1);
+        let next = rows
+            .complete(given(r#"[2,{"id":1,"text":"k=5"}]"#))
+            .unwrap();
+        assert_eq!(next, [row(2, "3k"), row(1, "k=5")]);
+        rows.set(next, 2);
+        assert_eq!(rows.complete(given("[1,3]")), None);
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

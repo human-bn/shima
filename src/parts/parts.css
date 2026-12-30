@@ -497,6 +497,61 @@
   animation: fade-in var(--small) var(--curve) both;
 }
 
+.fade-holder[data-wide="true"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.fade-holder[data-wide="true"] > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.fold {
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr);
+}
+
+.fold > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+.fold[data-motion] > * {
+  overflow: hidden;
+}
+
+.fold[data-motion="enters"] {
+  animation: opens var(--medium) var(--curve);
+}
+
+.fold[data-motion="leaves"] {
+  animation: closes var(--medium) var(--curve) forwards;
+  pointer-events: none;
+}
+
+[data-still] [data-motion="enters"] {
+  animation-name: fade-in;
+}
+
+[data-still] [data-motion="leaves"] {
+  animation-name: fade-out;
+}
+
+@keyframes opens {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes closes {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;

@@ -6,6 +6,7 @@ export type Step =
   | { click: string; at?: number }
   | { drag: string; at?: number; from?: number; by: [number, number]; hold?: boolean }
   | { enter: number; at?: number }
+  | { point: string; at?: number }
   | { leave: true }
   | { scroll: number }
   | { paste: string; page?: string }
@@ -94,7 +95,11 @@ export async function math(steps: Step[]) {
       }
     } else if ("press" in step) press(step.press, step.with);
     else if ("click" in step) part(step.click, step.at).click();
-    else if ("leave" in step) part(".math-scroll").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    else if ("point" in step) {
+      const on = part(step.point, step.at);
+      const { left, top, width, height } = on.getBoundingClientRect();
+      point(on, "pointermove", left + width / 2, top + height / 2);
+    } else if ("leave" in step) part(".math-scroll").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
     else if ("scroll" in step) part(".math-scroll").scrollTop = step.scroll;
     else if ("enter" in step) enter(part(".formula", step.enter), step.at ?? 0);
     else if ("drag" in step) await drag(part(step.drag, step.at), step.from ?? 0.5, step.by, step.hold);

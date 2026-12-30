@@ -175,6 +175,7 @@ const LOOK_TIMES: Times = Times {
     medium: 0,
     large: 0,
     settle: 0,
+    follow: 0,
 };
 
 /// How long movements last with the chosen speed.

@@ -4,7 +4,8 @@ use std::{
         Mutex, MutexGuard, PoisonError,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
-    time::{SystemTime, UNIX_EPOCH},
+    thread::{sleep, spawn},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Deserialize, Serialize};
@@ -17,6 +18,7 @@ use tauri::{
 use crate::{
     apps, details, gate,
     keys::{self, Keys, Refusal, Shortcut},
+    look::LOOK,
     math::Rows,
     notes,
     place::{self, Area, Layout},
@@ -106,6 +108,8 @@ struct Program {
     tray: AtomicBool,
     tray_run: AtomicU64,
     tip: AtomicBool,
+    /// Whether news for the page wait already.
+    telling: AtomicBool,
     /// A shift of the clock in milliseconds, for tests only.
     shift: AtomicU64,
     /// What opens as soon as the page is ready for the first time.
@@ -179,6 +183,23 @@ fn facts(app: &AppHandle) -> Value {
 fn tell(app: &AppHandle) {
     let facts = facts(app);
     app.state::<Program>().send(Order::Facts { facts });
+}
+
+/// Work can report many small steps at once. The page hears of them together, a moment later.
+fn tell_soon(app: &AppHandle) {
+    if app.state::<Program>().telling.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let app = app.clone();
+    spawn(move || {
+        sleep(Duration::from_millis(LOOK.times.follow.into()));
+        on_main(&app, |app| {
+            app.state::<Program>()
+                .telling
+                .store(false, Ordering::Release);
+            tell(app);
+        });
+    });
 }
 
 /// Lets the settings count everywhere outside of the page.
@@ -517,6 +538,7 @@ pub fn run() {
             commands::close,
             commands::closed,
             commands::rested,
+            commands::swept,
             commands::quit,
             commands::change_setting,
             commands::wait_for_keys,

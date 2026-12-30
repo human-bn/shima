@@ -128,8 +128,7 @@
 
 .formula.mq-math-mode .mq-fraction,
 .formula.mq-math-mode .mq-supsub .mq-fraction {
-  display: inline-flex;
-  flex-direction: column;
+  display: inline-block;
   margin: 0 var(--formula-side);
   padding: 0;
   font-size: var(--formula-fraction);

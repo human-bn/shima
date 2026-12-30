@@ -1,8 +1,10 @@
-import { type CSSProperties, type PointerEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "./math.css";
 import type { ViewProps } from "../../apps";
 import { Icon, type IconName } from "../../icons";
+import { signs } from "../../keys";
 import look from "../../look.json";
+import { useLong } from "../../parts/long";
 import { followMath, setRows } from "../../system/bridge";
 import texts from "../../texts.json";
 import { times } from "../../times";
@@ -27,14 +29,18 @@ function merge(shown: Shown[], rows: Row[]): Shown[] {
     const before = known.get(row.id);
     return { row, motion: before && before.motion !== "leaves" ? before.motion : "enters" };
   });
+  const stay = new Set(rows.map(({ id }) => id));
+  if (shown.every(({ row }) => stay.has(row.id))) return next;
   let place = 0;
   for (const one of shown) {
-    const now = next.findIndex(({ row }) => row.id === one.row.id);
-    if (now >= 0) place = now + 1;
+    if (stay.has(one.row.id)) place = next.findIndex(({ row }) => row.id === one.row.id) + 1;
     else next.splice(place++, 0, { ...one, motion: "leaves" });
   }
   return next;
 }
+
+/** The height of a row without an answer. */
+const plainRow = look.sizes["line-math"] + 2 * look.sizes["space-3"] + look.sizes.border;
 
 interface Drag {
   id: number;
@@ -72,6 +78,8 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
   const list = useRef<HTMLOListElement>(null);
   const change = useRef(0);
   const answered = useRef(new Map<number, number>());
+  /** The rows that the engine knows. */
+  const told = useRef(new Map<number, Row>());
   const timers = useRef({ rest: 0, dots: 0 });
   const place = useRef<"start" | "end" | null>("end");
 
@@ -96,8 +104,15 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
     const number = ++change.current;
     clearTimeout(timers.current.dots);
     const sent = performance.now();
-    setRows(rows, number).then((open) => {
+    const before = told.current;
+    told.current = new Map(rows.map((row) => [row.id, row]));
+    const changes = rows.map((row) => (before.get(row.id) === row ? row.id : row));
+    setRows(changes, number).then((open) => {
       if (number !== change.current) return;
+      if (!open) {
+        told.current = new Map();
+        return send(rows);
+      }
       const waiting = () => open.filter((id) => (answered.current.get(id) ?? 0) < number);
       setSlow((before) => (before.size ? new Set(waiting().filter((id) => before.has(id))) : before));
       if (!waiting().length) return;
@@ -128,6 +143,7 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
   useEffect(() => {
     const take = (news: News) => {
       if ("cleared" in news) {
+        told.current = new Map();
         run({ do: "load", rows: [] });
         setOutcomes(new Map());
         return;
@@ -196,12 +212,17 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
   const grab = useCallback(
     (id: number, event: PointerEvent) => {
       const ground = event.currentTarget;
-      const slots = [...(list.current?.querySelectorAll<HTMLElement>(".slot:not([data-motion=leaves])") ?? [])];
-      const from = now.current.rows.findIndex((row) => row.id === id);
-      const own = slots[from];
+      const holderOf = (row: Row) => list.current?.querySelector(`[data-row="${row.id}"]`)?.closest<HTMLElement>(".holder");
+      const { rows } = now.current;
+      const from = rows.findIndex((row) => row.id === id);
+      const own = rows[from] && holderOf(rows[from]);
       if (!own) return;
       const begin = event.clientY;
-      const middles = slots.map((slot) => slot.offsetTop + slot.offsetHeight / 2);
+      const middles = rows.map((row, index) => {
+        const holder = holderOf(row);
+        if (holder) return holder.offsetTop + holder.offsetHeight / 2;
+        return index < from ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
+      });
       ground.setPointerCapture(event.pointerId);
       let to = from;
       let moves = false;
@@ -230,7 +251,7 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
 
   const anything = sheet.rows.some(({ text }) => text);
   const tool = (icon: IconName, label: "new-row" | "undo" | "redo", off: boolean, onPress: () => void) => (
-    <button type="button" className="part icon-button" data-label={texts[label]} aria-label={texts[label]} disabled={off} onClick={onPress}>
+    <button type="button" className="part icon-button" data-label={label === "new-row" ? texts[label] : `${texts[label]} · ${signs[label]}`} aria-label={texts[label]} disabled={off} onClick={onPress}>
       <Icon name={icon} />
     </button>
   );
@@ -241,8 +262,32 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
     const down = index < drag.from && index >= drag.to;
     return { transform: `translateY(${up ? -drag.height : down ? drag.height : 0}px)`, transition: "transform var(--large) var(--curve)" };
   };
+  const ids = useMemo(() => shown.map(({ row }) => row.id), [shown]);
+  const { isNear, heightOf } = useLong({ scroller, list, ids, height: plainRow });
+  const isDrawn = (id: number, index: number) => isNear(index) || id === active || id === drag?.id;
+  // A row that nobody sees has no movement that could end.
+  const waits = shown.some(({ row, motion }, index) => motion !== null && !isDrawn(row.id, index));
+  useEffect(() => {
+    if (!waits) return;
+    setShown((before) =>
+      before.flatMap((one, index) => {
+        if (one.motion === null || isNear(index) || one.row.id === now.current.active) return [one];
+        return one.motion === "leaves" ? [] : [{ ...one, motion: null }];
+      }),
+    );
+  }, [waits, isNear]);
+
   let number = 0;
   let curves = 0;
+  let space = 0;
+  const spaces: React.ReactNode[] = [];
+  const fill = () => {
+    if (!space) return null;
+    const own = <div key={`space ${spaces.length}`} style={{ height: space }} />;
+    spaces.push(own);
+    space = 0;
+    return own;
+  };
 
   return (
     <div className="math" style={{ width, height }}>
@@ -271,8 +316,13 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
               if (motion !== "leaves") number++;
               const outcome = outcomes.get(row.id) ?? null;
               const drawn = outcome?.drawn && motion !== "leaves" ? curves++ : 0;
-              return (
-                <div key={row.id} className="holder" style={offsets(index, row.id)}>
+              if (!isDrawn(row.id, index)) {
+                space += heightOf(row.id);
+                return index === shown.length - 1 ? fill() : null;
+              }
+              return [
+                fill(),
+                <div key={row.id} data-key={row.id} className="holder" style={offsets(index, row.id)}>
                   <Line
                     row={row}
                     place={motion === "leaves" ? number + 1 : number}
@@ -290,8 +340,8 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
                     onGrab={grab}
                     onEnd={settle}
                   />
-                </div>
-              );
+                </div>,
+              ];
             })}
           </ol>
         </div>

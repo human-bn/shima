@@ -77,8 +77,12 @@ fn state(app: &AppHandle) -> Value {
     })
     .flatten()
     .unwrap_or_default();
+    // On Windows, the panel stands in the window of the program, whose other parts are hidden then.
     #[cfg(windows)]
-    let (active, present) = (keyboard, visible);
+    let (active, present, visible) = {
+        let alone = program.tray.load(Ordering::Acquire) && !program.is_open();
+        (keyboard, visible, visible && !alone)
+    };
     json!({
         "active": active,
         "name": app.package_info().name,
@@ -189,6 +193,8 @@ mod only_here {
             Some(json!({
                 "canvas": layout.canvas, "row": layout.row, "panes": layout.views, "tray": layout.tray,
                 "tip": layout.tip, "icon": display.icon, "bar": display.bar_size,
+                "ground": panel::with(panel::Panel::ground),
+                "panel": panel::with(panel::Panel::tray_shown),
             }))
         }).flatten() })
     }

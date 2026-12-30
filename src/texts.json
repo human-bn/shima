@@ -139,11 +139,15 @@
   "signs": {
     "mac": {
       "settings": "⌘,",
-      "quit": "⌘Q"
+      "quit": "⌘Q",
+      "undo": "⌘Z",
+      "redo": "⇧⌘Z"
     },
     "windows": {
       "settings": "Ctrl+,",
-      "quit": ""
+      "quit": "",
+      "undo": "Ctrl+Z",
+      "redo": "Ctrl+Shift+Z"
     }
   },
   "prompts": {

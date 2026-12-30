@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, describe, expect, test } from "vitest";
 import { launch, newFolder } from "./parts.mjs";
@@ -201,6 +201,45 @@ describe("the shortcut", () => {
   }, 60000);
 });
 
+test.runIf(onMac)("a new theme arrives softly, also in the glass (AnimSettings)", async () => {
+  const { program, open, settings, choose, use, until } = await begin();
+  await open();
+  await settings();
+  await choose("Theme", "Dark");
+  const ground = async () => (await program.ask({ do: "layout" })).layout.ground;
+  await pause(300);
+  const dark = await ground();
+  const at = ["System", "Light", "Dark"].indexOf("Light");
+  const watch = async () => {
+    const seen = [];
+    const begin = performance.now();
+    while (performance.now() - begin < 400) seen.push([await ground(), performance.now() - begin]);
+    return seen;
+  };
+  const [seen] = await Promise.all([watch(), use({ click: '[aria-label="Theme"] button', at })]);
+  const light = seen.at(-1)[0];
+  expect(light - dark).toBeGreaterThan(0.5);
+  const between = seen.filter(([color]) => color > dark + 0.02 && color < light - 0.02);
+  expect(between.length).toBeGreaterThan(2);
+  expect(between.at(-1)[1] - between[0][1]).toBeLessThan(125);
+  await until(ground, light);
+}, 60000);
+
+test.runIf(onMac)("Solid changes the buttons, the window and the panel (A75)", async () => {
+  const { program, open, settings, choose, until } = await begin();
+  await open();
+  await settings();
+  const surfaces = async () => {
+    const { solid, glass } = await program.ask({ do: "hold", moment: 1000, open: true });
+    return { solid, glass };
+  };
+  expect(await surfaces()).toEqual({ solid: false, glass: true });
+  await choose("Background", "Solid");
+  await until(surfaces, { solid: true, glass: false });
+  await choose("Background", "Glass");
+  await until(surfaces, { solid: false, glass: true });
+}, 60000);
+
 test.runIf(onMac)("the wishes of the system count more than the settings (A77, A78)", async () => {
   const { program, facts, open, until, texts } = await begin();
   await open();
@@ -243,6 +282,39 @@ test("Math follows its own settings (MR39, MR41, MR42)", async () => {
   await until(async () => (await facts()).settings.own.math.history, { when: "time", count: 12, unit: "weeks" });
 }, 90000);
 
+test("labels stand beside the pointer and inside the window, with the texts of TipRules (SR9)", async () => {
+  const { use, texts, words, open, until } = await begin();
+  await open();
+  await use({ click: '.app[aria-label="Math"]' }, { until: ".math .formula" }, { wait: 300 }, { type: "2x+1" }, { press: "Enter" }, { type: "0.5" }, { wait: 300 });
+  const keys = onMac ? ["⌘Z", "⇧⌘Z"] : ["Ctrl+Z", "Ctrl+Shift+Z"];
+  await use({ click: '[aria-label="Undo"]' }, { wait: 200 });
+  const wanted = [
+    ['[aria-label="New row"]', "New row"],
+    ['[aria-label="Undo"]', `Undo · ${keys[0]}`],
+    ['[aria-label="Redo"]', `Redo · ${keys[1]}`],
+    [".graph-icon", "Show in graph"],
+    [".answer", "Copy"],
+    [".line .delete", "Delete"],
+  ];
+  const [frame] = await texts(".window");
+  for (const [part, text] of wanted) {
+    await use({ point: part }, { wait: 300 });
+    expect((await texts(".label"))[0].opacity).toBe("0");
+    await use({ wait: 250 });
+    const [[label], [under]] = [await texts(".label"), await texts(part)];
+    expect([label.text, label.height, label.opacity]).toEqual([text, 24, "1"]);
+    const [right, down] = [label.x - (under.x + under.width / 2), label.y - (under.y + under.height / 2)];
+    expect(down).toBeCloseTo(21, 0);
+    if (label.x > under.x) expect(right).toBeCloseTo(20, 0);
+    expect(label.x).toBeGreaterThanOrEqual(frame.x);
+    expect(label.x + label.width).toBeLessThanOrEqual(frame.x + frame.width);
+    await use({ point: ".window" }, { wait: 120 });
+    expect((await texts(".label"))[0].opacity).toBe("0");
+  }
+  for (const part of [".app", ".button", ".tab"]) expect((await words(`${part}[data-label]`)).length).toBe(0);
+  await until(() => words(".label"), [""]);
+}, 60000);
+
 test("every button and field has a name for screen readers (A102)", async () => {
   const { program, use, open, settings } = await begin();
   await open();
@@ -271,7 +343,9 @@ describe("Delete all", () => {
     return one;
   };
   const all = (folder) => readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name));
-  const holds = (folder, text) => all(folder).some((path) => readFileSync(path).includes(text));
+  // Windows lets nobody read the file that says that the program runs. It is always empty.
+  const readable = (folder) => all(folder).filter((path) => basename(path) !== "running");
+  const holds = (folder, text) => readable(folder).some((path) => readFileSync(path).includes(text));
 
   test("Cancel, Esc and a click outside delete nothing (A103, SR8)", async () => {
     const folder = newFolder();

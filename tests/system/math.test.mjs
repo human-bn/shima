@@ -55,6 +55,8 @@ const settle = { wait: 250 };
 const clear = '.clear[data-seen="true"]';
 const press = (key, times = 1, modifiers) => Array.from({ length: times }, () => ({ press: key, with: modifiers }));
 
+const many = (count) => Array.from({ length: count }, (_, place) => `a_${place}=${place}`).join("\n");
+
 test("an exercise from the first key to the copied fraction (MR1, MR2, MR3, MR9, MR34, MR35)", async () => {
   const { use, show, answers, copied } = await math();
   expect(await show()).toEqual([{ number: "1", active: true, answer: "", drawn: false }]);
@@ -147,9 +149,59 @@ test("Undo and Redo cover every kind of change (MR8)", async () => {
 
 test("at most 200 rows (MR10)", async () => {
   const { use } = await math();
-  await use({ paste: Array.from({ length: 260 }, (_, place) => `a_${place}=${place}`).join("\n") }, { until: ".line", count: 200 });
-  const [rows, off] = await use(settle, { look: "parts", of: ".line" }, { look: "parts", of: ".math-bar .icon-button:first-child:disabled" });
-  expect([rows.length, off.length]).toEqual([200, 1]);
+  await use({ paste: many(260) }, { until: ".math-bar .icon-button:first-child:disabled" }, { scroll: 1e6 }, settle, { scroll: 1e6 }, { wait: 200 });
+  expect((await use({ look: "rows" }))[0].at(-1).number).toBe("200");
+}, 60000);
+
+test("only the rows near the visible ones are drawn in a long list, and none is missing (SR12)", async () => {
+  const { program, use } = await math();
+  const texts = (of) => program.ask({ do: "trial", order: { trial: "texts", of } });
+  const drawn = async () => (await use({ look: "rows" }))[0].map(({ number }) => Number(number));
+  const box = async (of) => {
+    const [{ x, y, width, height }] = await texts(of);
+    return { x, y, width, height };
+  };
+  await use({ paste: many(50) }, { until: ".line", count: 50 });
+  expect(await drawn()).toHaveLength(50);
+  await use({ click: '[aria-label="Undo"]' }, settle, { paste: many(200) }, { until: ".line", count: 20 }, settle, { scroll: 0 }, { wait: 200 });
+  const { height } = await box(".math-scroll");
+  const seen = new Set();
+  let last = -1;
+  for (let top = 0; ; top += 300) {
+    await use({ scroll: top }, { wait: 60 });
+    const rows = await texts(".line");
+    expect(rows.length).toBeLessThan(45);
+    const frame = await box(".math-scroll");
+    const inside = rows.filter((row) => row.y < frame.y + height && row.y + row.height > frame.y).sort((one, two) => one.y - two.y);
+    expect(inside[0].y).toBeLessThanOrEqual(frame.y + 2);
+    inside.slice(1).forEach((row, index) => expect(Math.abs(row.y - inside[index].y - inside[index].height)).toBeLessThan(1.5));
+    const numbers = await texts(".line .number .swap-new");
+    for (const row of inside) seen.add(Number(numbers.find((number) => number.y >= row.y && number.y < row.y + row.height).text));
+    const [now] = await texts(".lines");
+    if (now.y === last) break;
+    last = now.y;
+  }
+  const rows = [...seen].sort((one, two) => one - two);
+  expect(rows.at(-1)).toBe(200);
+  expect(rows.length).toBeGreaterThanOrEqual(199);
+  expect(await drawn()).toContain(200);
+}, 90000);
+
+test("a dragged row moves past exactly the rows that it has passed (MR5)", async () => {
+  const { use } = await math();
+  await use({ paste: ["a=1", "b=2", "c=3", "d=4", "f=5"].join("\n") }, { until: ".line", count: 5 }, settle, { leave: true }, { wait: 200 });
+  /** The way that brings the middle of a row just past the middle of another one. */
+  const way = async (from, past) => {
+    const [{ line }] = await use({ look: "places", of: ["line"] });
+    const middle = ([, top, , height]) => top + height / 2;
+    return middle(line[past]) - middle(line[from]) + Math.sign(past - from) * 4;
+  };
+  const order = async () => (await use({ look: "parts", of: ".line" }))[0].map(({ row }) => row);
+  const before = await order();
+  await use({ drag: ".number-ground", at: 1, by: [0, await way(1, 2)] }, { wait: 400 });
+  expect(await order()).toEqual([before[0], before[2], before[1], before[3], before[4]]);
+  await use({ drag: ".number-ground", at: 4, by: [0, await way(4, 2)] }, { wait: 400 });
+  expect(await order()).toEqual([before[0], before[2], before[4], before[1], before[3]]);
 }, 60000);
 
 test("pasted lines become rows, and one line goes to the cursor (MR12)", async () => {

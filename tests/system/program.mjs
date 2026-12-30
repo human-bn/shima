@@ -52,6 +52,11 @@ export function start(path, settings = {}, folder = mkdtempSync(join(tmpdir(), "
   };
 }
 
+/** A computer in the cloud can ask for less motion. Only the tests for these wishes have others. */
+export async function plainWishes(program) {
+  if (process.platform === "darwin") await program.ask({ do: "wishes", still: false, opaque: false });
+}
+
 /** The system gives the icon its place a moment after the start, and the window stands below it. */
 export async function placed(program) {
   const begin = performance.now();
@@ -63,6 +68,7 @@ export async function ready(settings) {
   const program = start(process.env.TEST_PROGRAM, settings);
   await program.next();
   while (!(await program.state()).pageReady) await pause(20);
+  await plainWishes(program);
   await placed(program);
   return program;
 }

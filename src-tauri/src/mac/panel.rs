@@ -56,6 +56,9 @@ unsafe extern "C" {
     fn malloc_zone_pressure_relief(zone: *mut std::ffi::c_void, goal: usize) -> usize;
 }
 
+/// How many times longer than usual the invisible window waits for the clean-up of the page.
+const LONGEST_SWEEP: u32 = 5;
+
 /// The system keeps freed memory for the program. While it is closed, nothing needs it.
 fn give_memory_back() {
     std::thread::spawn(|| unsafe { malloc_zone_pressure_relief(std::ptr::null_mut(), 0) });
@@ -139,6 +142,10 @@ pub struct Panel {
     loaded: Cell<bool>,
     settling: Cell<bool>,
     drawings: Cell<u64>,
+    /// The drawing whose second in the invisible window is over.
+    waited: Cell<Option<u64>>,
+    /// Whether the page has cleaned up after the last drawing.
+    swept: Cell<bool>,
     turn: Cell<u64>,
     /// The theme and whether the background is solid, as they were drawn last.
     drawn: Cell<Option<(bool, bool)>>,
@@ -183,6 +190,8 @@ impl Panel {
             loaded: Cell::default(),
             settling: Cell::default(),
             drawings: Cell::default(),
+            waited: Cell::default(),
+            swept: Cell::default(),
             turn: Cell::default(),
             drawn: Cell::default(),
             solid: Cell::default(),
@@ -216,7 +225,7 @@ impl Panel {
         let own = screens::plain(Area::new(0.0, 0.0, canvas.width, canvas.height));
         self.stage.front.setFrame(own);
         self.page.setFrame(own);
-        self.stage.paint(self.solid.get());
+        self.stage.paint(self.solid.get(), None);
         self.stage.place(layout, view, None);
         *self.layout.borrow_mut() = Some(layout.clone());
         view.clone_into(&mut self.view.borrow_mut());
@@ -232,10 +241,16 @@ impl Panel {
             }
         };
         let look = light.and_then(|light| NSAppearance::appearanceNamed(name(light)));
+        let before = self.stage.light();
         self.front.setAppearance(look.as_deref());
         self.back.setAppearance(look.as_deref());
         self.solid.set(solid);
-        self.stage.paint(solid);
+        let changes = self.front.isVisible() && self.stage.light() != before;
+        let clock = changes.then(|| Clock {
+            begin: self.stage.now(),
+            time: times().medium,
+        });
+        self.stage.paint(solid, clock);
     }
 
     /// Dims the row above the window as long as it cannot be used.
@@ -353,8 +368,13 @@ impl Panel {
     /// Shows the right-click panel at a place of the canvas. While the program is open, the page draws
     /// it by itself, and only the pointer has to know its place.
     pub fn open_tray(&self, place: Area) {
-        self.tray.set(Some(place));
+        let before = self.tray.replace(Some(place));
         if self.program.get() {
+            return self.follow_pointer();
+        }
+        // Its rows can change while it is open. It only gets another height then.
+        if before.is_some() {
+            self.stage.grow_tray(place);
             return self.follow_pointer();
         }
         self.next_turn();
@@ -409,6 +429,7 @@ impl Panel {
     pub fn rest(&self) {
         let turn = self.turn.get();
         let drawing = self.next_drawing();
+        self.swept.set(false);
         self.take_picture(move |panel, picture| {
             if let Some(picture) = picture {
                 *panel.rest.borrow_mut() = Some(picture);
@@ -419,21 +440,42 @@ impl Panel {
                     panel.load_rest(layout);
                 }
                 panel.settling.set(true);
-                let leave = RcBlock::new(move |_: NonNull<NSTimer>| {
-                    with(|panel| {
-                        if panel.turn.get() == turn && panel.drawings.get() == drawing {
-                            panel.front.orderOut(None);
-                            panel.back.orderOut(None);
-                            give_memory_back();
-                        }
+                let after = |times: u32, sweeps: bool| {
+                    let leave = RcBlock::new(move |_: NonNull<NSTimer>| {
+                        with(|panel| {
+                            if panel.drawings.get() == drawing {
+                                panel.waited.set(Some(drawing));
+                                panel.swept.set(panel.swept.get() || sweeps);
+                                panel.leave();
+                            }
+                        });
                     });
-                });
-                let time = f64::from(LOOK.times.settle) / 1000.0;
-                unsafe {
-                    NSTimer::scheduledTimerWithTimeInterval_repeats_block(time, false, &leave)
+                    let time = f64::from(LOOK.times.settle * times) / 1000.0;
+                    unsafe {
+                        NSTimer::scheduledTimerWithTimeInterval_repeats_block(time, false, &leave)
+                    };
                 };
+                after(1, false);
+                // A page that hangs never tells that it has cleaned up.
+                after(LONGEST_SWEEP, true);
             }
         });
+    }
+
+    /// The page has given back what it no longer needs.
+    pub fn swept(&self) {
+        self.swept.set(true);
+        self.leave();
+    }
+
+    /// WebKit stops a page as soon as its window is gone, so the clean-up has to be over before.
+    fn leave(&self) {
+        let is_over = self.waited.get() == Some(self.drawings.get()) && self.swept.get();
+        if is_over && self.settling.get() && self.front.isVisible() {
+            self.front.orderOut(None);
+            self.back.orderOut(None);
+            give_memory_back();
+        }
     }
 
     fn take_picture(&self, then: impl Fn(&Self, Option<Picture>) + 'static) {
@@ -583,10 +625,21 @@ impl Panel {
         self.stage.shown()
     }
 
+    /// The opacity, the way and the height of the right-click panel, as they are seen now.
+    #[cfg(feature = "test-entrance")]
+    pub fn tray_shown(&self) -> Option<[f64; 3]> {
+        self.stage.tray_shown(&self.sheet)
+    }
+
+    #[cfg(feature = "test-entrance")]
+    pub fn ground(&self) -> f64 {
+        self.stage.ground()
+    }
+
     #[cfg(feature = "test-entrance")]
     pub fn press(&self, code: u16, letters: &str, command: bool) -> Option<()> {
         use objc2_app_kit::{NSEventModifierFlags, NSEventType};
-        use objc2_foundation::NSString;
+        use objc2_foundation::{NSProcessInfo, NSString};
         let flags = if command {
             NSEventModifierFlags::Command
         } else {
@@ -598,7 +651,7 @@ impl Panel {
                 kind,
                 objc2_foundation::NSPoint::ZERO,
                 flags,
-                0.0,
+                NSProcessInfo::processInfo().systemUptime(),
                 self.front.windowNumber(),
                 None,
                 &letters,

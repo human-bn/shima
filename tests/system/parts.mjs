@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { expect } from "vitest";
-import { placed, start } from "./program.mjs";
+import { placed, plainWishes, start } from "./program.mjs";
 
 const folders = [];
 process.on("exit", () => folders.forEach((folder) => rmSync(folder, { recursive: true, force: true })));
@@ -25,6 +25,7 @@ export async function launch(settings = {}, folder = newFolder(), more = {}) {
 /** Also works for a program that has started itself again. */
 export async function follow(program) {
   await expect.poll(async () => (await program.state()).pageReady, { timeout: 20000 }).toBe(true);
+  await plainWishes(program);
   await placed(program);
   const use = async (...steps) => {
     const result = await program.ask({ do: "trial", order: { trial: "math", steps } });

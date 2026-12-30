@@ -33,7 +33,7 @@ pub fn begin(app: &AppHandle, folder: &Path) {
         [version, system::version()],
         source,
         &app.state::<notes::Held>(),
-        move || on_main(&changed, tell),
+        move || super::tell_soon(&changed),
         move |waiting| {
             ready
                 .state::<notes::Held>()
