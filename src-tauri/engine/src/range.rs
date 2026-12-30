@@ -2,7 +2,7 @@ use crate::float::{Result, Trouble};
 use crate::number::Fraction;
 use crate::read::Relation;
 use crate::solve::{Solver, Zeros, in_order};
-use crate::tree::{X, minus, neg, number, product, put, sum, whole};
+use crate::tree::{X, minus, neg, number, product, put, sum, to_the, whole};
 use crate::value::{near, sign};
 
 /// A stretch of numbers. Each end tells whether it belongs to the stretch.
@@ -47,6 +47,18 @@ const TRIED: [(i64, i64); 24] = [
     (12_345, 9),
 ];
 
+/// Numbers that are very large or very close to zero: a sign and a power of two.
+const FAR: [(i64, i64); 8] = [
+    (1, 700),
+    (-1, 700),
+    (1, 30_000),
+    (-1, 30_000),
+    (1, 200_000),
+    (-1, 200_000),
+    (1, -900),
+    (-1, -900),
+];
+
 fn holds(relation: Relation, sign: i32) -> bool {
     match relation {
         Relation::Less => sign < 0,
@@ -70,10 +82,30 @@ impl Solver<'_> {
         Ok(true)
     }
 
+    /// A number on one side of a place, at a distance that can be told apart from it.
+    fn beside(&self, place: &X, way: i64) -> Result<X> {
+        const PLAIN: i64 = 60;
+        let near = near(place, 40, self.stop)?;
+        let mut parts = vec![place.clone(), whole(way)];
+        if near.top() > PLAIN {
+            let own = if near.low.floor() < crate::number::int(0) {
+                -way
+            } else {
+                way
+            };
+            parts.push(product(vec![whole(own), place.clone()]));
+        }
+        Ok(sum(parts))
+    }
+
     fn between_both(&self, low: &X, high: &X) -> Result<X> {
         for bits in [40, 200, 800, 3000] {
             let (a, b) = (near(low, bits, self.stop)?, near(high, bits, self.stop)?);
             if a.high < b.low {
+                if a.high.is_far() || b.low.is_far() {
+                    let both = sum(vec![low.clone(), high.clone()]);
+                    return Ok(product(vec![number(Fraction::of(1, 2)), both]));
+                }
                 let (a, b) = (a.high.to_fraction(), b.low.to_fraction());
                 let third = &(&b - &a) * &Fraction::of(1, 3);
                 return Ok(number(Fraction::simplest(&(&a + &third), &(&b - &third))));
@@ -94,8 +126,9 @@ impl Solver<'_> {
             Ranges::Some(spans) => &spans[..],
             Ranges::Endless | Ranges::Open => return Ok(found),
         };
-        for (top, bottom) in TRIED {
-            let x = number(Fraction::of(top, bottom));
+        let tried = TRIED.map(|(top, bottom)| number(Fraction::of(top, bottom)));
+        let far = FAR.map(|(sign, power)| product(vec![whole(sign), to_the(&whole(2), power)]));
+        for x in tried.into_iter().chain(far) {
             let fine = match self.holds_at(conditions, &x) {
                 Ok(fine) => fine,
                 Err(trouble @ Trouble::Canceled) => return Err(trouble),
@@ -157,8 +190,8 @@ impl Solver<'_> {
         for n in 0..=places.len() {
             let inside = match (n.checked_sub(1).map(|n| &places[n]), places.get(n)) {
                 (None, None) => number(Fraction::of(3, 7)),
-                (Some(low), None) => sum(vec![low.clone(), whole(1)]),
-                (None, Some(high)) => sum(vec![high.clone(), whole(-1)]),
+                (Some(low), None) => self.beside(low, 1)?,
+                (None, Some(high)) => self.beside(high, -1)?,
                 (Some(low), Some(high)) => self.between_both(low, high)?,
             };
             let fine = self.holds_at(conditions, &inside)?;

@@ -726,7 +726,7 @@ fn between(
         }
         .middle(p)
     };
-    let middle = number(middle.to_fraction());
+    let middle = crate::tree::point(&middle);
     let left = side(attempt, name, body, low, &middle, p, wanted)?;
     let right = side(attempt, name, body, high, &middle, p, wanted)?;
     Ok(left.add(&right, p))

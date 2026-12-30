@@ -175,6 +175,16 @@ impl Point {
         Self::new(m, self.e - lift - other.e).round(p, up)
     }
 
+    /// Whether the number is so large or so close to zero that a fraction would take much memory.
+    pub fn is_far(&self) -> bool {
+        self.e.abs() > 20_000
+    }
+
+    /// The whole number and the power of two whose product it is.
+    pub fn parts(&self) -> (&BigInt, i64) {
+        (&self.m, self.e)
+    }
+
     pub fn to_fraction(&self) -> Fraction {
         if self.e >= 0 {
             Fraction::whole(&self.m << self.e)

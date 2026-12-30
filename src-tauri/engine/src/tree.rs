@@ -112,6 +112,19 @@ pub fn whole(value: i64) -> X {
     number(Fraction::whole(value))
 }
 
+/// The exact value of a binary number. One that is far from 1 stays a power of two.
+pub fn point(value: &crate::float::Point) -> X {
+    if value.is_far() {
+        let (whole_part, exponent) = value.parts();
+        product(vec![
+            number(Fraction::whole(whole_part.clone())),
+            to_the(&whole(2), exponent),
+        ])
+    } else {
+        number(value.to_fraction())
+    }
+}
+
 pub fn letter(name: &Name) -> X {
     Arc::new(E::Letter(name.clone()))
 }

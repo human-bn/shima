@@ -249,7 +249,7 @@ impl Solver<'_> {
             }
         });
         match result {
-            Err(Trouble::Undefined | Trouble::TooLarge) => Ok(false),
+            Err(Trouble::Undefined) => Ok(false),
             other => other,
         }
     }
@@ -1660,7 +1660,7 @@ impl<'a> Search<'a> {
             }
             let middle = near_point(&turning, solver.stop)?;
             if sign(
-                &put(&self.formula, solver.name, &number(middle.to_fraction())),
+                &put(&self.formula, solver.name, &crate::tree::point(&middle)),
                 solver.stop,
             )? != value
             {
@@ -1674,7 +1674,7 @@ impl<'a> Search<'a> {
         for (low, high) in stretches {
             let sign_at = |point: &Point| {
                 sign(
-                    &put(&self.formula, solver.name, &number(point.to_fraction())),
+                    &put(&self.formula, solver.name, &crate::tree::point(point)),
                     solver.stop,
                 )
             };
@@ -1682,7 +1682,7 @@ impl<'a> Search<'a> {
             for (sign, point) in [(a, &low), (b, &high)] {
                 if sign == 0 {
                     let place = Range::of(point, point);
-                    self.add_root(place, number(point.to_fraction()));
+                    self.add_root(place, crate::tree::point(point));
                 }
             }
             if a * b < 0 {
@@ -1949,6 +1949,30 @@ impl<'a> Far<'a> {
     }
 }
 
+/// A power of two between both ends, if one of them is much closer to zero than the other. In this
+/// way, few steps find the size of a root that is almost zero.
+fn between_sizes(near: &Interval) -> Result<Option<Point>> {
+    const SMALLEST: i64 = -60_000;
+    let (low, high) = (&near.low, &near.high);
+    if low.is_negative() && high.is_positive() || low.is_zero() && high.is_zero() {
+        return Ok(None);
+    }
+    let (small, large) = (low.top().min(high.top()), low.top().max(high.top()));
+    let top = if low.is_zero() || high.is_zero() {
+        (large * 2).min(-16)
+    } else if large - small > 8 {
+        i64::midpoint(small, large)
+    } else {
+        return Ok(None);
+    };
+    if top < SMALLEST {
+        return Err(Trouble::TooLong);
+    }
+    let size = Point::new(int(1), top);
+    let negative = low.is_negative() || high.is_negative();
+    Ok(Some(if negative { size.neg() } else { size }))
+}
+
 /// Narrows a root down. The formula changes its sign in the interval exactly once.
 pub fn refine(
     formula: &X,
@@ -1965,10 +1989,15 @@ pub fn refine(
             .interval(p))
     };
     let sign_at = |point: &Point| -> Result<i32> {
-        sign(&put(formula, name, &number(point.to_fraction())), stop)
+        sign(&put(formula, name, &crate::tree::point(point)), stop)
     };
     let mut near = start.clone();
-    let goal = |near: &Interval| near.width().top() <= near.top().max(-i64::from(p)) - i64::from(p);
+    // A root that is almost zero needs as many digits as every other one.
+    let goal = |near: &Interval| {
+        let around_zero = near.low.is_negative() && near.high.is_positive();
+        let least = if around_zero { -i64::from(p) } else { i64::MIN };
+        near.width().top() <= near.top().max(least) - i64::from(p)
+    };
     let low_sign = sign_at(&near.low)?;
     if low_sign == 0 {
         return Ok(Interval::point(near.low));
@@ -1979,6 +2008,14 @@ pub fn refine(
         steps += 1;
         if steps > 40_000 {
             return Err(Trouble::TooLong);
+        }
+        if let Some(size) = between_sizes(&near)? {
+            match sign_at(&size)? {
+                0 => return Ok(Interval::point(size)),
+                sign if sign == low_sign => near.low = size,
+                _ => near.high = size,
+            }
+            continue;
         }
         let known = (near.top() - near.width().top()).clamp(8, 1 << 20) as u32;
         let work = (2 * known + 64).min(2 * p + 128);

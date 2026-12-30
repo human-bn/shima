@@ -92,7 +92,15 @@ fn show(outcome: &Outcome) -> String {
                 .collect::<Vec<_>>()
                 .join(", ")
         ),
-        Answer::Ranges { stretches, .. } => format!("{} stretches", stretches.len()),
+        Answer::Ranges { stretches, .. } => {
+            let ends = stretches.iter().flat_map(|one| [&one.low, &one.high]);
+            let ends = ends.flatten().map(|(end, _)| end.text.clone());
+            format!(
+                "{} stretches {}",
+                stretches.len(),
+                ends.collect::<Vec<_>>().join(" ")
+            )
+        }
     };
     if outcome.drawn {
         text.push('~');
@@ -437,5 +445,36 @@ fn inequalities_know_every_family_of_endless_roots() {
         } else {
             assert_eq!(found, wanted, "{row}");
         }
+    }
+}
+
+/// Solutions can lie farther out than any number of the screen, or closer to zero.
+#[test]
+fn solutions_far_out_and_close_to_zero_are_never_lost() {
+    for row in [
+        "ln(x) > 100000",
+        "ln(x) < 100000",
+        "log(x) > 10001",
+        "ln(ln(x)) > 12",
+        "x^0.00001 > 3",
+        "x^0.000000001 > 3",
+        "x^0.000000001 = 3",
+        "√(x) > 10^6000",
+        "1/ln(x) < 0.00001",
+    ] {
+        assert_eq!(answers(&[row]).remove(0), "TooLarge", "{row}");
+    }
+    for (row, digits) in [
+        ("log(x) > 9999", "10^9999"),
+        ("x^0.0001 > 3", "10^4771"),
+        ("x^(-0.001) = 23000", "10^−4362"),
+        ("x^(-0.001) - x = 23000", "10^−4362"),
+        ("x^(-0.001) - x < 23000", "10^−4362"),
+        ("x^(-0.001) - x > 23000", "10^−4362"),
+        ("x^0.001 + √(x) = 1/10^9", "10^−9000"),
+        ("18x^0.000000001 ≥ 9", "10^−301029996"),
+    ] {
+        let found = answers(&[row]).remove(0);
+        assert!(found.contains(digits), "{row}: {found}");
     }
 }
