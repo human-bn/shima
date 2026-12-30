@@ -303,7 +303,7 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
         </div>
         <div
           ref={scroller}
-          className="math-scroll"
+          className="math-scroll tiled"
           onMouseDown={(event) => {
             if (event.target instanceof Element && !event.target.closest(".line")) {
               (document.activeElement as HTMLElement | null)?.blur();

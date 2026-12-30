@@ -50,7 +50,7 @@ function Long({ children }: { children: ReactNode }) {
   };
   useEffect(see, [children]);
   return (
-    <span ref={place} className="long" data-before={hidden.before} data-after={hidden.after} onScroll={see}>
+    <span ref={place} className="long tiled" data-across="true" data-before={hidden.before} data-after={hidden.after} onScroll={see}>
       <span>{children}</span>
     </span>
   );

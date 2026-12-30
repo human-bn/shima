@@ -718,3 +718,27 @@
 .button.skip:active {
   background: var(--selected);
 }
+
+/*
+ * WebKit paints a scrolling content of up to 2,048 points as one picture, and a larger one in tiles.
+ * Each time it changes from one way to the other, it loses the pictures in use and never gives back their
+ * memory. A point far outside the visible part keeps the content large and never empty.
+ */
+.tiled {
+  position: relative;
+}
+
+.tiled::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--tiled);
+  width: var(--border);
+  height: var(--border);
+  background: var(--line-color);
+}
+
+.tiled[data-across="true"]::before {
+  top: var(--tiled);
+  left: 0;
+}

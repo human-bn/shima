@@ -229,6 +229,7 @@
     "icon": 18,
     "icon-line": 1.7,
     "border": 1,
+    "tiled": 2100,
     "ring": 1.5,
     "focus-gap": 2,
     "focus-ring": 4,
