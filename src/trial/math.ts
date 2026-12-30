@@ -31,6 +31,7 @@ const rows = () =>
     number: text(line.querySelector(".number .swap-new")),
     active: line.getAttribute("data-active") === "true",
     answer: [...line.querySelectorAll(visible)]
+      .filter((one) => !one.closest(".swap-old, .slider-was"))
       .map((one) => (one.matches(".dots") ? "dots" : text(one)))
       .join(" "),
     drawn: line.querySelector(".graph-icon") !== null,

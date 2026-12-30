@@ -345,10 +345,18 @@ impl Row<'_> {
             let out = self.lower(&scope).node(node);
             let x = match out {
                 Ok(Out::Many(list)) if single => {
-                    let shown: Result<Vec<Shown>> =
-                        list.iter().map(|x| show(x, false, self.stop)).collect();
+                    let mut shown = Vec::with_capacity(list.len());
+                    for x in &list {
+                        match show(x, false, self.stop) {
+                            Ok(value) => shown.push(value),
+                            Err(trouble) => {
+                                crate::stop::give_back(shown);
+                                return Err(trouble);
+                            }
+                        }
+                    }
                     let list = list.iter().map(crate::tree::known).collect();
-                    return Ok((Answer::List(shown?), Some(Meaning::List(list))));
+                    return Ok((Answer::List(shown), Some(Meaning::List(list))));
                 }
                 Ok(Out::Many(_)) => return Err(Trouble::Undefined),
                 Ok(Out::One(x)) => Ok(crate::tree::known(&x)),
@@ -406,7 +414,7 @@ impl Row<'_> {
                     .node(node)
                     .or_else(|trouble| match trouble {
                         Trouble::Undefined if self.cases(letters)?.len() > 1 => {
-                            Ok(Out::Many(Vec::new()))
+                            Ok(Out::Many(crate::tree::Parts::default()))
                         }
                         trouble => Err(trouble),
                     })?;

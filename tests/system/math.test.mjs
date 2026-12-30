@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { start } from "./program.mjs";
 
 const onWindows = process.platform === "win32";
@@ -243,3 +243,32 @@ test("Math opens no connection (MR43)", async () => {
     : execFileSync("sh", ["-c", `lsof -nP -a -p ${program.child.pid} -i || true`]).toString().split("\n").filter(Boolean);
   expect(list).toEqual([]);
 }, 60000);
+
+// Only the program for macOS takes real keys from a test.
+describe.runIf(!onWindows)("with real keys", () => {
+  test("the keys 1 to 3 change the app only while no field is in use (A21)", async () => {
+    const { program, use, texts } = await math();
+    const view = async () => (await program.ask({ do: "trial", order: { trial: "view" } })).view;
+    await program.ask({ do: "press", code: 20, letters: "3", command: false });
+    await pause(200);
+    expect([await view(), await texts()]).toEqual(["math", ["3"]]);
+    await use({ leave: true }, settle);
+    await program.ask({ do: "press", code: 20, letters: "3", command: false });
+    await expect.poll(view).toBe("converter");
+  }, 60000);
+
+  test("the usual keys of the system reach the input (MR8, S16)", async () => {
+    const { program, use, texts } = await math();
+    const key = (code, letters) => program.ask({ do: "press", code, letters, command: true });
+    await use({ type: "12" }, settle);
+    const codes = { c: 8, v: 9, x: 7, a: 0, z: 6 };
+    for (const letter of ["a", "c", "v", "x"]) {
+      await key(codes[letter], letter);
+      await pause(60);
+    }
+    const { why } = await program.ask({ do: "trial", order: { trial: "used" } });
+    expect(why.filter((name) => ["copy", "paste", "cut"].includes(name))).toEqual(["copy", "paste", "cut"]);
+    await key(codes.z, "z");
+    expect(await texts()).toEqual(["1"]);
+  }, 60000);
+});

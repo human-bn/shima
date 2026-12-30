@@ -609,6 +609,49 @@ impl<'a> Attempt<'a> {
         Ok(self.falling(low, middle)? * self.falling(middle + 1, high)?)
     }
 
+    /// The product of numbers, from pairs of about the same length.
+    fn joined(&self, factors: &[BigInt]) -> Result<BigInt> {
+        self.stop.check()?;
+        Ok(match factors {
+            [] => int(1),
+            [only] => only.clone(),
+            _ => {
+                let (one, two) = factors.split_at(factors.len() / 2);
+                self.joined(one)? * self.joined(two)?
+            }
+        })
+    }
+
+    /// n over k without one long division, from its primes or step by step.
+    fn choices(&self, n: i64, k: i64) -> Result<BigInt> {
+        if n > 1_000_000 {
+            return (1..=k).try_fold(int(1), |known, step| {
+                self.stop.check()?;
+                Ok(known * (n - k + step) / step)
+            });
+        }
+        let mut open = vec![true; n as usize + 1];
+        let mut factors = Vec::new();
+        for prime in 2..=n {
+            if !open[prime as usize] {
+                continue;
+            }
+            self.stop.check()?;
+            for other in (prime * prime..=n).step_by(prime as usize) {
+                open[other as usize] = false;
+            }
+            let (mut power, mut times) = (prime, 0);
+            while power <= n {
+                times += n / power - k / power - (n - k) / power;
+                power *= prime;
+            }
+            if times > 0 {
+                factors.push(crate::number::power(&int(prime), times as u64));
+            }
+        }
+        self.joined(&factors)
+    }
+
     fn pair(&self, two: Two, one: &BigInt, other: &BigInt) -> Result<Value> {
         let result = match two {
             Two::Gcd => gcd(one, other),
@@ -629,11 +672,18 @@ impl<'a> Attempt<'a> {
                 if k > 40_000 {
                     return Err(Trouble::TooLarge);
                 }
-                let top = self.falling(n - k + 1, n)?;
-                if two == Two::Choose {
-                    top / self.falling(1, k)?
+                let least = if two == Two::Choose {
+                    n as f64 / k.max(1) as f64
                 } else {
-                    top
+                    (n - k + 1) as f64
+                };
+                if k as f64 * least.log2() > LARGEST as f64 {
+                    return Err(Trouble::TooLarge);
+                }
+                if two == Two::Choose {
+                    self.choices(n, k)?
+                } else {
+                    self.falling(n - k + 1, n)?
                 }
             }
         };

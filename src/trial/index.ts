@@ -15,6 +15,19 @@ const why: string[] = [];
 for (const name of ["blur", "focus", "keydown", "mousedown"]) {
   window.addEventListener(name, () => why.push(`${name} ${Math.round(performance.now())}`), true);
 }
+// A real copy or paste is only noted, so that a test never touches what the user has copied.
+for (const name of ["copy", "cut", "paste"]) {
+  window.addEventListener(
+    name,
+    (event) => {
+      if (!event.isTrusted) return;
+      why.push(name);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },
+    true,
+  );
+}
 
 async function places() {
   return [...document.querySelectorAll(".app, .glass, .badge, .focus")].map((part) => {

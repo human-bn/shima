@@ -3,8 +3,8 @@ use crate::number::{Fraction, to_i64};
 use crate::read::{Function as F, Name, Node, Times};
 use crate::stop::{Stop, over_soon};
 use crate::tree::{
-    Bound, E, Op, Two, X, apply, exp, minus, neg, number, over, pi, product, put, root, slope, sum,
-    to_the, whole,
+    Bound, E, Op, Parts, Two, X, apply, exp, minus, neg, number, over, pi, product, put, root,
+    slope, sum, to_the, whole,
 };
 use crate::value::{Value, certain, sign};
 use std::collections::{BTreeMap, BTreeSet};
@@ -18,7 +18,7 @@ const DEEPEST: usize = 2_000;
 #[derive(Clone, Debug)]
 pub enum Meaning {
     Value(X),
-    List(Vec<X>),
+    List(Parts),
     /// The results of an equation. Letters with the same group belong together, one result each.
     Roots {
         group: u64,
@@ -39,7 +39,7 @@ pub type Scope = Arc<BTreeMap<Name, Meaning>>;
 #[derive(Clone, Debug)]
 pub enum Out {
     One(X),
-    Many(Vec<X>),
+    Many(Parts),
 }
 
 pub struct Lower<'a> {
@@ -277,7 +277,7 @@ impl<'a> Lower<'a> {
                 let inner = self.node(inner)?;
                 self.each(vec![inner], |x| apply(Op::Factorial, &x[0]))
             }
-            Node::List(nodes) => Out::Many(self.list(nodes)?),
+            Node::List(nodes) => Out::Many(self.list(nodes)?.into()),
             Node::Call {
                 function,
                 base,
@@ -456,7 +456,7 @@ impl<'a> Lower<'a> {
         }
         let result = match function {
             F::Gcd | F::Lcm | F::Min | F::Max | F::Mean | F::Median | F::Stdev | F::Total => {
-                let mut items = Vec::new();
+                let mut items = Parts::default();
                 for input in self.all(&nodes)? {
                     match input {
                         Out::One(x) => items.push(x),
@@ -505,7 +505,7 @@ impl<'a> Lower<'a> {
         }
     }
 
-    fn of_list(&self, function: F, items: Vec<X>) -> Result<X> {
+    fn of_list(&self, function: F, items: Parts) -> Result<X> {
         let count = items.len() as i64;
         if items.is_empty() {
             return if function == F::Total {
@@ -529,7 +529,7 @@ impl<'a> Lower<'a> {
                 }
                 let middle = crate::tree::known(&mean(&items));
                 let middle = if free { mean(&items) } else { middle };
-                let squares = items
+                let squares: Parts = items
                     .iter()
                     .take_while(|_| !over_soon())
                     .map(|x| to_the(&minus(x, &middle), 2))
@@ -572,7 +572,8 @@ impl<'a> Lower<'a> {
                 if free {
                     return Err(Trouble::Undefined);
                 }
-                let sorted = crate::solve::sorted(items, self.stop)?;
+                let sorted: Parts =
+                    crate::solve::sorted(items.into_iter().collect(), self.stop)?.into();
                 let middle = sorted.len() / 2;
                 if sorted.len() % 2 == 1 {
                     sorted[middle].clone()

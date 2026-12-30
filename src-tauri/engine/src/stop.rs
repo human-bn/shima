@@ -1,7 +1,8 @@
 use crate::float::{Result, Trouble};
 use std::cell::{Cell, RefCell};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 /// Ends a calculation from outside, or when its time is over.
@@ -101,6 +102,18 @@ pub fn over() -> bool {
 /// The same question for very short steps.
 pub fn over_soon() -> bool {
     was_cut() || cut_if(Stop::check)
+}
+
+/// Gives memory back in a thread of its own. Many small parts take longer than a calculation may go
+/// on after a stop.
+pub fn give_back<T: Send + 'static>(rest: T) {
+    static WORK: OnceLock<Sender<Box<dyn Send>>> = OnceLock::new();
+    let work = WORK.get_or_init(|| {
+        let (sender, rests) = channel::<Box<dyn Send>>();
+        std::thread::spawn(move || rests.into_iter().for_each(drop));
+        sender
+    });
+    let _ = work.send(Box::new(rest));
 }
 
 pub fn was_cut() -> bool {

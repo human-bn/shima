@@ -106,7 +106,12 @@ interface Key {
   ctrlKey: boolean;
 }
 
-export function commandFor(key: Key, state: State, onWindows: boolean): Command {
+export function commandFor(
+  key: Key,
+  state: State,
+  onWindows: boolean,
+  typing = !state.settings && takesTyping(state.app),
+): Command {
   const main = onWindows ? key.ctrlKey : key.metaKey;
   if (main) {
     if (key.key === ",") return { do: "settings", open: true };
@@ -117,7 +122,6 @@ export function commandFor(key: Key, state: State, onWindows: boolean): Command 
   if (key.key === "Escape") return state.settings ? { do: "settings", open: false } : { do: "close" };
   if (key.key === "Tab") return { do: "tab", back: key.shiftKey };
   if (key.key === "Enter" && state.ring !== null) return { do: "press" };
-  const typing = !state.settings && takesTyping(state.app);
   const app = /^[1-9]$/.test(key.key) && !typing ? state.apps[Number(key.key) - 1] : undefined;
   return app ? { do: "app", app } : { do: "used" };
 }

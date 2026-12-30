@@ -374,3 +374,26 @@ fn every_open_row_is_reported_even_if_its_answer_stays_mr27() {
         }
     }
 }
+
+#[test]
+fn choices_are_right_for_small_and_large_numbers() {
+    let mut triangle = vec![1u128];
+    let mut rows = Vec::new();
+    for n in 1..=60usize {
+        triangle = (0..=n)
+            .map(|k| k.checked_sub(1).map_or(0, |k| triangle[k]) + triangle.get(k).unwrap_or(&0))
+            .collect();
+        rows.extend([0, 1, n / 3, n / 2, n].map(|k| format!("nCr({n}, {k}) - {}", triangle[k])));
+    }
+    let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+    assert_eq!(answers(&rows), vec!["=0"; rows.len()]);
+    assert_eq!(
+        answers(&["nCr(39000, 19000) / nCr(39000, 18999) - 20001/19000"]),
+        ["=0"]
+    );
+    assert_eq!(answers(&["nCr(2000000, 3) - 1333331333334000000"]), ["=0"]);
+    assert_eq!(
+        answers(&["nCr(10^(15), 30000)", "nPr(10^(15), 39000)"]),
+        ["TooLarge", "TooLarge"]
+    );
+}

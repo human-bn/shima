@@ -62,7 +62,9 @@ export function Program() {
       else rested(order.turn);
     });
     const press = (event: KeyboardEvent) => {
-      const command = commandFor(event, now.current, onWindows);
+      const field = event.target instanceof Element && event.target.matches("textarea, input");
+      const loading = viewOf(now.current) === "math" && !page.current?.querySelector(".math .formula");
+      const command = commandFor(event, now.current, onWindows, field || loading);
       const own = event.target instanceof Element && event.target.closest(".content");
       if (command?.do === "used") {
         if (!(event.metaKey || event.ctrlKey || own)) event.preventDefault();

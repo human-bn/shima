@@ -30,8 +30,9 @@ export function start(path, settings = {}, folder = mkdtempSync(join(tmpdir(), "
     next,
     ask,
     state: () => ask({ do: "state" }),
-    quit: async () => {
-      await ask({ do: "quit" });
+    quit: () => {
+      // The program often ends before its answer arrives.
+      ask({ do: "quit" });
       return ended;
     },
   };

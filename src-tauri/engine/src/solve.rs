@@ -573,7 +573,7 @@ impl Solver<'_> {
                 to_the(&u, n as i64),
             ])
         });
-        let formula = sum(terms.collect());
+        let formula = sum(terms.collect::<Vec<X>>());
         let places = poly.roots(self.stop)?;
         let slope = slope(&formula, &name)?;
         let make = |place: Place| match place {
@@ -1697,8 +1697,7 @@ struct Far<'a> {
 impl Drop for Far<'_> {
     fn drop(&mut self) {
         if self.levels.len() > 3 {
-            let levels = std::mem::take(&mut self.levels);
-            std::thread::spawn(move || drop(levels));
+            crate::stop::give_back(std::mem::take(&mut self.levels));
         }
     }
 }

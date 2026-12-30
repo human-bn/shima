@@ -42,8 +42,8 @@ pub enum E {
     Pi,
     Euler,
     Letter(Name),
-    Sum(Vec<X>),
-    Product(Vec<X>),
+    Sum(Parts),
+    Product(Parts),
     Power(X, X),
     Call(Op, X),
     Pair(Two, X, X),
@@ -116,12 +116,69 @@ pub fn letter(name: &Name) -> X {
     Arc::new(E::Letter(name.clone()))
 }
 
-pub fn sum(parts: Vec<X>) -> X {
-    Arc::new(E::Sum(parts))
+/// The parts of a sum, a product or a list.
+#[derive(Clone, Debug, Default)]
+pub struct Parts(Vec<X>);
+
+const MANY: usize = 256;
+
+impl Drop for Parts {
+    fn drop(&mut self) {
+        if self.0.len() > MANY {
+            crate::stop::give_back(std::mem::take(&mut self.0));
+        }
+    }
 }
 
-pub fn product(parts: Vec<X>) -> X {
-    Arc::new(E::Product(parts))
+impl std::ops::Deref for Parts {
+    type Target = Vec<X>;
+    fn deref(&self) -> &Vec<X> {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for Parts {
+    fn deref_mut(&mut self) -> &mut Vec<X> {
+        &mut self.0
+    }
+}
+
+impl From<Vec<X>> for Parts {
+    fn from(parts: Vec<X>) -> Self {
+        Self(parts)
+    }
+}
+
+impl FromIterator<X> for Parts {
+    fn from_iter<Source: IntoIterator<Item = X>>(source: Source) -> Self {
+        let mut parts = Self::default();
+        parts.0.extend(source);
+        parts
+    }
+}
+
+impl IntoIterator for Parts {
+    type Item = X;
+    type IntoIter = std::vec::IntoIter<X>;
+    fn into_iter(mut self) -> Self::IntoIter {
+        std::mem::take(&mut self.0).into_iter()
+    }
+}
+
+impl<'a> IntoIterator for &'a Parts {
+    type Item = &'a X;
+    type IntoIter = std::slice::Iter<'a, X>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+
+pub fn sum(parts: impl Into<Parts>) -> X {
+    Arc::new(E::Sum(parts.into()))
+}
+
+pub fn product(parts: impl Into<Parts>) -> X {
+    Arc::new(E::Product(parts.into()))
 }
 
 pub fn neg(x: &X) -> X {
@@ -372,7 +429,7 @@ pub fn slope(x: &X, name: &str) -> Result<X> {
                 if part.has(name) {
                     let mut term = parts.clone();
                     term[place] = slope(part, name)?;
-                    terms.push(tidy_product(term));
+                    terms.push(tidy_product(term.into_iter().collect()));
                 }
             }
             tidy_sum(terms)
