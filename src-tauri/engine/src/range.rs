@@ -2,7 +2,7 @@ use crate::float::{Result, Trouble};
 use crate::number::Fraction;
 use crate::read::Relation;
 use crate::solve::{Solver, Zeros, in_order};
-use crate::tree::{X, minus, neg, number, product, put, sum, to_the, whole};
+use crate::tree::{E, Op, X, minus, neg, number, product, put, sum, to_the, whole};
 use crate::value::{near, sign};
 
 /// A stretch of numbers. Each end tells whether it belongs to the stretch.
@@ -58,6 +58,17 @@ const FAR: [(i64, i64); 8] = [
     (1, -900),
     (-1, -900),
 ];
+
+/// Whether the formula has a sine, a cosine or a tangent. At a very large number, they need as many
+/// digits of π as the number has itself.
+fn has_turns(x: &X) -> bool {
+    if matches!(&**x, E::Call(Op::Sin | Op::Cos | Op::Tan, _)) {
+        return true;
+    }
+    let mut found = false;
+    x.each(&mut |part| found = found || has_turns(part));
+    found
+}
 
 fn holds(relation: Relation, sign: i32) -> bool {
     match relation {
@@ -127,7 +138,11 @@ impl Solver<'_> {
             Ranges::Endless | Ranges::Open => return Ok(found),
         };
         let tried = TRIED.map(|(top, bottom)| number(Fraction::of(top, bottom)));
-        let far = FAR.map(|(sign, power)| product(vec![whole(sign), to_the(&whole(2), power)]));
+        let turns = conditions.iter().any(|(formula, _)| has_turns(formula));
+        let far = FAR
+            .iter()
+            .filter(|(_, power)| !turns || *power < 1000)
+            .map(|(sign, power)| product(vec![whole(*sign), to_the(&whole(2), *power)]));
         for x in tried.into_iter().chain(far) {
             let fine = match self.holds_at(conditions, &x) {
                 Ok(fine) => fine,
