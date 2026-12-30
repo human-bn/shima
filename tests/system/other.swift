@@ -22,7 +22,12 @@ final class Other: NSObject, NSApplicationDelegate, NSWindowDelegate {
     window.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
     window.makeFirstResponder(field)
-    if CommandLine.arguments.contains("full") { window.toggleFullScreen(nil) }
+    if CommandLine.arguments.contains("full") {
+      window.toggleFullScreen(nil)
+    } else {
+      // While macOS shows a notification, an invisible window of it covers the whole screen.
+      window.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
+    }
     DispatchQueue.global().async {
       while let line = readLine() { DispatchQueue.main.async { self.answer(line) } }
       exit(0)
