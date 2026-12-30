@@ -22,6 +22,7 @@ async function math(rows, folder = newFolder()) {
   }
   const one = await launch({}, folder);
   running.push(one.program);
+  await one.program.ask({ do: "theme", light: false });
   await one.open();
   await one.use({ click: '.app[aria-label="Math"]' }, { until: ".math .formula" }, { wait: 400 });
   const box = async (of) => (await one.texts(of))[0];

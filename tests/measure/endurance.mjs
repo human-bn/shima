@@ -16,7 +16,7 @@ const random = (count) => {
   return state % count;
 };
 const one = (list) => list[random(list.length)];
-const formulas = ["2+3", "x^2-9=0", "5/6+1/4", "k=2.5", "3k+2", "sin(10x)=0", "x+y=5", "x-y=1", "2^5000", "sqrt(2)x", "[1,2,3]^2", "x^2>=9", "abs(x-1)<=2", "9^9^9^9", "cos(x)=x", "(1", "x^5-x-1=0", "ln(x)=3", "1/0"];
+const formulas = ["2+3", "x^2-9=0", "5/6+1/4", "k=2.5", "3k+2", "sin(10x)=0", "x+y=5", "x-y=1", "2^5000", "sqrt(2)x", "[1,2,3]^2", "x^2>=9", "abs(x-1)<=2", "9^9^9^9", "cos(x)=x", "(1", "x^5-x-1=0", "ln(x)=3", "1/0", "y=x^2-4", "y=kx", "y>2x+1", "x^2+y^2=9"];
 
 const { program, processes } = await opened(path);
 let longest = 0;
@@ -43,6 +43,14 @@ const inMath = async () => {
   if (random(40) === 0) await use({ click: ".clear" });
   if (random(6) === 0) await use({ scroll: random(4000) });
 };
+const inGraph = async () => {
+  await toApp("Math");
+  await use({ click: '[aria-label="Expand graph"]' }, { until: ".graph canvas" }, { wait: random(400) });
+  await use({ drag: ".graph canvas", by: [random(200) - 100, random(200) - 100] }, { wheel: ".graph canvas", by: [random(300), random(300)], turn: random(400) - 200 });
+  if (random(3) === 0) await use({ click: ".graph-icon", at: random(3) });
+  if (random(3) === 0) await use({ click: one(['[aria-label="Zoom in"]', '[aria-label="Zoom out"]', '[aria-label="Home view"]']) }, { wait: random(300) });
+  if (random(2) === 0) await use({ click: '[aria-label="Collapse graph"]' });
+};
 const kinds = ["working", "progress", "done", "failed"];
 const detail = (id) => ({ id: String(id), kind: one(kinds), name: `Work ${id}`, percent: random(101), value: "Answered", button: "stop" });
 const things = [
@@ -56,6 +64,7 @@ const things = [
   async () => (await isOpen()) && inMath(),
   async () => (await isOpen()) && inMath(),
   async () => (await isOpen()) && inMath(),
+  async () => (await isOpen()) && inGraph(),
   async () => (await isOpen()) && setting(".accent", 4),
   async () => (await isOpen()) && setting('[aria-label="Theme"] button', 3),
   async () => (await isOpen()) && use({ press: one(["Tab", "Escape", "Enter", "1", "2", "3"]) }),
