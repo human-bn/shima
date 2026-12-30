@@ -54,7 +54,7 @@ function enter(on: HTMLElement, share: number) {
 async function drag(on: HTMLElement, from: number, [across, down]: [number, number], hold = false) {
   const { left, top, width, height } = on.getBoundingClientRect();
   const [x, y] = [left + width * from, top + height / 2];
-  on.setPointerCapture = () => {};
+  for (let part: HTMLElement | null = on; part; part = part.parentElement) part.setPointerCapture = () => {};
   point(on, "pointerdown", x, y);
   for (let share = 0.25; share <= 1; share += 0.25) {
     point(on, "pointermove", x + across * share, y + down * share);

@@ -4,6 +4,7 @@ import { followTrials } from "./system/bridge";
 
 if (import.meta.env.VITE_TEST_ENTRANCE) {
   const { run } = await import("./trial");
+  await import("./trial/apps");
   await followTrials(run);
 }
 

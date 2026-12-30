@@ -1,45 +1,51 @@
-import { type ComponentType, type CSSProperties, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import "virtual:look.css";
+import "./fonts.css";
 import "./Program.css";
-import { Icon } from "./icons";
+import { appOf, type Facts, nameOf, type ViewProps } from "./apps";
+import { AppIcon, Icon } from "./icons";
+import { layers } from "./layers";
 import look from "./look.json";
+import { Prompt } from "./parts";
 import { Label } from "./parts/Label";
-import {
-  type Area,
-  commandFor,
-  next,
-  type Order,
-  type State,
-  start,
-  viewOf,
-} from "./state";
-import { changeView, close, closed, followProgram, quit, rested } from "./system/bridge";
+import { Settings } from "./settings/Settings";
+import { type Action, type Area, appsOf, commandFor, next, type Order, type State, start, viewOf } from "./state";
+import { changeView, close, closed, closeTray, deleteAll, endTip, followProgram, quit, rested } from "./system/bridge";
 import { sweep } from "./system/sweep";
 import texts from "./texts.json";
+import { setTimes, times } from "./times";
+import { Tip } from "./tray/Tip";
+import { Tray } from "./tray/Tray";
 
 const onWindows = import.meta.env.TAURI_ENV_PLATFORM === "windows";
 const { app: side, "app-gap": gap, "divider-gap": space, divider, border: edge } = look.sizes;
 
 const at = ({ x, y, width, height }: Area): CSSProperties => ({ left: x, top: y, width, height });
 
-type Content = ComponentType<{ shown: boolean; open: boolean; width: number; height: number }>;
-
 /** The first app is there at once, the others follow in the quiet time after the first opening. */
-function useMath(state: State) {
-  const [content, setContent] = useState<{ view: Content } | null>(null);
+function useViews(state: State) {
+  const [views, setViews] = useState<ReadonlyMap<string, React.ComponentType<ViewProps>>>(new Map());
   const [quiet, setQuiet] = useState(false);
+  const asked = useRef(new Set<string>());
   const { open, turn } = state;
   useEffect(() => {
     if (!open || turn < 1) return;
     const timer = setTimeout(() => setQuiet(true), look.waits.load);
     return () => clearTimeout(timer);
   }, [open, turn]);
-  const wanted = quiet || state.apps[0] === "math" || viewOf(state) === "math";
+  const apps = appsOf(state);
+  const wanted = apps.filter((app, index) => quiet || index === 0 || viewOf(state) === app).join(" ");
   useEffect(() => {
-    if (wanted) import("./math/MathView").then(({ MathView }) => setContent({ view: MathView }));
+    for (const app of wanted.split(" ").filter(Boolean)) {
+      if (asked.current.has(app)) continue;
+      asked.current.add(app);
+      appOf(app)
+        ?.load?.()
+        .then(({ View }) => setViews((before) => new Map(before).set(app, View)));
+    }
   }, [wanted]);
-  return content?.view;
+  return views;
 }
 
 /** A content that is not on display is not drawn at all, because its pictures would stay in memory. */
@@ -53,50 +59,105 @@ function useRest(seen: boolean, open: boolean) {
   return !seen && (rests || !open);
 }
 
+/** Lets the chosen look count for the whole page. The new colors arrive softly. */
+function useLook(facts: Facts | null) {
+  const { theme, accent, speed, font } = facts?.settings ?? {};
+  const still = facts?.still;
+  const mathFont = facts?.settings.own.math?.["math-font"] as string | undefined;
+  const before = useRef<{ theme?: string; accent?: string }>({});
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (!speed || !accent || !font) return;
+    setTimes(speed);
+    const set = (name: string, value: string) => root.style.setProperty(name, value);
+    for (const name of ["small", "medium", "large"] as const) set(`--${name}`, `${times[name]}ms`);
+    set("--accent", look.accents[accent]);
+    set("--ui", (look.fonts as Record<string, string>)[font] ?? look.fonts.system);
+    const math = (look["math-fonts"] as Record<string, string>)[mathFont ?? ""];
+    if (math) set("--math-font", math);
+    root.toggleAttribute("data-still", still ?? false);
+    const changes = before.current.theme !== undefined && (before.current.theme !== theme || before.current.accent !== accent);
+    before.current = { theme, accent };
+    if (!changes) return;
+    root.setAttribute("data-changes", "");
+    const timer = setTimeout(() => root.removeAttribute("data-changes"), times.medium);
+    return () => clearTimeout(timer);
+  }, [theme, accent, speed, font, mathFont, still]);
+}
+
 export function Program() {
   const [state, act] = useReducer(next, start);
   const now = useRef<State>(state);
   now.current = state;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const page = useRef<HTMLDivElement>(null);
-  const { open, turn, plan } = state;
+  const [asks, setAsks] = useState(false);
+  const { open, turn, plan, facts, tray, tip } = state;
   const view = viewOf(state);
-  const MathView = useMath(state);
-  const mathRests = useRest(view === "math", open);
-  const inside = useRef(() => [
-    ...(page.current?.querySelectorAll<HTMLElement>('.content[data-seen="true"] :is(button:not(:disabled), [role="slider"])') ?? []),
-  ]);
+  const apps = appsOf(state);
+  const views = useViews(state);
+  useLook(facts);
+
+  /** Everything that Tab can reach now. The panel and a prompt keep the ring for themselves. */
+  const stops = useRef(() => {
+    const inside = (selector: string) => [
+      ...(page.current?.querySelectorAll<HTMLElement>(`${selector} :is(button:not(:disabled), [role="slider"], input)`) ?? []),
+    ];
+    const usable = (part: HTMLElement) => !part.closest("[inert], [hidden]") && !part.matches(".order-handle");
+    if (now.current.tray.open) return { own: false, list: inside(".tray").filter(usable) };
+    if (layers.prompt) return { own: false, list: inside(".prompt").filter(usable) };
+    const content = inside('.content[data-seen="true"]').filter((part) => usable(part) && !part.closest('.tab-page[data-seen="false"]'));
+    return { own: true, list: [...buttons.current.filter((button) => button !== null), ...content] };
+  });
 
   useEffect(() => {
     followProgram<Order>((order) => {
-      flushSync(() => act(order));
+      flushSync(() => {
+        if (order.do === "hide" || order.do === "rest") setAsks(false);
+        act(order);
+      });
       if (order.do !== "rest") return;
       void sweep();
       if (onWindows) requestAnimationFrame(() => requestAnimationFrame(() => rested(order.turn)));
       else rested(order.turn);
     });
     const press = (event: KeyboardEvent) => {
-      const field = event.target instanceof Element && event.target.matches("textarea, input");
-      const loading = viewOf(now.current) === "math" && !page.current?.querySelector(".math .formula");
-      const command = commandFor(event, now.current, onWindows, field || loading);
-      const own = event.target instanceof Element && event.target.closest(".content");
+      if (now.current.tip) endTip();
+      if (layers.capture?.(event)) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      const target = event.target instanceof Element ? event.target : null;
+      const field = target?.matches("textarea, input") ?? false;
+      const app = viewOf(now.current);
+      const loading = Boolean(appOf(app)?.about.typesOnOpen) && !page.current?.querySelector(`[data-app="${app}"] textarea, [data-app="${app}"] .formula`);
+      const command = commandFor(event, now.current, { onWindows, typing: field || loading, asks: layers.prompt !== null });
       if (command?.do === "used") {
+        const own = target?.closest(".content, .prompt");
         if (!(event.metaKey || event.ctrlKey || own)) event.preventDefault();
         return act(command);
       }
       if (!command) return;
       event.preventDefault();
       event.stopPropagation();
-      const all = () => [...buttons.current, ...inside.current()];
       if (command.do === "close") close();
       else if (command.do === "quit") quit();
-      else if (command.do === "press") all()[now.current.ring ?? 0]?.click();
-      else if (command.do === "tab") act({ ...command, inside: inside.current().length });
-      else act(command);
+      else if (command.do === "close-tray") closeTray();
+      else if (command.do === "cancel") layers.prompt?.cancel();
+      else if (command.do === "confirm") layers.prompt?.confirm();
+      else if (command.do === "press") stops.current().list[now.current.ring ?? 0]?.click();
+      else if (command.do === "tab") act({ ...command, count: stops.current().list.length });
+      else act(command as Action);
     };
-    const point = () => act({ do: "pointer" });
+    const point = () => {
+      if (now.current.tip) endTip();
+      act({ do: "pointer" });
+    };
     const leave = () => act({ do: "used" });
-    const still = (event: Event) => event.preventDefault();
+    const still = (event: Event) => {
+      if (!(event.target instanceof Element && event.target.matches("input"))) event.preventDefault();
+    };
     window.addEventListener("keydown", press, true);
     window.addEventListener("mousedown", point);
     window.addEventListener("mousedown", still);
@@ -112,12 +173,30 @@ export function Program() {
   }, []);
 
   const { ring } = state;
-  const outer = state.apps.length + 2;
+  const outer = apps.length + 2;
+  const [ringOutside, setRingOutside] = useState(false);
   useLayoutEffect(() => {
-    if (ring === null) return;
-    if (ring >= outer) inside.current()[ring - outer]?.focus();
-    else if (document.activeElement?.matches(".content button, .content [role=slider]")) (document.activeElement as HTMLElement).blur();
+    if (ring === null) return setRingOutside(false);
+    const { own, list } = stops.current();
+    const outside = own && ring < outer;
+    setRingOutside(outside);
+    if (outside) (document.activeElement as HTMLElement | null)?.blur();
+    else list[ring]?.focus();
   }, [ring, outer]);
+
+  /** After a new order, every button moves from its old place to the new one. */
+  const order = useRef(apps);
+  useLayoutEffect(() => {
+    const before = order.current;
+    order.current = apps;
+    if (!open || before.join() === apps.join() || facts?.still) return;
+    apps.forEach((app, index) => {
+      const from = before.indexOf(app);
+      if (from < 0 || from === index) return;
+      const move = [{ transform: `translateX(${(from - index) * (side + gap)}px)` }, { transform: "none" }];
+      buttons.current[index]?.animate(move, { duration: times.medium, easing: `cubic-bezier(${look.curve})` });
+    });
+  }, [apps, open, facts]);
 
   const drawn = useRef({ view, open });
   useLayoutEffect(() => {
@@ -137,50 +216,98 @@ export function Program() {
     };
   }, [open, turn]);
 
-  if (!plan) return <div ref={page} />;
-  const parts = plan.panes[view];
-  const anyExtras = plan.panes.juno.extras;
-  const settingsAt = state.apps.length * (side + gap) - gap + 2 * space + divider;
-  const places = [...state.apps.map((_, index) => index * (side + gap)), settingsAt, settingsAt + side + gap];
+  if (!plan || !facts) return <div ref={page} />;
+  const parts = plan.panes[view] ?? Object.values(plan.panes)[0];
+  if (!parts) return <div ref={page} />;
+  const anyExtras = Object.values(plan.panes).find(({ extras }) => extras)?.extras;
+  const settingsAt = apps.length * (side + gap) - gap + 2 * space + divider;
+  const places = new Map(apps.map((app, index) => [app, index * (side + gap)]));
+  const stopAt = [...places.values(), settingsAt, settingsAt + side + gap];
   const fan = (x: number) => ({ left: x, "--x": `${x}px` }) as CSSProperties;
   const wait = Math.max(0, state.began + look.times.large - Date.now());
   const origin = {
     transformOrigin: `${plan.row.x + Math.floor(plan.row.width / 2)}px ${(parts.extras ?? parts.window).y}px`,
   };
+  const chooseTab = (tab: string) => act({ do: "tab-of", tab });
 
   return (
-    <div ref={page} className={ring === null ? "page" : "page keys"} data-open={open} data-system={onWindows ? "windows" : "mac"}
+    <div
+      ref={page}
+      className={ring === null ? "page" : "page keys"}
+      data-open={open}
+      data-alone={tray.open && !open}
+      data-system={onWindows ? "windows" : "mac"}
+      data-solid={facts.solid}
       style={{ "--wait": `${wait}ms` } as CSSProperties}
     >
       <div className="body" style={origin}>
-        {anyExtras && <div className="glass extras" data-seen={parts.extras !== null} style={at(anyExtras)} />}
-        <main className="glass window" style={at(parts.window)} data-view={view}>
-          <div className="content" data-seen={view === "math"} hidden={mathRests}>
-            {MathView && <MathView shown={view === "math"} open={open} width={plan.panes.math.window.width - 2 * edge} height={plan.panes.math.window.height - 2 * edge} />}
+        {anyExtras && (
+          <div className="glass extras" data-seen={parts.extras !== null} style={at(anyExtras)}>
+            <Extras off={facts.setup.step !== "done"} />
           </div>
+        )}
+        <main className="glass window" style={at(parts.window)} data-view={view}>
+          {apps.map((app) => {
+            const own = plan.panes[app]?.window;
+            const View = views.get(app);
+            return (
+              own &&
+              View && (
+                <Content key={`${app} ${state.life}`} app={app} seen={view === app} open={open}>
+                  <View
+                    shown={view === app}
+                    open={open}
+                    width={own.width - 2 * edge}
+                    height={own.height - 2 * edge}
+                    settings={facts.settings.own[app] ?? {}}
+                    facts={facts}
+                    item={view === app ? state.item : null}
+                  />
+                </Content>
+              )
+            );
+          })}
+          <Content app="settings" seen={view === "settings"} open={open}>
+            <Settings facts={facts} tab={state.tab} item={state.item} onTab={chooseTab} onDone={() => act({ do: "settings", open: false })} onDelete={() => setAsks(true)} />
+            <Prompt
+              open={asks && view === "settings"}
+              title={texts.prompts["delete-all"].title}
+              second={texts.prompts["delete-all"].second}
+              yes={texts.prompts["delete-all"].yes}
+              deletes
+              onYes={() => {
+                setAsks(false);
+                deleteAll();
+              }}
+              onCancel={() => setAsks(false)}
+            />
+          </Content>
         </main>
       </div>
       <nav className="row" style={at(plan.row)}>
-        {state.apps.map((app, index) => (
-          <button
-            key={app}
-            type="button"
-            className="app"
-            aria-label={texts[app]}
-            aria-pressed={state.app === app}
-            style={fan(places[index] ?? 0)}
-            ref={(button) => {
-              buttons.current[index] = button;
-            }}
-            onClick={() => act({ do: "app", app })}
-          >
-            <Icon name={app} />
-            <span className="badge" data-seen={open && state.numbers} aria-hidden="true">
-              {index + 1}
-            </span>
-          </button>
-        ))}
-        <span className="divider" style={fan(state.apps.length * (side + gap) - gap + space)} />
+        {apps.map((app, index) => {
+          const icon = appOf(app)?.about.icon;
+          return (
+            <button
+              key={app}
+              type="button"
+              className="app"
+              aria-label={nameOf(app)}
+              aria-pressed={state.app === app}
+              style={fan(places.get(app) ?? 0)}
+              ref={(button) => {
+                buttons.current[index] = button;
+              }}
+              onClick={() => act({ do: "app", app })}
+            >
+              {icon && <AppIcon drawing={icon} />}
+              <span className="badge" data-seen={open && state.numbers} aria-hidden="true">
+                {index + 1}
+              </span>
+            </button>
+          );
+        })}
+        <span className="divider" style={fan(apps.length * (side + gap) - gap + space)} />
         <button
           type="button"
           className="app settings"
@@ -188,7 +315,7 @@ export function Program() {
           aria-pressed={state.settings}
           style={fan(settingsAt)}
           ref={(button) => {
-            buttons.current[state.apps.length] = button;
+            buttons.current[apps.length] = button;
           }}
           onClick={() => act({ do: "settings", open: !state.settings })}
         >
@@ -200,19 +327,44 @@ export function Program() {
           aria-label={texts.close}
           style={fan(settingsAt + side + gap)}
           ref={(button) => {
-            buttons.current[state.apps.length + 1] = button;
+            buttons.current[apps.length + 1] = button;
           }}
           onClick={close}
         >
           <Icon name="close" />
         </button>
-        <span
-          className="focus"
-          data-seen={open && ring !== null && ring < outer}
-          style={{ transform: `translateX(${places[ring ?? 0] ?? 0}px)` }}
-        />
+        <span className="focus" data-seen={open && ringOutside} style={{ transform: `translateX(${stopAt[ring ?? 0] ?? 0}px)` }} />
       </nav>
+      <div className="cover" hidden={!tray.open} onMouseDown={closeTray} />
+      <Tray name={facts.name} facts={facts} plan={plan} tray={tray} over={open} />
+      <Tip open={open && tip} facts={facts} plan={plan} />
       <Label />
+    </div>
+  );
+}
+
+function Content({ app, seen, open, children }: { app: string; seen: boolean; open: boolean; children: React.ReactNode }) {
+  const rests = useRest(seen, open);
+  return (
+    <div className="content" data-app={app} data-seen={seen} hidden={rests}>
+      {children}
+    </div>
+  );
+}
+
+/** The three ways to select. They work as soon as the setup of Juno is done. */
+function Extras({ off }: { off: boolean }) {
+  const { setup } = texts;
+  const mode = (icon: "box" | "freeform" | "screen") => (
+    <button type="button" className="part mode" aria-label={setup[icon]} aria-pressed={false} disabled={off}>
+      <Icon name={icon} />
+    </button>
+  );
+  return (
+    <div className="modes" role="group" aria-label={setup.mode} data-off={off}>
+      {mode("box")}
+      {mode("freeform")}
+      {mode("screen")}
     </div>
   );
 }

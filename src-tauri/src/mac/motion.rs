@@ -1,4 +1,5 @@
 use objc2::{rc::Retained, runtime::AnyObject};
+use objc2_app_kit::NSWorkspace;
 use objc2_foundation::NSString;
 use objc2_quartz_core::{
     CABasicAnimation, CALayer, CAMediaTiming, CAMediaTimingFunction, kCAFillModeBoth,
@@ -16,6 +17,15 @@ impl Clock {
     pub fn lasting(self, time: u32) -> Self {
         Self { time, ..self }
     }
+}
+
+/// Whether the system asks for less motion. Then nothing moves, and parts only fade.
+pub fn is_still() -> bool {
+    #[cfg(feature = "test-entrance")]
+    if let Some(still) = super::wishes::trial(1) {
+        return still;
+    }
+    NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()
 }
 
 pub fn curve() -> Retained<CAMediaTimingFunction> {
@@ -57,7 +67,8 @@ pub fn run(
         change.setToValue(Some(to));
     }
     change.setBeginTime(clock.begin);
-    change.setDuration(f64::from(clock.time) / 1000.0);
+    // Without a duration, the system would take one of its own.
+    change.setDuration(f64::from(clock.time.max(1)) / 1000.0);
     change.setTimingFunction(Some(&curve()));
     change.setFillMode(unsafe { kCAFillModeBoth });
     change.setRemovedOnCompletion(!stays);

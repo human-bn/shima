@@ -2,7 +2,10 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use crate::look::{LOOK, Size};
+use crate::{
+    apps::{self, APPS},
+    look::{LOOK, Size},
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
 pub struct Area {
@@ -100,11 +103,29 @@ pub struct Layout {
     pub row: Area,
     #[serde(rename = "panes")]
     pub views: BTreeMap<String, Parts>,
+    /// The place of the right-click panel with its largest height.
+    pub tray: Area,
+    /// Whether the panel hangs from its upper edge. Otherwise it stands on its lower edge.
+    pub hangs: bool,
+    /// The place of the tip that shows once. It ends beside the icon.
+    pub tip: Area,
+}
+
+/// What can be seen now.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Seen<'a> {
+    pub view: Option<&'a str>,
+    pub tray: Option<Area>,
 }
 
 impl Layout {
     /// Tells whether a point of the canvas lies on a visible part. All other clicks go through.
-    pub fn holds(&self, view: &str, x: f64, y: f64) -> bool {
+    pub fn holds(&self, seen: Seen, x: f64, y: f64) -> bool {
+        let tray = seen.tray.map(|tray| (tray, LOOK.size("tray-corner")));
+        if tray.is_some_and(|(place, corner)| place.holds_rounded(corner, x, y)) {
+            return true;
+        }
+        let Some(view) = seen.view else { return false };
         let app = LOOK.size("app");
         let row = self.row;
         let buttons =
@@ -145,20 +166,32 @@ pub fn in_use(
     })
 }
 
-pub fn button_places() -> [f64; 5] {
+/// Every app, the settings and the button that closes.
+pub fn button_count() -> usize {
+    APPS.len() + 2
+}
+
+pub fn button_places() -> impl Iterator<Item = f64> {
+    let step = LOOK.size("app") + LOOK.size("app-gap");
+    let after = after_apps() + 2.0 * LOOK.size("divider-gap") + LOOK.size("divider");
+    (0..APPS.len())
+        .map(move |index| index as f64 * step)
+        .chain([after, after + step])
+}
+
+fn after_apps() -> f64 {
     let (app, gap) = (LOOK.size("app"), LOOK.size("app-gap"));
-    let after = 3.0 * app + 2.0 * gap + 2.0 * LOOK.size("divider-gap") + LOOK.size("divider");
-    [0.0, app + gap, 2.0 * (app + gap), after, after + app + gap]
+    APPS.len() as f64 * (app + gap) - gap
 }
 
 pub fn divider_place() -> Area {
     let (app, height) = (LOOK.size("app"), LOOK.size("divider-height"));
-    let x = button_places()[2] + app + LOOK.size("divider-gap");
+    let x = after_apps() + LOOK.size("divider-gap");
     Area::new(x, (app - height) / 2.0, LOOK.size("divider"), height)
 }
 
 fn row_width() -> f64 {
-    button_places()[4] + LOOK.size("app")
+    button_places().last().unwrap_or_default() + LOOK.size("app")
 }
 
 fn within(value: f64, least: f64, most: f64) -> f64 {
@@ -200,7 +233,54 @@ fn parts(size: Size, row: Area, below: bool, area: Area) -> Parts {
     }
 }
 
-pub fn layout(display: Display) -> Layout {
+/// On macOS the panel begins at the icon, and on Windows it ends there.
+fn tray(display: Display, row: Area, below: bool, free: Area) -> Area {
+    let (edge, width) = (LOOK.size("edge"), LOOK.size("tray-width"));
+    let half = LOOK.size("bar-icon-width") / 2.0;
+    let (least, most) = (
+        free.x + edge,
+        (free.right() - edge - width).max(free.x + edge),
+    );
+    let x = match (display.bar, display.icon) {
+        (Edge::Top, Some((center, _))) => within(center - half, least, most),
+        (Edge::Bottom, Some((center, _))) => within(center + half - width, least, most),
+        (Edge::Left, _) => least,
+        _ => most,
+    };
+    let top = if display.bar == Edge::Top {
+        display.area.y + display.bar_size + LOOK.size("tray-gap")
+    } else {
+        row.y
+    };
+    let room = if below {
+        free.bottom() - edge - top
+    } else {
+        row.bottom() - free.y - edge
+    };
+    let height = LOOK.size("tray-most").min(room);
+    let y = if below { top } else { row.bottom() - height };
+    Area::new(x, y, width, height)
+}
+
+/// The tip stands in the bar itself. Without an icon, it stands beside the program.
+fn tip(display: Display, row: Area) -> Area {
+    let (width, height) = (LOOK.size("tip-most"), LOOK.size("tip"));
+    let half = LOOK.size("bar-icon-width") / 2.0;
+    let right = match display.icon {
+        Some((center, _)) if matches!(display.bar, Edge::Top | Edge::Bottom) => center - half,
+        _ => row.x,
+    };
+    let y = match display.bar {
+        Edge::Top => display.area.y + LOOK.size("tip-down"),
+        Edge::Bottom => display.area.bottom() - (display.bar_size + height) / 2.0,
+        Edge::Left | Edge::Right => row.y + (row.height - height) / 2.0,
+    };
+    let x = (right - LOOK.size("tip-gap") - width).max(display.area.x + LOOK.size("tip-down"));
+    Area::new(x, y, width, height)
+}
+
+/// The place of everything. The canvas reaches into the bar only while the tip is there.
+pub fn layout(display: Display, with_tip: bool) -> Layout {
     let Display {
         area,
         bar,
@@ -239,21 +319,28 @@ pub fn layout(display: Display) -> Layout {
     };
     let row = Area::new(x, y, width, app);
     let free = Area::new(from, area.y, to - from, area.height);
-    let views: BTreeMap<_, _> = LOOK
-        .views
-        .iter()
-        .map(|(name, size)| (name.clone(), parts(*size, row, below, free)))
+    let views: BTreeMap<_, _> = apps::sizes()
+        .into_iter()
+        .map(|(name, size)| {
+            let parts = parts(size, row, below, free);
+            (name, parts)
+        })
         .collect();
-    let canvas = views
+    let (tray, tip) = (tray(display, row, below, free), tip(display, row));
+    let all = views
         .values()
         .flat_map(|parts| [Some(parts.window), parts.extras])
         .flatten()
-        .fold(row, Area::join)
-        .wider(LOOK.size("canvas-edge"));
+        .fold(row.join(tray), Area::join);
+    let all = if with_tip { all.join(tip) } else { all };
+    let canvas = all.wider(LOOK.size("canvas-edge"));
     let own = |place: Area| place.moved(-canvas.x, -canvas.y);
     Layout {
         canvas,
         row: own(row),
+        tray: own(tray),
+        hangs: below,
+        tip: own(tip),
         views: views
             .into_iter()
             .map(|(name, parts)| {
@@ -271,12 +358,15 @@ mod tests {
 
     fn on(width: f64, height: f64, bar: Edge, bar_size: f64, icon: Option<(f64, f64)>) -> Layout {
         let area = Area::new(0.0, 0.0, width, height);
-        layout(Display {
-            area,
-            bar,
-            bar_size,
-            icon,
-        })
+        layout(
+            Display {
+                area,
+                bar,
+                bar_size,
+                icon,
+            },
+            false,
+        )
     }
 
     fn seen(layout: &Layout, name: &str) -> (Area, Area, Option<Area>) {
@@ -302,7 +392,10 @@ mod tests {
             seen(&layout, "settings").1,
             Area::new(824.0, 92.0, 600.0, 480.0)
         );
-        assert_eq!(button_places(), [0.0, 48.0, 96.0, 161.0, 209.0]);
+        assert_eq!(
+            button_places().collect::<Vec<_>>(),
+            [0.0, 48.0, 96.0, 161.0, 209.0]
+        );
         assert_eq!(divider_place(), Area::new(148.0, 10.0, 1.0, 20.0));
     }
 
@@ -348,7 +441,7 @@ mod tests {
         let icon = Some((960.0, 14.0));
         let place = |pointer| {
             let display = in_use(&[first, second], pointer, icon).unwrap();
-            seen(&layout(display), "juno").0
+            seen(&layout(display, false), "juno").0
         };
         assert_eq!(place((700.0, 500.0)), Area::new(836.0, 40.0, 249.0, 40.0));
         let right = Area::new(3360.0 - 604.0, -180.0 + 24.0 + 12.0, 249.0, 40.0);
@@ -361,14 +454,21 @@ mod tests {
         let display = in_use(&[left], (2000.0, 300.0), Some((960.0, 14.0))).unwrap();
         assert_eq!(display.area, left.0);
         let nowhere = in_use(&[left], (2000.0, 300.0), Some((2500.0, 14.0))).unwrap();
-        assert_eq!(seen(&layout(nowhere), "juno").0.right(), 1424.0);
+        assert_eq!(seen(&layout(nowhere, false), "juno").0.right(), 1424.0);
     }
 
     #[test]
     fn a_click_between_the_parts_goes_through_a36() {
         let layout = on(1440.0, 900.0, Edge::Top, 28.0, Some((960.0, 14.0)));
         let at = |view: &str, x: f64, y: f64| {
-            layout.holds(view, x - layout.canvas.x, y - layout.canvas.y)
+            layout.holds(
+                Seen {
+                    view: Some(view),
+                    tray: None,
+                },
+                x - layout.canvas.x,
+                y - layout.canvas.y,
+            )
         };
         for (x, y) in [
             (856.0, 60.0),
@@ -398,7 +498,7 @@ mod tests {
         for bar in [Edge::Top, Edge::Bottom] {
             for center in [0.0, 200.0, 720.0, 1300.0, 1440.0] {
                 let layout = on(1440.0, 900.0, bar, 28.0, Some((center, 0.0)));
-                for name in LOOK.views.keys() {
+                for name in apps::sizes().keys() {
                     let (row, window, _) = seen(&layout, name);
                     for place in [row, window] {
                         assert!(place.x >= 16.0 && place.right() <= 1424.0);
@@ -427,5 +527,66 @@ mod tests {
         );
         assert_eq!(place(Edge::Left, 50.0).y, 16.0);
         assert_eq!(place(Edge::Right, 800.0).right(), 1460.0);
+    }
+
+    fn tray_and_tip(layout: &Layout) -> (Area, Area) {
+        let back = |place: Area| place.moved(layout.canvas.x, layout.canvas.y);
+        (back(layout.tray), back(layout.tip))
+    }
+
+    #[test]
+    fn the_panel_stands_at_the_icon_as_on_the_boards_a51() {
+        let icon = Some((960.0, 14.0));
+        let mac = on(1440.0, 900.0, Edge::Top, 28.0, icon);
+        let (tray, tip) = tray_and_tip(&mac);
+        assert_eq!((tray.x, tray.y, tray.width), (946.0, 34.0, 320.0));
+        assert!(mac.hangs);
+        assert_eq!((tip.right(), tip.y, tip.height), (934.0, 4.0, 32.0));
+        let windows = on(1536.0, 864.0, Edge::Bottom, 48.0, Some((1380.0, 840.0)));
+        let (tray, tip) = tray_and_tip(&windows);
+        assert_eq!((tray.right(), tray.bottom()), (1394.0, 804.0));
+        assert!(!windows.hangs);
+        assert_eq!((tip.right(), tip.y), (1354.0, 824.0));
+        for center in [0.0, 720.0, 1440.0] {
+            let layout = on(1440.0, 900.0, Edge::Top, 28.0, Some((center, 14.0)));
+            let (tray, _) = tray_and_tip(&layout);
+            assert!(tray.x >= 16.0 && tray.right() <= 1424.0, "{center}");
+        }
+        let low = on(911.0, 512.0, Edge::Bottom, 48.0, Some((700.0, 490.0)));
+        assert_eq!(tray_and_tip(&low).0.y, 16.0);
+    }
+
+    #[test]
+    fn the_tip_covers_no_part_of_the_program_a60() {
+        for (width, height, bar, size, center) in [
+            (1092.8, 614.4, Edge::Bottom, 48.0, 800.0),
+            (1536.0, 864.0, Edge::Bottom, 48.0, 1380.0),
+            (2560.0, 1440.0, Edge::Bottom, 48.0, 2300.0),
+            (1512.0, 982.0, Edge::Top, 38.0, 1100.0),
+            (2560.0, 1440.0, Edge::Top, 25.0, 2000.0),
+            (1440.0, 900.0, Edge::Top, 24.0, 960.0),
+            (911.0, 512.0, Edge::Bottom, 48.0, 700.0),
+            (3840.0, 2160.0, Edge::Bottom, 48.0, 3600.0),
+        ] {
+            let area = Area::new(0.0, 0.0, width, height);
+            let icon = Some((
+                center,
+                if bar == Edge::Top {
+                    12.0
+                } else {
+                    height - 24.0
+                },
+            ));
+            let display = Display {
+                area,
+                bar,
+                bar_size: size,
+                icon,
+            };
+            let layout = layout(display, true);
+            let (row, tip) = (layout.row, layout.tip);
+            assert!(tip.bottom() <= row.y || tip.y >= row.bottom(), "{width}");
+            assert!(tip.x >= 0.0 && tip.y >= 0.0 && tip.bottom() <= layout.canvas.height);
+        }
     }
 }

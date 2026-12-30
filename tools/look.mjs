@@ -2,7 +2,7 @@ import { json } from "../checks/read.mjs";
 
 const name = "virtual:look.css";
 const twice = new Set(["control", "knob", "line", "text"]);
-const unitless = new Set(["icon-line", "line-strong", "line-check"]);
+const unitless = new Set(["icon-line", "line-strong", "line-check", "line-step", "move-line"]);
 
 export function css({ colors, shadows, times, curve, sizes, formula, closed, off }) {
   const themes = [0, 1].map((theme) => [
@@ -28,6 +28,10 @@ export function css({ colors, shadows, times, curve, sizes, formula, closed, off
     `--window-scale: ${closed["window-scale"]}`,
     `--off: ${off}`,
     `--badge-scale: ${closed["badge-scale"]}`,
+    `--prompt-scale: ${closed["prompt-scale"]}`,
+    `--menu-up: ${closed["menu-up"]}px`,
+    `--tray-up: ${-closed["tray-up"]}px`,
+    `--tip-side: ${-closed["tip-side"]}px`,
   ];
   return `:root { ${[...themes[0], ...fixed].join("; ")} }
 @media (prefers-color-scheme: light) { :root { ${themes[1].join("; ")} } }`;

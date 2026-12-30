@@ -4,6 +4,7 @@ declare module "mathquill" {
     latex(value: string): void;
     write(latex: string): void;
     focus(): void;
+    setAriaLabel(name: string): unknown;
     revert(): void;
     moveToLeftEnd(): void;
     moveToRightEnd(): void;

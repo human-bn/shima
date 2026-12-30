@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { json } from "../../checks/read.mjs";
 import { onBoard } from "./board.mjs";
 import { ready, until } from "./program.mjs";
 
+const look = json("src/look.json");
 const moments = [0, 0.25, 0.5, 0.75, 1];
 const buttons = ["q0", "q1", "q2", "q3", "q4", "q5"];
 const near = (shown, wanted, limit) => expect(Math.abs(shown - wanted)).toBeLessThanOrEqual(limit);
@@ -51,6 +53,8 @@ describe.runIf(process.platform === "darwin")("the movements are those of AnimMa
   }
 
   test("changing between the three apps (A19)", async () => {
+    // During the setup of Juno, the row above its window is dimmed (FilmSetup).
+    const { setup } = (await program.state()).facts;
     for (const [from, to, begin] of [
       ["juno", "math", 1200],
       ["math", "converter", 2700],
@@ -71,7 +75,7 @@ describe.runIf(process.platform === "darwin")("the movements are those of AnimMa
         const extras = onBoard(1, "pl", begin, share);
         for (const [, y, , opacity] of (await hold(share * extras.time)).extras) {
           near(y, extras.y, 0.1);
-          near(opacity, extras.opacity, 0.01);
+          near(opacity, extras.opacity * (setup.step === "done" ? 1 : look.off), 0.01);
         }
       }
     }

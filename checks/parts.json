@@ -55,5 +55,113 @@
       "vendor/libertinus/LibertinusSerif-Regular.woff2": "2c9643016031186fe1292e6b7471181611d3d1d409b3ecabe41206833206f7c7",
       "vendor/libertinus/OFL.txt": "9aeecc8107c489ec1ec0068b0313e531a760edf3493705b32ab8ab8215a8794e"
     }
+  },
+  {
+    "name": "Crimson Pro",
+    "version": "1.003",
+    "kind": "font",
+    "license": "OFL-1.1",
+    "source": "https://github.com/Fonthausen/CrimsonPro",
+    "checksums": {
+      "vendor/fonts/crimson-pro-latin-400-italic.woff2": "1fac78d865686e4e1236e5e599f02c8afe05dd59d04344553cc45a160d53ac63",
+      "vendor/fonts/crimson-pro-latin-400-normal.woff2": "d2a3a146387d91b8d476d508849dd1d93a3cbde85d1e0d303e3d5c970726a703",
+      "vendor/fonts/licenses/crimson-pro.txt": "a36998c273ee904e6303921fce9da2fe49c96b42cfb0bc1b70de9c3b58546a41"
+    }
+  },
+  {
+    "name": "Figtree",
+    "version": "2.002",
+    "kind": "font",
+    "license": "OFL-1.1",
+    "source": "https://github.com/erikdkennedy/figtree",
+    "checksums": {
+      "vendor/fonts/figtree-latin-400-normal.woff2": "8f98dd642986f1fa39c45b89665a57372897c235b36028e0e4a136e43dc5f8ab",
+      "vendor/fonts/figtree-latin-500-normal.woff2": "953a6a4294b1205a1b4d4b9e5529478e8c9e1c5a67a9aa24a551414cd85b6f51",
+      "vendor/fonts/licenses/figtree.txt": "ee23e6c84000126692e112ff067b456470493349f993ceaa8b4d3766dd6fad5d"
+    }
+  },
+  {
+    "name": "Geist",
+    "version": "1.900",
+    "kind": "font",
+    "license": "OFL-1.1",
+    "source": "https://github.com/vercel/geist-font",
+    "checksums": {
+      "vendor/fonts/Geist-Medium.woff2": "da21ed62b9e20289afbd1431aed040f7235a77bb06e1b17a52664dc696280439",
+      "vendor/fonts/Geist-Regular.woff2": "67134cb0365180315035d6495c16472aba5131a1199d45f3a269145212bf046e",
+      "vendor/fonts/licenses/geist.txt": "930853ee1daa68554d9e35c8a9175affb74f699fad9a5da6ee5ebe76379d9137"
+    }
+  },
+  {
+    "name": "IBM Plex Sans",
+    "version": "3.006",
+    "kind": "font",
+    "license": "OFL-1.1",
+    "source": "https://github.com/IBM/plex",
+    "checksums": {
+      "vendor/fonts/IBMPlexSans-Medium.woff2": "0497fab52b9c10f9efbec00be509b16d449a1e277098f03af929ef1e7cbddb54",
+      "vendor/fonts/IBMPlexSans-Regular.woff2": "78efbe80177406a1b80d5925e706e3366290bf0d5309d7b0bd2d7f0d607f3c4c",
+      "vendor/fonts/licenses/ibm-plex-sans.txt": "d0283623ef57e722fd0eb688a8041589670c608ab780cd3612d06ba6f153d3fd"
+    }
+  },
+  {
+    "name": "Inter",
+    "version": "4.001",
+    "kind": "font",
+    "license": "OFL-1.1",
+    "source": "https://github.com/rsms/inter",
+    "checksums": {
+      "vendor/fonts/inter-latin-400-normal.woff2": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
+      "vendor/fonts/inter-latin-500-normal.woff2": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f",
+      "vendor/fonts/licenses/inter.txt": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345"
+    }
+  },
+  {
+    "name": "Manrope",
+    "version": "4.505",
+    "kind": "font",
+    "license": "OFL-1.1",
+    "source": "https://github.com/googlefonts/manrope",
+    "checksums": {
+      "vendor/fonts/manrope-latin-400-normal.woff2": "463fd434ad53bc5796edc5b39081c50c50af11e317ba4fe361bdb5313efbcf4d",
+      "vendor/fonts/manrope-latin-500-normal.woff2": "cd98ce1a554099df550ee3dc19f2919b405c3257c378b9787fd8fd99829f2ab5",
+      "vendor/fonts/licenses/manrope.txt": "638bcd49dc65d44e9b7c427147ace7929dce7f1b51ea36c841c00c1fd500df21"
+    }
+  },
+  {
+    "name": "Newsreader",
+    "version": "1.003",
+    "kind": "font",
+    "license": "OFL-1.1",
+    "source": "https://github.com/productiontype/Newsreader",
+    "checksums": {
+      "vendor/fonts/newsreader-latin-400-italic.woff2": "fa9b900403949d9a723106752a5c8ad2797012a0c9057427b1da2db72d552148",
+      "vendor/fonts/newsreader-latin-400-normal.woff2": "e66067814f1c672d33a457e4f4d102c818b481420e2234cf685ebdbf2f443904",
+      "vendor/fonts/licenses/newsreader.txt": "26028ec4e13b650065fa525a09532176f8a668b76ff849ea01c564a7480f91e7"
+    }
+  },
+  {
+    "name": "Noto Serif",
+    "version": "2.015 (upright) and 2.013 (italic)",
+    "kind": "font",
+    "license": "OFL-1.1",
+    "source": "https://github.com/notofonts/latin-greek-cyrillic",
+    "checksums": {
+      "vendor/fonts/noto-serif-latin-400-italic.woff2": "a7386f772de25b62a3a449fa5d9f3e09916b65cf6a6dfc52f5a103c276fee157",
+      "vendor/fonts/noto-serif-latin-400-normal.woff2": "4c0cbe3eec50d260754d681c17ee2af49a43d7fd93ce42877f665fcb1a889b87",
+      "vendor/fonts/licenses/noto-serif.txt": "45d545469122348b916bfa4d362f691c3f7f3af7169fd46f920845cae97923df"
+    }
+  },
+  {
+    "name": "STIX Two Text",
+    "version": "2.13 b170",
+    "kind": "font",
+    "license": "OFL-1.1",
+    "source": "https://github.com/stipub/stixfonts",
+    "checksums": {
+      "vendor/fonts/STIXTwoText-Italic.woff2": "ebd7cef7173458d97f3d389e276363c3b00249e6bd2f0d46152cf030d9c7667c",
+      "vendor/fonts/STIXTwoText-Regular.woff2": "da033e052e1bf738282547db5b72749cbf7eb8eb49561ea0b8862376067b627c",
+      "vendor/fonts/licenses/stix-two-text.txt": "bec17cee6412788db45fd2644b301afbc99cc5d372ddd3345dc4a7bfdefb9f04"
+    }
   }
 ]

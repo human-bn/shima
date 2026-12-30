@@ -10,6 +10,7 @@ use objc2::{
     runtime::AnyObject, sel,
 };
 use objc2_app_kit::{
+    NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
     NSApplication, NSBackingStoreType, NSColor, NSEvent, NSEventMask, NSEventModifierFlags,
     NSImage, NSPanel, NSStatusWindowLevel, NSWindow, NSWindowAnimationBehavior,
     NSWindowCollectionBehavior, NSWindowOrderingMode, NSWindowStyleMask,
@@ -26,7 +27,8 @@ use super::{
 };
 use crate::{
     look::LOOK,
-    place::{Area, Layout},
+    place::{Area, Layout, Seen},
+    settings::times,
 };
 
 define_class!(
@@ -128,6 +130,8 @@ pub struct Panel {
     back: Retained<NSPanel>,
     keyboard: Retained<KeyPanel>,
     page: Retained<WKWebView>,
+    /// Holds the surfaces and the page.
+    sheet: Retained<Sheet>,
     stage: Stage,
     layout: RefCell<Option<Layout>>,
     view: RefCell<String>,
@@ -136,14 +140,24 @@ pub struct Panel {
     settling: Cell<bool>,
     drawings: Cell<u64>,
     turn: Cell<u64>,
-    light: Cell<Option<bool>>,
+    /// The theme and whether the background is solid, as they were drawn last.
+    drawn: Cell<Option<(bool, bool)>>,
+    solid: Cell<bool>,
+    program: Cell<bool>,
+    tray: Cell<Option<Area>>,
+    /// Is told about every press of the mouse in another program.
+    pressed: Box<dyn Fn()>,
     watchers: RefCell<Vec<Retained<AnyObject>>>,
 }
 
 impl Panel {
     /// # Safety
     /// `page` must point to the living web view of the program window.
-    pub unsafe fn new(page: *mut c_void, main: MainThreadMarker) -> Option<Self> {
+    pub unsafe fn new(
+        page: *mut c_void,
+        pressed: Box<dyn Fn()>,
+        main: MainThreadMarker,
+    ) -> Option<Self> {
         let page: Retained<WKWebView> = unsafe { Retained::retain(page.cast()) }?;
         let (front, back) = (KeyPanel::new(main), plain_panel(main));
         let (stage, sheet) = (Stage::new(main), Sheet::new(main));
@@ -153,11 +167,15 @@ impl Panel {
         front.setAcceptsMouseMovedEvents(true);
         sheet.addSubview(&stage.front);
         sheet.addSubview(&page);
+        // Nothing can be seen before the first opening, although the window is already there.
+        page.setAlphaValue(0.0);
+        stage.hide_all();
         Some(Self {
             front,
             back,
             keyboard: KeyPanel::new(main),
             page,
+            sheet,
             stage,
             layout: RefCell::default(),
             view: RefCell::default(),
@@ -166,18 +184,22 @@ impl Panel {
             settling: Cell::default(),
             drawings: Cell::default(),
             turn: Cell::default(),
-            light: Cell::default(),
+            drawn: Cell::default(),
+            solid: Cell::default(),
+            program: Cell::default(),
+            tray: Cell::default(),
+            pressed,
             watchers: RefCell::default(),
         })
     }
 
     pub fn place(&self, layout: &Layout, view: &str) {
-        let light = Some(self.stage.light());
+        let look = Some((self.stage.light(), self.solid.get()));
         let same = self.layout.borrow().as_ref() == Some(layout) && *self.view.borrow() == view;
-        if same && self.light.get() == light {
+        if same && self.drawn.get() == look {
             return;
         }
-        self.light.set(light);
+        self.drawn.set(look);
         self.loaded.set(false);
         let main = self.front.mtm();
         let (canvas, far) = (layout.canvas, shadow_reach());
@@ -194,10 +216,33 @@ impl Panel {
         let own = screens::plain(Area::new(0.0, 0.0, canvas.width, canvas.height));
         self.stage.front.setFrame(own);
         self.page.setFrame(own);
-        self.stage.paint();
+        self.stage.paint(self.solid.get());
         self.stage.place(layout, view, None);
         *self.layout.borrow_mut() = Some(layout.clone());
         view.clone_into(&mut self.view.borrow_mut());
+    }
+
+    /// Takes the theme and the background. Without a theme, that of the system counts.
+    pub fn look(&self, light: Option<bool>, solid: bool) {
+        let name = |light| unsafe {
+            if light {
+                NSAppearanceNameAqua
+            } else {
+                NSAppearanceNameDarkAqua
+            }
+        };
+        let look = light.and_then(|light| NSAppearance::appearanceNamed(name(light)));
+        self.front.setAppearance(look.as_deref());
+        self.back.setAppearance(look.as_deref());
+        self.solid.set(solid);
+        self.stage.paint(solid);
+    }
+
+    /// Dims the row above the window as long as it cannot be used.
+    pub fn switch_off(&self, off: bool) {
+        if self.stage.switch_off(off) {
+            self.drawn.set(None);
+        }
     }
 
     /// Every new drawing keeps the window there, so that an older one cannot remove it too early.
@@ -219,8 +264,10 @@ impl Panel {
         let Some(layout) = &*layout else { return };
         self.load_rest(layout);
         self.settling.set(false);
+        self.end_tray();
+        self.tray.set(None);
+        self.program.set(true);
         self.stage.picture_seen(true);
-        self.page.setAlphaValue(0.0);
         self.movement(layout, true, first, move |panel| {
             if panel.turn.get() == turn {
                 panel.page.setAlphaValue(1.0);
@@ -235,7 +282,7 @@ impl Panel {
     /// The page may draw only while its window is there, also when nothing of it can be seen.
     pub fn wake(&self) {
         self.next_drawing();
-        if !self.front.isVisible() {
+        if !self.front.isVisible() || self.settling.get() {
             self.settling.set(true);
             self.bring_forward();
         }
@@ -270,7 +317,7 @@ impl Panel {
         let Some(layout) = &*layout else { return };
         let clock = Clock {
             begin: self.stage.now(),
-            time: LOOK.times.large,
+            time: times().large,
         };
         self.stage.place(layout, view, Some(clock));
         view.clone_into(&mut self.view.borrow_mut());
@@ -279,6 +326,8 @@ impl Panel {
 
     pub fn close(&self, then: impl Fn() + Clone + 'static) {
         let turn = self.next_turn();
+        self.program.set(false);
+        self.tray.set(None);
         self.unwatch();
         self.front.setIgnoresMouseEvents(true);
         self.give_keyboard_back();
@@ -299,6 +348,59 @@ impl Panel {
                 }
             });
         });
+    }
+
+    /// Shows the right-click panel at a place of the canvas. While the program is open, the page draws
+    /// it by itself, and only the pointer has to know its place.
+    pub fn open_tray(&self, place: Area) {
+        self.tray.set(Some(place));
+        if self.program.get() {
+            return self.follow_pointer();
+        }
+        self.next_turn();
+        self.next_drawing();
+        self.settling.set(true);
+        self.stage.only_tray(true);
+        self.page.setAlphaValue(1.0);
+        self.stage.open_tray(&self.sheet, place, true);
+        self.bring_forward();
+        self.take_keyboard();
+        self.watch();
+    }
+
+    pub fn close_tray(&self, then: impl Fn() + 'static) {
+        let Some(place) = self.tray.take() else {
+            return;
+        };
+        if self.program.get() {
+            return self.follow_pointer();
+        }
+        let turn = self.next_turn();
+        self.unwatch();
+        self.front.setIgnoresMouseEvents(true);
+        self.give_keyboard_back();
+        CATransaction::begin();
+        let done = RcBlock::new(move || {
+            let ends = with(|panel| {
+                let ends = panel.turn.get() == turn;
+                if ends {
+                    panel.end_tray();
+                }
+                ends
+            });
+            if ends == Some(true) {
+                then();
+            }
+        });
+        unsafe { CATransaction::setCompletionBlock(Some(&done)) };
+        self.stage.open_tray(&self.sheet, place, false);
+        CATransaction::commit();
+    }
+
+    fn end_tray(&self) {
+        self.page.setAlphaValue(0.0);
+        self.stage.only_tray(false);
+        self.stage.end_tray(&self.sheet);
     }
 
     /// Runs once the page has returned to its start. Its picture is ready for the next opening.
@@ -385,10 +487,15 @@ impl Panel {
             with(Self::follow_pointer);
             event.as_ptr()
         });
+        let elsewhere = RcBlock::new(|_: NonNull<NSEvent>| {
+            with(|panel| (panel.pressed)());
+        });
+        let press = NSEventMask::LeftMouseDown | NSEventMask::RightMouseDown;
         let watchers = unsafe {
             [
                 NSEvent::addGlobalMonitorForEventsMatchingMask_handler(mask, &outside),
                 NSEvent::addLocalMonitorForEventsMatchingMask_handler(mask, &inside),
+                NSEvent::addGlobalMonitorForEventsMatchingMask_handler(press, &elsewhere),
             ]
         };
         *self.watchers.borrow_mut() = watchers.into_iter().flatten().collect();
@@ -412,8 +519,12 @@ impl Panel {
         }
         let layout = self.layout.borrow();
         let Some(layout) = &*layout else { return };
+        let view = self.view.borrow();
         let on = layout.holds(
-            &self.view.borrow(),
+            Seen {
+                view: self.program.get().then_some(&*view),
+                tray: self.tray.get(),
+            },
             x - layout.canvas.x,
             y - layout.canvas.y,
         );
@@ -422,6 +533,7 @@ impl Panel {
         }
     }
 
+    /// Whether the program can be seen, and whether the keyboard belongs to it or to the panel.
     pub fn state(&self) -> (bool, bool) {
         (
             self.front.isVisible() && !self.settling.get(),
@@ -443,13 +555,13 @@ impl Panel {
         let Some(layout) = &*layout else { return };
         self.load_rest(layout);
         self.settling.set(false);
+        self.end_tray();
         self.stage.picture_seen(true);
-        self.page.setAlphaValue(0.0);
         self.stage.hold(Some(START));
         if let Some([from, to]) = views {
             let clock = Clock {
                 begin: START,
-                time: LOOK.times.large,
+                time: times().large,
             };
             let long_ago = START - 100.0;
             self.stage.open(layout, &from, true, true, long_ago);
@@ -505,23 +617,6 @@ impl Panel {
     }
 
     #[cfg(feature = "test-entrance")]
-    pub fn theme(&self, light: bool) {
-        use objc2_app_kit::{
-            NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
-        };
-        let name = unsafe {
-            if light {
-                NSAppearanceNameAqua
-            } else {
-                NSAppearanceNameDarkAqua
-            }
-        };
-        let look = NSAppearance::appearanceNamed(name);
-        self.front.setAppearance(look.as_deref());
-        self.back.setAppearance(look.as_deref());
-    }
-
-    #[cfg(feature = "test-entrance")]
     pub fn accessory(&self) -> bool {
         use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
         NSApplication::sharedApplication(self.front.mtm()).activationPolicy()
@@ -553,9 +648,9 @@ thread_local! {
 
 /// # Safety
 /// `page` must point to the living web view of the program window.
-pub unsafe fn build(page: *mut c_void) {
+pub unsafe fn build(page: *mut c_void, pressed: Box<dyn Fn()>) {
     let main = MainThreadMarker::new().expect("the panel is built on the main thread");
-    if let Some(panel) = unsafe { Panel::new(page, main) } {
+    if let Some(panel) = unsafe { Panel::new(page, pressed, main) } {
         PANEL.with(|cell| cell.set(panel).ok());
     }
 }

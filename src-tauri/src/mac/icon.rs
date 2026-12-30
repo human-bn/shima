@@ -1,12 +1,14 @@
-use std::cell::OnceCell;
+use std::cell::{Cell, OnceCell, RefCell};
 
 use objc2::{
     AnyThread, MainThreadMarker, MainThreadOnly, define_class, msg_send, rc::Retained,
     runtime::AnyObject, sel,
 };
 use objc2_app_kit::{
-    NSAccessibility, NSApplicationDidChangeScreenParametersNotification, NSImage, NSStatusBar,
-    NSStatusItem,
+    NSAccessibility, NSApplication, NSApplicationDidChangeScreenParametersNotification,
+    NSEventMask, NSEventModifierFlags, NSEventType, NSImage, NSStatusBar, NSStatusItem,
+    NSWindowDidMoveNotification, NSWorkspace,
+    NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
 };
 use objc2_foundation::{
     NSData, NSDistributedNotificationCenter, NSNotificationCenter, NSObject, NSRect, NSString,
@@ -14,7 +16,7 @@ use objc2_foundation::{
 };
 use objc2_quartz_core::{CAMediaTiming, CATransition};
 
-use crate::look::LOOK;
+use crate::{look::LOOK, settings::times};
 
 define_class!(
     #[unsafe(super(NSObject))]
@@ -24,28 +26,59 @@ define_class!(
     impl Listener {
         #[unsafe(method(clicked:))]
         fn clicked(&self, _: Option<&AnyObject>) {
-            with(|icon| (icon.clicked)());
+            let second = self.is_second_click();
+            with(|icon| if second { (icon.calls.second)() } else { (icon.calls.clicked)() });
         }
 
         #[unsafe(method(displaysChanged:))]
         fn displays_changed(&self, _: Option<&AnyObject>) {
-            with(|icon| (icon.displays_changed)());
+            with(|icon| (icon.calls.displays_changed)());
+        }
+
+        /// The system moves the icon when others come or go, and a moment after the start.
+        #[unsafe(method(moved:))]
+        fn moved(&self, _: Option<&AnyObject>) {
+            with(|icon| (icon.calls.moved)());
         }
 
         #[unsafe(method(themeChanged:))]
         fn theme_changed(&self, _: Option<&AnyObject>) {
-            with(|icon| (icon.theme_changed)());
+            with(|icon| (icon.calls.look_changed)());
         }
     }
 );
 
+impl Listener {
+    /// A right click, or Control and a click.
+    fn is_second_click(&self) -> bool {
+        let program = NSApplication::sharedApplication(self.mtm());
+        program.currentEvent().is_some_and(|event| {
+            let kind = event.r#type();
+            kind == NSEventType::RightMouseUp
+                || kind == NSEventType::LeftMouseUp
+                    && event
+                        .modifierFlags()
+                        .contains(NSEventModifierFlags::Control)
+        })
+    }
+}
+
+pub struct Calls {
+    pub clicked: Box<dyn Fn()>,
+    /// A right click, or Control and a click.
+    pub second: Box<dyn Fn()>,
+    pub displays_changed: Box<dyn Fn()>,
+    pub moved: Box<dyn Fn()>,
+    /// The theme of the system, or its wish for less motion or less transparency.
+    pub look_changed: Box<dyn Fn()>,
+}
+
 struct Icon {
     item: Retained<NSStatusItem>,
     rest: Option<Retained<NSImage>>,
-    open: Option<Retained<NSImage>>,
-    clicked: Box<dyn Fn()>,
-    displays_changed: Box<dyn Fn()>,
-    theme_changed: Box<dyn Fn()>,
+    open: RefCell<Option<Retained<NSImage>>>,
+    is_open: Cell<bool>,
+    calls: Calls,
     _listener: Retained<Listener>,
 }
 
@@ -57,23 +90,22 @@ fn with<T>(work: impl FnOnce(&Icon) -> T) -> Option<T> {
     ICON.with(|cell| cell.get().map(work))
 }
 
-fn picture(open: bool) -> Option<Retained<NSImage>> {
+fn picture(accent: Option<&str>) -> Option<Retained<NSImage>> {
     let size = |name| LOOK.size(name);
     let (width, height, side) = (
         size("bar-icon-width"),
         size("bar-icon-height"),
         size("bar-icon-drawing"),
     );
-    let ground = if open {
+    let ground = accent.map(|accent| {
         format!(
             r#"<rect width="{width}" height="{height}" rx="{}" fill="{}"/>"#,
             size("bar-icon-corner"),
-            LOOK.color("accent", false)
+            accent
         )
-    } else {
-        String::new()
-    };
-    let color = if open {
+    });
+    let ground = ground.unwrap_or_default();
+    let color = if accent.is_some() {
         LOOK.color("on-accent", false)
     } else {
         "#000000"
@@ -88,20 +120,15 @@ fn picture(open: bool) -> Option<Retained<NSImage>> {
         drawing.replace("currentColor", color),
     );
     let image = NSImage::initWithData(NSImage::alloc(), &NSData::with_bytes(svg.as_bytes()))?;
-    image.setTemplate(!open);
+    image.setTemplate(accent.is_none());
     Some(image)
 }
 
-pub fn build(
-    name: &str,
-    clicked: impl Fn() + 'static,
-    displays_changed: impl Fn() + 'static,
-    theme_changed: impl Fn() + 'static,
-) {
+pub fn build(name: &str, accent: &str, calls: Calls) {
     let main = MainThreadMarker::new().expect("the icon is built on the main thread");
     let item = NSStatusBar::systemStatusBar().statusItemWithLength(LOOK.size("bar-icon-width"));
     let listener: Retained<Listener> = unsafe { msg_send![Listener::alloc(main), init] };
-    let rest = picture(false);
+    let rest = picture(None);
     if let Some(button) = item.button(main) {
         button.setImage(rest.as_deref());
         button.setWantsLayer(true);
@@ -109,6 +136,7 @@ pub fn build(
         unsafe {
             button.setTarget(Some(&listener));
             button.setAction(Some(sel!(clicked:)));
+            button.sendActionOn(NSEventMask::LeftMouseUp | NSEventMask::RightMouseUp);
         }
     }
     unsafe {
@@ -125,16 +153,46 @@ pub fn build(
             None,
         );
     }
+    unsafe {
+        NSWorkspace::sharedWorkspace()
+            .notificationCenter()
+            .addObserver_selector_name_object(
+                &listener,
+                sel!(themeChanged:),
+                Some(NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification),
+                None,
+            );
+    }
+    if let Some(window) = item.button(main).and_then(|button| button.window()) {
+        unsafe {
+            NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
+                &listener,
+                sel!(moved:),
+                Some(NSWindowDidMoveNotification),
+                Some(&window),
+            );
+        }
+    }
     let icon = Icon {
         item,
         rest,
-        open: picture(true),
-        clicked: Box::new(clicked),
-        displays_changed: Box::new(displays_changed),
-        theme_changed: Box::new(theme_changed),
+        open: RefCell::new(picture(Some(accent))),
+        is_open: Cell::default(),
+        calls,
         _listener: listener,
     };
     ICON.with(|cell| cell.set(icon).ok());
+}
+
+/// Takes another accent color.
+pub fn paint(accent: &str) {
+    let is_open = with(|icon| {
+        *icon.open.borrow_mut() = picture(Some(accent));
+        icon.is_open.get()
+    });
+    if is_open == Some(true) {
+        mark(true);
+    }
 }
 
 pub fn mark(open: bool) {
@@ -142,11 +200,13 @@ pub fn mark(open: bool) {
         return;
     };
     with(|icon| {
+        icon.is_open.set(open);
         let button = icon.item.button(main)?;
         let fade = CATransition::new();
-        fade.setDuration(f64::from(LOOK.times.small) / 1000.0);
+        fade.setDuration(f64::from(times().small.max(1)) / 1000.0);
         button.layer()?.addAnimation_forKey(&fade, None);
-        let picture = if open { &icon.open } else { &icon.rest };
+        let colored = icon.open.borrow();
+        let picture = if open { &*colored } else { &icon.rest };
         button.setImage(picture.as_deref());
         Some(())
     });
@@ -174,6 +234,46 @@ pub fn name() -> Option<String> {
 pub fn colored() -> Option<bool> {
     let main = MainThreadMarker::new()?;
     with(|icon| Some(!icon.item.button(main)?.image()?.isTemplate()))?
+}
+
+/// Sends a real press of the mouse to the icon, as the system does it.
+#[cfg(feature = "test-entrance")]
+pub fn press(right: bool, control: bool) -> bool {
+    let Some(main) = MainThreadMarker::new() else {
+        return false;
+    };
+    let window = with(|icon| icon.item.button(main)?.window()).flatten();
+    let Some(window) = window else { return false };
+    let program = NSApplication::sharedApplication(main);
+    let size = window.frame().size;
+    let kinds = if right {
+        [NSEventType::RightMouseDown, NSEventType::RightMouseUp]
+    } else {
+        [NSEventType::LeftMouseDown, NSEventType::LeftMouseUp]
+    };
+    let flags = if control {
+        NSEventModifierFlags::Control
+    } else {
+        NSEventModifierFlags::empty()
+    };
+    // The button follows the mouse until it is up, so the second event has to wait already.
+    for kind in kinds {
+        let event = objc2_app_kit::NSEvent::mouseEventWithType_location_modifierFlags_timestamp_windowNumber_context_eventNumber_clickCount_pressure(
+            kind,
+            objc2_foundation::NSPoint::new(size.width / 2.0, size.height / 2.0),
+            flags,
+            0.0,
+            window.windowNumber(),
+            None,
+            0,
+            1,
+            1.0,
+        );
+        if let Some(event) = event {
+            program.postEvent_atStart(&event, false);
+        }
+    }
+    true
 }
 
 #[cfg(feature = "test-entrance")]

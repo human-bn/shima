@@ -1,0 +1,77 @@
+import { useState } from "react";
+import { appOf, type History, type Setting } from "../apps";
+import look from "../look.json";
+import { Picker, Segmented } from "../parts";
+import { changeSetting } from "../system/bridge";
+import texts from "../texts.json";
+import { Row } from "./Settings";
+
+const { values } = texts;
+const text = (key: string) => (values as Record<string, string>)[key] ?? key;
+const choices = (list: string[]) => list.map((value) => ({ value, text: text(value) }));
+const fonts: Record<string, string> = look["math-fonts"];
+
+/** Draws the settings that an app states in its description. */
+export function AppTab({ app, own }: { app: string; own: Record<string, unknown> }) {
+  const settings = appOf(app)?.about.settings ?? [];
+  return settings.map((setting) => <One key={setting.key} app={app} setting={setting} value={own[setting.key]} />);
+}
+
+function One({ app, setting, value }: { app: string; setting: Setting; value: unknown }) {
+  const change = (next: unknown) => changeSetting(setting.key, next, app);
+  const name = text(setting.key);
+  if ("history" in setting) return <HistoryRow name={name} value={(value ?? setting.history) as History} onChange={change} />;
+  return (
+    <Row name={name}>
+      {"fonts" in setting ? (
+        <Picker name={name} value={value as string} options={choices(setting.fonts).map((one) => ({ ...one, font: fonts[one.value] }))} onChoose={change} />
+      ) : (
+        <Segmented small name={name} options={choices(setting.choices)} value={value as string} onChoose={change} />
+      )}
+    </Row>
+  );
+}
+
+const most = 999;
+
+function HistoryRow({ name, value, onChange }: { name: string; value: History; onChange: (next: History) => void }) {
+  return (
+    <div className="history">
+      <div className="history-title">{name}</div>
+      <Segmented small wide name={name} options={choices(["time", "off", "never"])} value={value.when} onChoose={(when) => onChange({ ...value, when: when as History["when"] })} />
+      <div className="well-holder" data-seen={value.when === "time"} inert={value.when !== "time"}>
+        <div className="well-inside">
+          <div className="well">
+            <span className="setting-name">{texts["clear-after"]}</span>
+            <Count value={value.count} onChange={(count) => onChange({ ...value, count })} />
+            <Segmented small name={texts.unit} options={choices(["hours", "days", "weeks"])} value={value.unit} onChoose={(unit) => onChange({ ...value, unit: unit as History["unit"] })} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Takes whole numbers only. An empty field keeps the number that counts. */
+function Count({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const type = (next: string) => {
+    const digits = next.replace(/\D/g, "").replace(/^0+/, "").slice(0, String(most).length);
+    setTyped(digits);
+    if (digits) onChange(Number(digits));
+  };
+  return (
+    <input
+      className="count"
+      type="text"
+      inputMode="numeric"
+      aria-label={texts["number-field"]}
+      value={typed ?? value}
+      spellCheck={false}
+      autoComplete="off"
+      onFocus={(event) => event.currentTarget.select()}
+      onChange={(event) => type(event.target.value)}
+      onBlur={() => setTyped(null)}
+    />
+  );
+}

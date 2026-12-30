@@ -5,8 +5,17 @@
 | Library | Version | License | Source |
 | --- | --- | --- | --- |
 | @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT | https://www.npmjs.com/package/@tauri-apps/api/v/2.13.0 |
+| Crimson Pro | 1.003 | OFL-1.1 | https://github.com/Fonthausen/CrimsonPro |
+| Figtree | 2.002 | OFL-1.1 | https://github.com/erikdkennedy/figtree |
+| Geist | 1.900 | OFL-1.1 | https://github.com/vercel/geist-font |
+| IBM Plex Sans | 3.006 | OFL-1.1 | https://github.com/IBM/plex |
+| Inter | 4.001 | OFL-1.1 | https://github.com/rsms/inter |
 | Libertinus | 7.051 | OFL-1.1 | https://github.com/alerque/libertinus/releases/tag/v7.051 |
+| Manrope | 4.505 | OFL-1.1 | https://github.com/googlefonts/manrope |
 | MathQuill (Desmos) | 0.10.1 | MPL-2.0 | https://github.com/desmosinc/mathquill |
+| Newsreader | 1.003 | OFL-1.1 | https://github.com/productiontype/Newsreader |
+| Noto Serif | 2.015 (upright) and 2.013 (italic) | OFL-1.1 | https://github.com/notofonts/latin-greek-cyrillic |
+| STIX Two Text | 2.13 b170 | OFL-1.1 | https://github.com/stipub/stixfonts |
 | adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 | https://crates.io/crates/adler2/2.0.1 |
 | aho-corasick | 1.1.5 | Unlicense OR MIT | https://crates.io/crates/aho-corasick/1.1.5 |
 | alloc-no-stdlib | 3.0.0 | BSD-3-Clause | https://crates.io/crates/alloc-no-stdlib/3.0.0 |
@@ -89,6 +98,7 @@
 | markup5ever | 0.40.0 | MIT OR Apache-2.0 | https://crates.io/crates/markup5ever/0.40.0 |
 | memchr | 2.8.4 | Unlicense OR MIT | https://crates.io/crates/memchr/2.8.4 |
 | mime | 0.3.18 | MIT OR Apache-2.0 | https://crates.io/crates/mime/0.3.18 |
+| minisign-verify | 0.3.2 | MIT | https://crates.io/crates/minisign-verify/0.3.2 |
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 | https://crates.io/crates/miniz_oxide/0.8.9 |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | https://crates.io/crates/miniz_oxide/0.9.1 |
 | mio | 1.2.6 | MIT | https://crates.io/crates/mio/1.2.6 |

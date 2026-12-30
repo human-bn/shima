@@ -1,0 +1,150 @@
+@font-face {
+  font-family: "Libertinus Serif";
+  src: url("../vendor/libertinus/LibertinusSerif-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Libertinus Serif";
+  font-style: italic;
+  src: url("../vendor/libertinus/LibertinusSerif-Italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Libertinus Math";
+  src: url("../vendor/libertinus/LibertinusMath-Regular.woff2") format("woff2");
+}
+
+:root {
+  --math-font: "Libertinus Serif";
+  --formula-font: var(--math-font), "Libertinus Serif", "Libertinus Math";
+}
+
+@font-face {
+  font-family: "Geist";
+  font-weight: 400;
+  src: url("../vendor/fonts/Geist-Regular.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Geist";
+  font-weight: 500;
+  src: url("../vendor/fonts/Geist-Medium.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 400;
+  src: url("../vendor/fonts/IBMPlexSans-Regular.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-weight: 500;
+  src: url("../vendor/fonts/IBMPlexSans-Medium.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-weight: 400;
+  src: url("../vendor/fonts/inter-latin-400-normal.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-weight: 500;
+  src: url("../vendor/fonts/inter-latin-500-normal.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-weight: 400;
+  src: url("../vendor/fonts/figtree-latin-400-normal.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Figtree";
+  font-weight: 500;
+  src: url("../vendor/fonts/figtree-latin-500-normal.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-weight: 400;
+  src: url("../vendor/fonts/manrope-latin-400-normal.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-weight: 500;
+  src: url("../vendor/fonts/manrope-latin-500-normal.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "STIX Two Text";
+  font-weight: 400;
+  src: url("../vendor/fonts/STIXTwoText-Regular.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "STIX Two Text";
+  font-weight: 400;
+  font-style: italic;
+  src: url("../vendor/fonts/STIXTwoText-Italic.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Newsreader";
+  font-weight: 400;
+  src: url("../vendor/fonts/newsreader-latin-400-normal.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Newsreader";
+  font-weight: 400;
+  font-style: italic;
+  src: url("../vendor/fonts/newsreader-latin-400-italic.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Crimson Pro";
+  font-weight: 400;
+  src: url("../vendor/fonts/crimson-pro-latin-400-normal.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Crimson Pro";
+  font-weight: 400;
+  font-style: italic;
+  src: url("../vendor/fonts/crimson-pro-latin-400-italic.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Noto Serif";
+  font-weight: 400;
+  src: url("../vendor/fonts/noto-serif-latin-400-normal.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Noto Serif";
+  font-weight: 400;
+  font-style: italic;
+  src: url("../vendor/fonts/noto-serif-latin-400-italic.woff2") format("woff2");
+  font-display: block;
+}

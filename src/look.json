@@ -126,7 +126,15 @@
       "#54b8e0",
       "#1d86b3"
     ],
-    "curve-1": "var(--accent)"
+    "curve-1": "var(--accent)",
+    "stop-hover": "color-mix(in srgb, var(--red-button) 86%, #000)",
+    "stop-pressed": "color-mix(in srgb, var(--red-button) 86%, #fff)"
+  },
+  "accents": {
+    "orange": "#e5702a",
+    "blue": "#3d8bf2",
+    "violet": "#8b6cf0",
+    "rose": "#e5527a"
   },
   "shadows": {
     "button": {
@@ -180,6 +188,23 @@
     "copied": 200,
     "follow": 50,
     "content": 40
+  },
+  "speeds": {
+    "slow": [
+      160,
+      240,
+      320
+    ],
+    "medium": [
+      120,
+      180,
+      240
+    ],
+    "instant": [
+      0,
+      0,
+      0
+    ]
   },
   "curve": [
     0.2,
@@ -288,44 +313,87 @@
     "label-down": 21,
     "label-in": 12,
     "label-edge": 8,
-    "text-up": 0.5
+    "text-up": 0.5,
+    "tray-width": 320,
+    "tray-most": 536,
+    "tray-corner": 16,
+    "tray-gap": 6,
+    "tip": 32,
+    "tip-most": 300,
+    "tip-gap": 12,
+    "tip-down": 4,
+    "settings-bar": 52,
+    "tabs": 152,
+    "tab-gap": 2,
+    "setting": 44,
+    "title-gap": 4,
+    "segment-text": 10,
+    "segment-corner": 6,
+    "dot-choice": 16,
+    "dot-ring": 4,
+    "speed-width": 220,
+    "speed-value": 48,
+    "speed-side": 8,
+    "speed-end": 16,
+    "picker-end": 6,
+    "icon-tiny": 14,
+    "font-menu": 180,
+    "number-badge": 18,
+    "number-text": 11,
+    "keys-box": 32,
+    "keys-side": 5,
+    "key": 24,
+    "key-edge": 6,
+    "key-corner": 6,
+    "history-top": 13,
+    "history-title": 18,
+    "history-gap": 9,
+    "well-corner": 12,
+    "count": 44,
+    "prompt": 320,
+    "prompt-corner": 16,
+    "veil-corner": 19,
+    "scroll-edge": 4,
+    "lift-side": 8,
+    "tray-row": 34,
+    "tray-detail": 28,
+    "tray-in": 26,
+    "tray-gap-row": 10,
+    "tray-logo": 28,
+    "tray-button": 24,
+    "tray-value": 180,
+    "tray-math": 16,
+    "tray-version": 20,
+    "tray-bar-gap": 2,
+    "tray-bar-end": 6,
+    "tip-corner": 8,
+    "tip-arrow": 8,
+    "tip-arrow-corner": 1,
+    "step": 24,
+    "step-gap": 12,
+    "step-edge": 10,
+    "step-list": 2,
+    "step-in": 36,
+    "mode": 34,
+    "mode-corner": 17,
+    "move-line": 2.4,
+    "tip-arrow-mac": 6,
+    "tip-arrow-windows": 12,
+    "line-step": 2.6,
+    "text-rise": 0.33,
+    "history-rise": 4.75,
+    "page-end": 17
   },
   "closed": {
     "fan": 0.55,
     "up": 6,
     "window-scale": 0.985,
     "badge-scale": 0.6,
-    "extras-up": 6
-  },
-  "panes": {
-    "juno": {
-      "width": 420,
-      "height": 480,
-      "least": 320,
-      "extras": true,
-      "typing": false
-    },
-    "math": {
-      "width": 420,
-      "height": 440,
-      "least": 240,
-      "extras": false,
-      "typing": true
-    },
-    "converter": {
-      "width": 560,
-      "height": 307,
-      "least": 307,
-      "extras": false,
-      "typing": false
-    },
-    "settings": {
-      "width": 600,
-      "height": 480,
-      "least": 320,
-      "extras": false,
-      "typing": false
-    }
+    "extras-up": 6,
+    "tray-up": 4,
+    "tip-side": 6,
+    "prompt-scale": 0.97,
+    "menu-up": 4
   },
   "off": 0.4,
   "formula": {
@@ -359,13 +427,37 @@
     "fraction-sign-line": 1.05,
     "answer-power": "0.8333em",
     "formula-fraction-height": "1.15em",
-    "formula-cursor-free": "-0.2em"
+    "formula-cursor-free": "-0.2em",
+    "cap-height": "0.7053em"
   },
   "waits": {
     "label": 400,
     "dots": 100,
     "word": 1000,
     "copied": 1000,
-    "load": 1000
+    "load": 1000,
+    "already-used": 2000,
+    "up-to-date": 3000
+  },
+  "settings": {
+    "width": 600,
+    "height": 480,
+    "least": 320
+  },
+  "fonts": {
+    "system": "system-ui, sans-serif",
+    "geist": "Geist, sans-serif",
+    "inter": "Inter, sans-serif",
+    "ibm-plex-sans": "\"IBM Plex Sans\", sans-serif",
+    "figtree": "Figtree, sans-serif",
+    "manrope": "Manrope, sans-serif"
+  },
+  "math-fonts": {
+    "libertinus-serif": "\"Libertinus Serif\"",
+    "stix-two-text": "\"STIX Two Text\"",
+    "newsreader": "Newsreader",
+    "crimson-pro": "\"Crimson Pro\"",
+    "noto-serif": "\"Noto Serif\"",
+    "interface-font": "var(--ui)"
   }
 }

@@ -10,6 +10,21 @@ export const closed = (turn: number) => void invoke("closed", { run: turn });
 export const rested = (turn: number) => void invoke("rested", { run: turn });
 export const quit = () => void invoke("quit");
 
+export const changeSetting = (key: string, value: unknown, of: string | null = null) =>
+  void invoke("change_setting", { of, key, value });
+export const waitForKeys = (waiting: boolean) => void invoke("wait_for_keys", { waiting });
+/** Tells whether the new keys count now. If another program has them, the old ones stay. */
+export const chooseKeys = <Keys>(keys: Keys) => invoke<boolean>("choose_keys", { keys });
+
+export const drawTray = (turn: number, height: number) => void invoke("draw_tray", { run: turn, height });
+export const closeTray = () => void invoke("close_tray");
+export const chooseTray = <Choice>(choice: Choice) => void invoke("choose_tray", { choice });
+export const endTip = () => void invoke("end_tip");
+export const setupStep = (step: string, skip: boolean) => void invoke("setup_step", { step, skip });
+export const checkUpdates = () => void invoke("check_updates");
+export const restartToUpdate = () => void invoke("restart_to_update");
+export const deleteAll = () => void invoke("delete_all");
+
 export function followTrials<Order>(run: (order: Order) => Promise<unknown>) {
   const orders = new Channel<Order>((order) => {
     run(order)
@@ -19,11 +34,27 @@ export function followTrials<Order>(run: (order: Order) => Promise<unknown>) {
   return invoke<void>("follow_trials", { orders });
 }
 
+const LIBRARY = 1;
+
+/** All that an app can ask for. The system part refuses what the app has not stated. */
+export function library(app: string) {
+  const ask = <Answer>(order: Record<string, unknown>) => invoke<Answer>("ask", { from: app, library: LIBRARY, order });
+  return {
+    ask,
+    save: (content: unknown) => ask<boolean>({ do: "save", content }),
+    load: <Content>() => ask<Content | null>({ do: "load" }),
+    showDetails: (list: unknown[]) => ask<null>({ do: "details", list }),
+    copy: (text: string) => copy(text, () => ask<null>({ do: "copy", text })),
+    openLink: (address: string) => ask<null>({ do: "open-link", address }),
+  };
+}
+
+/** On Windows, the page itself writes to the clipboard. */
+function copy(text: string, ask: () => Promise<null>) {
+  return import.meta.env.TAURI_ENV_PLATFORM === "windows" ? navigator.clipboard.writeText(text) : ask();
+}
+
 export const followMath = <News, Row>(take: (news: News) => void) =>
   invoke<Row[]>("follow_math", { news: new Channel<News>(take) });
 export const setRows = <Row>(rows: Row[], change: number) => invoke<number[]>("set_rows", { rows, change });
 export const readText = (text: string) => invoke<string[]>("read_text", { text });
-export const copy = (text: string) => {
-  if (import.meta.env.TAURI_ENV_PLATFORM === "windows") return navigator.clipboard.writeText(text);
-  return invoke<void>("copy", { text });
-};

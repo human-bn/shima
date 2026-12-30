@@ -1,13 +1,16 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as pause } from "node:timers/promises";
 
-export function start(path, settings = {}, folder = mkdtempSync(join(tmpdir(), "program-"))) {
+/** With `lasting`, the orders also reach a program that has started itself again. */
+export function start(path, settings = {}, folder = mkdtempSync(join(tmpdir(), "program-")), { keep = false, lasting = false } = {}) {
   const env = { ...process.env, TEST_FOLDER: folder, ...settings };
-  const child = spawn(path, [], { stdio: ["pipe", "pipe", "ignore"], env });
+  const stdio = ["pipe", "pipe", "ignore"];
+  const holder = 'exec 3<&0; "$0" <&3 & while :; do sleep 1; done';
+  const child = lasting ? spawn("sh", ["-c", holder, path], { stdio, env, detached: true }) : spawn(path, [], { stdio, env });
   const waiting = [];
   const early = [];
   createInterface({ input: child.stdout }).on("line", (line) => {
@@ -16,15 +19,26 @@ export function start(path, settings = {}, folder = mkdtempSync(join(tmpdir(), "
     else early.push(value);
   });
   const ended = new Promise((resolve) => child.on("exit", resolve));
-  ended.then(() => rmSync(folder, { recursive: true, force: true }));
+  if (!keep) ended.then(() => rmSync(folder, { recursive: true, force: true }));
   const next = () =>
     early.length ? Promise.resolve(early.shift()) : new Promise((resolve) => waiting.push(resolve));
   const ask = (request) => {
     child.stdin.write(`${JSON.stringify(request)}\n`);
     return next();
   };
+  /** Ends the program at once, also one that has started itself again. */
+  const stop = async () => {
+    try {
+      process.kill(lasting ? -child.pid : child.pid, "SIGKILL");
+    } catch {}
+    // A program that has started itself again is no child of the test. It still holds its own file.
+    const left = lasting ? spawnSync("lsof", ["-t", join(folder, "running")], { encoding: "utf8" }).stdout : "";
+    for (const pid of left.split("\n").filter(Boolean)) process.kill(Number(pid), "SIGKILL");
+    await ended;
+  };
   return {
     child,
+    stop,
     ended,
     folder,
     next,

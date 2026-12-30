@@ -5,7 +5,7 @@ body {
   overflow: hidden;
   background: transparent;
   color-scheme: dark light;
-  font-family: system-ui, sans-serif;
+  font-family: var(--ui, system-ui, sans-serif);
   color: var(--text-color);
   font-size: var(--text-size);
   line-height: var(--line);
@@ -29,6 +29,43 @@ body {
 
 [data-system="windows"] {
   --ground: var(--solid);
+}
+
+[data-alone="true"] > :is(.body, .row, .tip) {
+  display: none;
+}
+
+.cover {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+}
+
+.cover[hidden] {
+  display: none;
+}
+
+[data-still] * {
+  transition-property: opacity, visibility, color, background-color, border-color !important;
+}
+
+[data-still] {
+  --fan: 0;
+  --up: 0;
+  --extras-up: 0;
+  --window-scale: 1;
+  --badge-scale: 1;
+  --prompt-scale: 1;
+  --menu-up: 0;
+  --tray-up: 0;
+  --tip-side: 0;
+}
+
+[data-changes] * {
+  transition:
+    background-color var(--medium) var(--curve),
+    border-color var(--medium) var(--curve),
+    color var(--medium) var(--curve) !important;
 }
 
 [data-system="windows"] .glass {
@@ -77,6 +114,28 @@ body {
   opacity: 0;
   pointer-events: none;
   transform: translateY(var(--extras-up));
+}
+
+.modes {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 100%;
+  box-sizing: border-box;
+  padding: calc(var(--space-1) - var(--border));
+}
+
+.modes[data-off="true"] {
+  opacity: var(--off);
+}
+
+.modes .mode {
+  flex: 1;
+  min-width: 0;
+  height: var(--mode);
+  border-radius: var(--mode-corner);
+  color: var(--secondary);
+  opacity: 1;
 }
 
 .window {
@@ -147,6 +206,7 @@ body {
   border: var(--border) solid var(--window-border);
   border-radius: 50%;
   outline: none;
+  font: inherit;
   background: var(--ground);
   background-clip: border-box;
   color: var(--secondary);

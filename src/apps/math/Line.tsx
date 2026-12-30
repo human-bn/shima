@@ -1,6 +1,6 @@
 import { memo, type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
-import { Icon } from "../icons";
-import texts from "../texts.json";
+import { Icon } from "../../icons";
+import texts from "../../texts.json";
 import { Answer, Dots, Name } from "./Answer";
 import { type Outcome, unfinished } from "./answers";
 import { type Field, Input } from "./Input";
@@ -52,6 +52,7 @@ export const Line = memo(function Line(props: Props) {
           </span>
           <div className="line-top">
             <Input
+              name={`${texts.row} ${place}`}
               id={id}
               text={text}
               active={active}

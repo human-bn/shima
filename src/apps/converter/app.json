@@ -1,0 +1,15 @@
+{
+  "id": "converter",
+  "name": "converter",
+  "version": "1.0.0",
+  "library": 1,
+  "icon": [
+    ["path", { "d": "M4 8.5h14.5L15 5" }],
+    ["path", { "d": "M20 15.5H5.5L9 19" }]
+  ],
+  "window": { "width": 560, "height": 307, "least": 307 },
+  "extras": false,
+  "typesOnOpen": false,
+  "access": ["data", "details", "copy", "link", "prompt", "work", "files"],
+  "settings": []
+}

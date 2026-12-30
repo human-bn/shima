@@ -9,7 +9,7 @@ pub struct Shadow {
     pub strength: [f64; 2],
 }
 
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 pub struct Times {
     pub small: u32,
     pub medium: u32,
@@ -25,6 +25,16 @@ pub struct Closed {
     pub up: f64,
     pub window_scale: f64,
     pub extras_up: f64,
+    #[cfg_attr(windows, allow(dead_code))]
+    pub tray_up: f64,
+}
+
+/// The small, medium and large times of the other speeds.
+#[derive(Deserialize)]
+pub struct Speeds {
+    pub slow: [u32; 3],
+    pub medium: [u32; 3],
+    pub instant: [u32; 3],
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -32,6 +42,7 @@ pub struct Size {
     pub width: f64,
     pub height: f64,
     pub least: f64,
+    #[serde(default)]
     pub extras: bool,
 }
 
@@ -53,11 +64,15 @@ pub struct Look {
     colors: HashMap<String, Color>,
     pub shadows: Shadows,
     pub times: Times,
+    pub speeds: Speeds,
+    pub accents: HashMap<String, String>,
     pub curve: [f32; 4],
     sizes: HashMap<String, f64>,
     pub closed: Closed,
-    #[serde(rename = "panes")]
-    pub views: HashMap<String, Size>,
+    pub settings: Size,
+    /// How much of a part is seen that cannot be used.
+    #[cfg_attr(windows, allow(dead_code))]
+    pub off: f32,
 }
 
 impl Look {

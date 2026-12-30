@@ -8,9 +8,16 @@ use tauri::{AppHandle, Manager, State, ipc::Channel};
 
 #[cfg(windows)]
 use super::icon_clicked;
-use super::{HeldShortcut, Ordering, Program, held, on_main, shortcut_pressed, system};
+use super::{
+    HeldShortcut, Ordering, Program, facts, held, icon_clicked_right, on_main, pressed_elsewhere,
+    shortcut_pressed, system, tell,
+};
+#[cfg(target_os = "macos")]
+use super::{first_view, look_changed};
 use crate::{
+    details::{self, Button, Detail},
     entrance::{Request, open},
+    gate, settings,
     work::Job,
 };
 
@@ -32,6 +39,8 @@ impl Trials {
 
 #[tauri::command]
 pub fn follow_trials(trials: State<Trials>, orders: Channel<Value>) {
+    // A page that has started again cannot answer what the one before was asked.
+    held(&trials.results).take();
     *held(&trials.orders) = Some(orders);
 }
 
@@ -75,7 +84,11 @@ fn state(app: &AppHandle) -> Value {
         "name": app.package_info().name,
         "identifier": app.config().identifier,
         "pageReady": program.ready.load(Ordering::Acquire),
-        "shortcut": held(&app.state::<HeldShortcut>()._shortcut).is_some(),
+        "shortcut": held(&app.state::<HeldShortcut>().shortcut).is_some(),
+        "tray": program.tray.load(Ordering::Acquire),
+        "tip": program.tip.load(Ordering::Acquire),
+        "view": held(&program.view).clone(),
+        "facts": ask(app, facts),
         "open": program.is_open(),
         "visible": visible,
         "present": present,
@@ -100,7 +113,7 @@ mod only_here {
     ) -> Option<(u32, Vec<(Area, f64)>)> {
         let view = view.to_owned();
         ask(app, move |app| {
-            let layout = place::layout(system::display(app)?);
+            let layout = place::layout(system::display(app)?, false);
             let number = panel::with(panel::Panel::number)?;
             let spot =
                 |x: f64, y: f64| Area::new(layout.canvas.x + x, layout.canvas.y + y, 1.0, 1.0);
@@ -122,7 +135,7 @@ mod only_here {
     }
 
     pub fn time_opening(app: &AppHandle, longer: u64, spot: Option<(f64, f64)>) -> Value {
-        let first = held(&app.state::<Program>().apps)[0].clone();
+        let first = first_view(app);
         let Some((number, spots)) = spots(app, &first, spot) else {
             return json!({ "error": "no display" });
         };
@@ -171,8 +184,12 @@ mod only_here {
     pub fn layout(app: &AppHandle) -> Value {
         json!({ "layout": ask(app, |app| {
             let display = system::display(app)?;
-            let layout = place::layout(display);
-            Some(json!({ "canvas": layout.canvas, "row": layout.row, "panes": layout.views, "icon": display.icon, "bar": display.bar_size }))
+            let tip = app.state::<Program>().tip.load(Ordering::Acquire);
+            let layout = place::layout(display, tip);
+            Some(json!({
+                "canvas": layout.canvas, "row": layout.row, "panes": layout.views, "tray": layout.tray,
+                "tip": layout.tip, "icon": display.icon, "bar": display.bar_size,
+            }))
         }).flatten() })
     }
 
@@ -182,9 +199,41 @@ mod only_here {
 
     pub fn theme(app: &AppHandle, light: bool) {
         ask(app, move |app| {
-            panel::with(|panel| panel.theme(light));
-            super::super::theme_changed(app);
+            if let Ok(mut trial) = crate::mac::wishes::TRIAL.lock() {
+                trial[0] = Some(light);
+            }
+            look_changed(app);
         });
+    }
+
+    pub fn wishes(app: &AppHandle, still: Option<bool>, opaque: Option<bool>) {
+        ask(app, move |app| {
+            if let Ok(mut trial) = crate::mac::wishes::TRIAL.lock() {
+                (trial[1], trial[2]) = (still, opaque);
+            }
+            look_changed(app);
+        });
+    }
+
+    pub fn press_icon(app: &AppHandle, right: bool, control: bool) -> Value {
+        json!({ "pressed": ask(app, move |_| icon::press(right, control)) })
+    }
+
+    pub fn secret(app: &AppHandle, store: Option<&str>) -> Value {
+        use crate::mac::secrets::trial;
+        let service = system::service(&app.config().identifier);
+        match store {
+            Some(secret) => json!({ "status": trial::store(&service, "key", secret) }),
+            None => match trial::read(&service, "key") {
+                Ok(secret) => json!({ "secret": secret }),
+                Err(status) => json!({ "status": status }),
+            },
+        }
+    }
+
+    pub fn login(on: Option<bool>) -> Value {
+        let changed = on.map(crate::mac::login::set);
+        json!({ "changed": changed, "status": crate::mac::login::status() })
     }
 
     pub fn copied(app: &AppHandle) -> Option<String> {
@@ -213,7 +262,7 @@ mod only_here {
     /// Times a key until a spot of the canvas, which was empty before, shows the new app.
     pub fn time_key(app: &AppHandle, code: u16, letters: String, x: f64, y: f64) -> Value {
         let place = ask(app, move |app| {
-            let canvas = place::layout(system::display(app)?).canvas;
+            let canvas = place::layout(system::display(app)?, false).canvas;
             let number = panel::with(panel::Panel::number)?;
             let spot = Area::new(canvas.x + x, canvas.y + y, 1.0, 1.0);
             Some((u32::try_from(number).ok()?, vec![(spot, 0.5)]))
@@ -279,6 +328,20 @@ mod only_here {
 
     pub fn theme(_: &AppHandle, _: bool) {}
 
+    pub fn wishes(_: &AppHandle, _: Option<bool>, _: Option<bool>) {}
+
+    pub fn press_icon(_: &AppHandle, _: bool, _: bool) -> Value {
+        missing()
+    }
+
+    pub fn secret(_: &AppHandle, _: Option<&str>) -> Value {
+        missing()
+    }
+
+    pub fn login(_: Option<bool>) -> Value {
+        missing()
+    }
+
     pub fn copied(_: &AppHandle) -> Option<String> {
         None
     }
@@ -304,6 +367,44 @@ mod only_here {
     }
 }
 
+/// Plays an app with work: Stop ends the work and takes its detail away.
+fn show_details(app: &AppHandle, own: &str, list: Value) -> Value {
+    let Ok(list) = serde_json::from_value::<Vec<Detail>>(list) else {
+        return json!({ "refused": true });
+    };
+    let works = app.state::<gate::Works>();
+    for detail in &list {
+        if detail.button == Some(Button::Stop) {
+            let (handle, of, id) = (app.clone(), own.to_owned(), detail.id.clone());
+            let stop = move || {
+                let held = handle.state::<details::Held>();
+                let mut left = held.now().remove(&of).unwrap_or_default();
+                left.retain(|detail| detail.id != id);
+                held.set(&of, left);
+                tell(&handle);
+            };
+            works.start(own, &detail.id, Box::new(stop));
+        } else {
+            works.end(own, &detail.id);
+        }
+    }
+    app.state::<details::Held>().set(own, list);
+    ask(app, tell);
+    super::care::remind(app);
+    json!({ "shown": true })
+}
+
+fn crash(app: &AppHandle, kind: &str) {
+    match kind {
+        "panic" => on_main(app, |_| panic!("a crash for a test")),
+        "memory" => on_main(app, |_| unsafe {
+            std::ptr::write_volatile(std::ptr::without_provenance_mut::<u8>(8), 1);
+        }),
+        "abort" => std::process::abort(),
+        _ => {}
+    }
+}
+
 pub fn open_entrance(app: AppHandle) {
     open(move |request| {
         let trials = app.state::<Trials>();
@@ -321,8 +422,37 @@ pub fn open_entrance(app: AppHandle) {
                 only_here::theme(&app, light);
                 json!({ "light": light })
             }
+            Request::Wishes { still, opaque } => {
+                only_here::wishes(&app, still, opaque);
+                json!({ "still": still, "opaque": opaque })
+            }
+            Request::IconPress { right, control } => only_here::press_icon(&app, right, control),
+            Request::RightClick => {
+                ask(&app, icon_clicked_right);
+                json!({ "clicked": true })
+            }
+            Request::Elsewhere => {
+                ask(&app, pressed_elsewhere);
+                json!({ "pressed": true })
+            }
+            Request::Details { app: own, list } => show_details(&app, &own, list),
+            Request::Secret { store } => only_here::secret(&app, store.as_deref()),
+            Request::Login { on } => only_here::login(on),
+            Request::Ask { from, order } => {
+                match super::commands::ask(app.clone(), from, crate::apps::LIBRARY, order) {
+                    Ok(answer) => json!({ "answer": answer }),
+                    Err(refusal) => json!({ "refused": refusal }),
+                }
+            }
+            Request::Crash { kind } => {
+                crash(&app, &kind);
+                json!({ "crashed": kind })
+            }
             Request::Clock { days } => {
                 app.state::<crate::math::Rows>().shift_clock(days);
+                let shift = (days * 86_400_000.0) as u64;
+                app.state::<Program>().shift.store(shift, Ordering::Release);
+                ask(&app, super::care::look_after);
                 json!({ "days": days })
             }
             Request::Copied => json!({ "text": only_here::copied(&app) }),
@@ -349,8 +479,9 @@ pub fn open_entrance(app: AppHandle) {
                 y,
             } => only_here::time_key(&app, code, letters, x, y),
             Request::Apps { apps } => {
-                *held(&app.state::<Program>().apps) = apps;
-                json!({ "ordered": true })
+                let next = app.state::<settings::Held>().change("apps", json!(apps));
+                ask(&app, tell);
+                json!({ "ordered": next.is_some() })
             }
             Request::Job { start } => {
                 let mut job = held(&trials.job);

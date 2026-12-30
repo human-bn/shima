@@ -1,5 +1,5 @@
 import { type MouseEvent, type RefObject, useLayoutEffect, useRef } from "react";
-import { readText } from "../system/bridge";
+import { readText } from "../../system/bridge";
 import { drawing, type Formula, formula } from "./formula";
 
 export interface Field {
@@ -7,6 +7,8 @@ export interface Field {
 }
 
 interface Props {
+  /** The name of the field for screen readers. */
+  name: string;
   text: string;
   /** Whether the row is in use. Only then its formula can be edited. */
   active: boolean;
@@ -26,9 +28,10 @@ function add(place: HTMLElement | null) {
   return part;
 }
 
-export function Input({ text, active, handle, id, onChange, onPaste, onEnter, onReturn, onStep }: Props) {
+export function Input({ name, text, active, handle, id, onChange, onPaste, onEnter, onReturn, onStep }: Props) {
   const place = useRef<HTMLDivElement>(null);
   const own = useRef<Pick<Formula, "set" | "remove">>(null);
+  const label = useRef<Formula>(null);
   const known = useRef(text);
   const pressed = useRef<[number, number] | null>(null);
   const news = useRef({ onChange, onPaste, onEnter, onReturn, onStep });
@@ -66,16 +69,22 @@ export function Input({ text, active, handle, id, onChange, onPaste, onEnter, on
       onDown: () => news.current.onStep(true),
     });
     own.current = made;
+    label.current = made;
     const fields = handle.current;
     fields.set(id, made);
     if (pressed.current) made.point(...pressed.current);
     pressed.current = null;
     return () => {
       fields.delete(id);
+      label.current = null;
       made.remove();
       part.remove();
     };
   }, [active, handle, id]);
+
+  useLayoutEffect(() => {
+    label.current?.call(name);
+  }, [name, active]);
 
   useLayoutEffect(() => {
     if (known.current === text) return;

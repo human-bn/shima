@@ -1,13 +1,16 @@
-import type { ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./parts.css";
 import { Icon, type IconName } from "../icons";
+import { layers } from "../layers";
+import look from "../look.json";
+import texts from "../texts.json";
 
 interface Press {
   off?: boolean;
   onPress?: () => void;
 }
 
-type Look = "primary" | "secondary" | "compact" | "text" | "delete";
+type Look = "primary" | "secondary" | "compact" | "text" | "delete" | "done" | "danger" | "main" | "stop" | "skip";
 
 export function Button({ look, off = false, onPress, children }: Press & { look: Look; children: ReactNode }) {
   return (
@@ -32,9 +35,15 @@ interface Choice<Value> {
   onChoose?: (value: Value) => void;
 }
 
-export function Segmented<Value extends string>({ name, options, value, onChoose, tabs = false }: Choice<Value> & { tabs?: boolean }) {
+export function Segmented<Value extends string>({ name, options, value, onChoose, tabs = false, small = false, wide = false }: Choice<Value> & {
+  tabs?: boolean;
+  /** As high as the buttons in the settings. */
+  small?: boolean;
+  /** Fills the whole width. */
+  wide?: boolean;
+}) {
   return (
-    <div className="segmented" role={tabs ? "tablist" : "radiogroup"} aria-label={name}>
+    <div className="segmented" data-small={small} data-wide={wide} role={tabs ? "tablist" : "radiogroup"} aria-label={name}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -162,5 +171,136 @@ export function Dots({ name }: { name: string }) {
       <span />
       <span />
     </span>
+  );
+}
+
+/** Shows a new content in the place of the old one. One fades out while the other one fades in. */
+export function Fade({ value, children }: { value: string; children: ReactNode }) {
+  const [now, setNow] = useState({ value, children, old: null as ReactNode });
+  if (now.value !== value) setNow({ value, children, old: now.children });
+  else if (now.children !== children) setNow({ ...now, children });
+  const end = () => setNow((before) => ({ ...before, old: null }));
+  return (
+    <span className="fade-holder">
+      {now.old !== null && (
+        <span className="fade-old" aria-hidden="true" onAnimationEnd={end}>
+          {now.old}
+        </span>
+      )}
+      <span key={value} className={now.old === null ? undefined : "fade-new"}>
+        {children}
+      </span>
+    </span>
+  );
+}
+
+interface Picked {
+  name: string;
+  options: { value: string; text: string; font?: string }[];
+  value: string;
+  onChoose: (value: string) => void;
+}
+
+/** A list with more than three choices. It opens over its button if there is no place below. */
+export function Picker({ name, options, value, onChoose }: Picked) {
+  const [open, setOpen] = useState(false);
+  const [above, setAbove] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const chosen = options.find((option) => option.value === value);
+  useLayoutEffect(() => {
+    const frame = button.current?.closest(".window")?.getBoundingClientRect();
+    const own = button.current?.getBoundingClientRect();
+    if (!open || !frame || !own) return;
+    const need = (menu.current?.offsetHeight ?? 0) + look.sizes["space-1"];
+    setAbove(own.bottom + need > frame.bottom && own.top - need > frame.top);
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const elsewhere = (event: Event) => {
+      if (!(event.target instanceof Element && event.target.closest(".picker-place"))) setOpen(false);
+    };
+    window.addEventListener("mousedown", elsewhere, true);
+    window.addEventListener("wheel", elsewhere, true);
+    return () => {
+      window.removeEventListener("mousedown", elsewhere, true);
+      window.removeEventListener("wheel", elsewhere, true);
+    };
+  }, [open]);
+  const own = (font?: string) => (font ? ({ fontFamily: font } as CSSProperties) : undefined);
+  return (
+    <span className="picker-place">
+      <button ref={button} type="button" className="part small-picker" aria-haspopup="listbox" aria-expanded={open} aria-label={name} onClick={() => setOpen(!open)}>
+        <Fade value={value}>
+          <span style={own(chosen?.font)}>{chosen?.text}</span>
+        </Fade>
+        <Icon name="down" />
+      </button>
+      <div ref={menu} className="menu floating" role="listbox" aria-label={name} data-open={open} data-above={above} inert={!open}>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className="part item"
+            role="option"
+            aria-selected={option.value === value}
+            onClick={() => {
+              setOpen(false);
+              onChoose(option.value);
+            }}
+          >
+            <span className="text" style={own(option.font)}>
+              {option.text}
+            </span>
+            {option.value === value && <Icon name="check" />}
+          </button>
+        ))}
+      </div>
+    </span>
+  );
+}
+
+interface Question {
+  title: string;
+  second?: string;
+  yes: string;
+  /** Whether the right button deletes something. */
+  deletes?: boolean;
+  onYes: () => void;
+  onCancel: () => void;
+}
+
+/** Asks before something that cannot be taken back. Return presses the right button, and Esc means Cancel. */
+export function Prompt({ open, title, second, yes, deletes = false, onYes, onCancel }: Question & { open: boolean }) {
+  const news = useRef({ onYes, onCancel });
+  news.current = { onYes, onCancel };
+  useEffect(() => {
+    if (!open) return;
+    const prompt = { cancel: () => news.current.onCancel(), confirm: () => news.current.onYes() };
+    layers.prompt = prompt;
+    return () => {
+      if (layers.prompt === prompt) layers.prompt = null;
+    };
+  }, [open]);
+  const elsewhere = (event: React.MouseEvent) => {
+    if (event.target === event.currentTarget) onCancel();
+  };
+  return (
+    <div className="veil" data-open={open} inert={!open} onMouseDown={elsewhere}>
+      <div className="prompt" role="alertdialog" aria-modal="true" aria-label={title}>
+        <div className="prompt-text">
+          <span className="title">{title}</span>
+          {second && <span className="aside">{second}</span>}
+        </div>
+        <div className="prompt-buttons">
+          <Button look="secondary" onPress={onCancel}>
+            {texts.cancel}
+          </Button>
+          <Button look={deletes ? "stop" : "primary"} onPress={onYes}>
+            {yes}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }

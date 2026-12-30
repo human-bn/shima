@@ -1,4 +1,4 @@
-import { formula } from "../math/formula";
+import { formula } from "../apps/math/formula";
 import { press } from "./press";
 
 const text = "x^2+3x/4-(a_1+b)*|y|";

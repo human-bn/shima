@@ -1,0 +1,222 @@
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    sync::{Mutex, MutexGuard, PoisonError},
+};
+
+use serde::Deserialize;
+use serde_json::Value;
+
+use crate::{
+    apps::{self, Access, LIBRARY},
+    details::Detail,
+    store::Store,
+};
+
+/// What an app can ask for. An app never names another app, so it only reaches its own data.
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(tag = "do", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum Work {
+    Save { content: Value },
+    // With braces, a field that does not belong here is refused as well.
+    Load {},
+    Details { list: Vec<Detail> },
+    Copy { text: String },
+    OpenLink { address: String },
+}
+
+/// The name of every request and the access that it needs. Some are built with the app that needs them.
+const REQUESTS: [(&str, Access); 11] = [
+    ("save", Access::Data),
+    ("load", Access::Data),
+    ("details", Access::Details),
+    ("copy", Access::Copy),
+    ("open-link", Access::Link),
+    ("prompt", Access::Prompt),
+    ("start-work", Access::Work),
+    ("stop-work", Access::Work),
+    ("capture", Access::Capture),
+    ("send-request", Access::Provider),
+    ("read-file", Access::Files),
+];
+
+pub const REFUSED: &str = "refused";
+const NOT_BUILT: &str = "not built";
+
+/// Checks every request of an app in one single place.
+pub fn check(from: &str, library: u32, order: Value) -> Result<Work, &'static str> {
+    let app = apps::find(from).ok_or(REFUSED)?;
+    let name = order.get("do").and_then(Value::as_str).ok_or(REFUSED)?;
+    let (_, access) = REQUESTS
+        .iter()
+        .find(|(own, _)| *own == name)
+        .ok_or(REFUSED)?;
+    if library != LIBRARY || !app.may(*access) {
+        return Err(REFUSED);
+    }
+    if !["save", "load", "details", "copy", "open-link"].contains(&name) {
+        return Err(NOT_BUILT);
+    }
+    let work = serde_json::from_value(order).map_err(|_| REFUSED)?;
+    match &work {
+        Work::OpenLink { address } if !is_web_address(address) => Err(REFUSED),
+        _ => Ok(work),
+    }
+}
+
+/// Only addresses of the web are opened, never a file or another program.
+fn is_web_address(address: &str) -> bool {
+    let rest = ["https://", "http://"]
+        .iter()
+        .find_map(|start| address.strip_prefix(start));
+    rest.is_some_and(|rest| {
+        !rest.is_empty()
+            && !rest.starts_with(['/', '?', '#'])
+            && !address
+                .chars()
+                .any(|sign| sign.is_control() || sign.is_whitespace())
+    })
+}
+
+type Stop = Box<dyn Fn() + Send>;
+
+/// The saved data of every app and its work that is running.
+pub struct Works {
+    folder: PathBuf,
+    running: Mutex<HashMap<(String, String), Stop>>,
+}
+
+/// The form of the data that an app saves through the interface.
+const FORM: u64 = 1;
+
+impl Works {
+    pub fn new(folder: &Path) -> Self {
+        Self {
+            folder: folder.join("apps"),
+            running: Mutex::default(),
+        }
+    }
+
+    fn store(&self, app: &str) -> Store {
+        Store::new(&self.folder.join(app), "data", FORM)
+    }
+
+    pub fn save(&self, app: &str, content: &Value) -> bool {
+        std::fs::create_dir_all(self.folder.join(app)).is_ok()
+            && self.store(app).save(content).is_ok()
+    }
+
+    pub fn load(&self, app: &str) -> Value {
+        self.store(app).load(|_, _| None).unwrap_or_default()
+    }
+
+    fn lock(&self) -> MutexGuard<'_, HashMap<(String, String), Stop>> {
+        self.running.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    #[cfg_attr(not(feature = "test-entrance"), allow(dead_code))]
+    pub fn start(&self, app: &str, id: &str, stop: Stop) {
+        self.lock().insert((app.into(), id.into()), stop);
+    }
+
+    #[cfg_attr(not(feature = "test-entrance"), allow(dead_code))]
+    pub fn end(&self, app: &str, id: &str) {
+        self.lock().remove(&(app.into(), id.into()));
+    }
+
+    /// Presses Stop on running work.
+    pub fn press(&self, app: &str, id: &str) {
+        let stop = self.lock().remove(&(app.into(), id.into()));
+        if let Some(stop) = stop {
+            stop();
+        }
+    }
+
+    /// Updates wait while an answer or a conversion is running.
+    pub fn is_busy(&self) -> bool {
+        !self.lock().is_empty()
+    }
+
+    pub fn stop_all(&self) {
+        let all: Vec<Stop> = self.lock().drain().map(|(_, stop)| stop).collect();
+        all.iter().for_each(|stop| stop());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn asks(from: &str, order: Value) -> Result<Work, &'static str> {
+        check(from, LIBRARY, order)
+    }
+
+    #[test]
+    fn an_app_gets_only_what_it_stated_a86() {
+        for (app, name) in [
+            ("math", "capture"),
+            ("math", "send-request"),
+            ("math", "read-file"),
+            ("juno", "read-file"),
+            ("converter", "send-request"),
+            ("converter", "capture"),
+        ] {
+            assert_eq!(
+                asks(app, json!({ "do": name })),
+                Err(REFUSED),
+                "{app} {name}"
+            );
+        }
+        assert_eq!(asks("juno", json!({ "do": "capture" })), Err(NOT_BUILT));
+        for app in ["", "settings", "other", "../math"] {
+            assert_eq!(asks(app, json!({ "do": "load" })), Err(REFUSED), "{app}");
+        }
+        for order in [
+            json!({}),
+            json!([]),
+            json!({ "do": "erase" }),
+            json!({ "do": 1 }),
+        ] {
+            assert_eq!(asks("math", order.clone()), Err(REFUSED), "{order}");
+        }
+        assert_eq!(check("math", 2, json!({ "do": "load" })), Err(REFUSED));
+        assert_eq!(asks("math", json!({ "do": "load" })), Ok(Work::Load {}));
+    }
+
+    #[test]
+    fn an_app_never_reaches_another_one_a87() {
+        for order in [
+            json!({ "do": "load", "of": "juno" }),
+            json!({ "do": "load", "app": "juno" }),
+            json!({ "do": "save", "content": 1, "of": "juno" }),
+        ] {
+            assert_eq!(asks("math", order.clone()), Err(REFUSED), "{order}");
+        }
+        let folder = std::env::temp_dir().join(format!("works-{}", std::process::id()));
+        let works = Works::new(&folder);
+        assert!(works.save("juno", &json!(["a chat"])));
+        assert_eq!(works.load("math"), Value::Null);
+        assert_eq!(works.load("juno"), json!(["a chat"]));
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn only_the_web_is_opened() {
+        let opens =
+            |address: &str| asks("juno", json!({ "do": "open-link", "address": address })).is_ok();
+        assert!(opens("https://en.wikipedia.org/wiki/Titration") && opens("http://a.org"));
+        for address in [
+            "file:///etc/hosts",
+            "javascript:alert(1)",
+            "https://",
+            "https:///a",
+            "ftp://a.org",
+            "/Applications",
+            "https://a.org/\n",
+            "x-apple.systempreferences:",
+        ] {
+            assert!(!opens(address), "{address}");
+        }
+    }
+}

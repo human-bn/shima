@@ -7,20 +7,25 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{
-    App, AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder, generate_context,
-    generate_handler, ipc::Channel, utils::config::BackgroundThrottlingPolicy,
+    App, AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, generate_context, generate_handler,
+    ipc::Channel, utils::config::BackgroundThrottlingPolicy,
 };
 
 use crate::{
-    keys::{FIRST, Shortcut, hold},
-    math::{self, Row, Rows},
-    place::{self, Layout},
-    single,
+    apps, details, gate,
+    keys::{self, Keys, Refusal, Shortcut},
+    math::Rows,
+    notes,
+    place::{self, Area, Layout},
+    settings::{self, Settings, Theme},
+    single, updates,
 };
 
+mod care;
+mod commands;
 #[cfg(target_os = "macos")]
 mod mac;
 #[cfg(target_os = "macos")]
@@ -35,6 +40,16 @@ mod trials;
 
 const PROGRAM: &str = "program";
 
+/// What opens: an app or the settings, and the tab, the row or the entry in it.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct Target {
+    view: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    tab: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    item: Option<String>,
+}
+
 #[derive(Clone, Serialize)]
 #[serde(tag = "do", rename_all = "kebab-case")]
 enum Order {
@@ -42,8 +57,10 @@ enum Order {
         #[serde(rename = "turn")]
         run: u64,
         began: f64,
-        apps: Vec<String>,
         plan: Layout,
+        target: Option<Target>,
+        /// Whether the tip of the first launch stands beside the icon.
+        tip: bool,
     },
     Place {
         plan: Layout,
@@ -55,40 +72,48 @@ enum Order {
     Rest {
         #[serde(rename = "turn")]
         run: u64,
-        apps: Vec<String>,
         plan: Layout,
     },
+    Go {
+        target: Target,
+    },
+    Tray {
+        open: bool,
+        #[serde(rename = "turn")]
+        run: u64,
+        plan: Option<Layout>,
+    },
+    TipOver,
+    Facts {
+        facts: Value,
+    },
+    /// Everything was deleted, and every app begins again.
+    Empty,
 }
 
+/// The folder in which everything is saved.
+struct Folder(PathBuf);
+
+#[derive(Default)]
 struct Program {
     ready: AtomicBool,
     open: AtomicBool,
     run: AtomicU64,
-    apps: Mutex<Vec<String>>,
     view: Mutex<String>,
     layout: Mutex<Option<Layout>>,
     orders: Mutex<Option<Channel<Order>>>,
     math: Mutex<Option<Channel<Value>>>,
+    tray: AtomicBool,
+    tray_run: AtomicU64,
+    tip: AtomicBool,
+    /// A shift of the clock in milliseconds, for tests only.
+    shift: AtomicU64,
+    /// What opens as soon as the page is ready for the first time.
+    first: Mutex<Option<Target>>,
 }
 
 fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> {
     lock.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-impl Default for Program {
-    fn default() -> Self {
-        let apps = ["juno", "math", "converter"].map(String::from);
-        Self {
-            ready: AtomicBool::default(),
-            open: AtomicBool::default(),
-            run: AtomicU64::default(),
-            view: Mutex::new(apps[0].clone()),
-            apps: Mutex::new(apps.into()),
-            layout: Mutex::default(),
-            orders: Mutex::default(),
-            math: Mutex::default(),
-        }
-    }
 }
 
 impl Program {
@@ -103,77 +128,12 @@ impl Program {
     }
 }
 
+/// The reserved keys. While the user chooses new ones, none are reserved.
+#[derive(Default)]
 struct HeldShortcut {
-    _shortcut: Mutex<Option<Shortcut>>,
-}
-
-#[tauri::command]
-fn follow_program(app: AppHandle, program: State<Program>, orders: Channel<Order>) {
-    *held(&program.orders) = Some(orders);
-    on_main(&app, return_to_start);
-}
-
-#[tauri::command]
-fn change_view(app: AppHandle, program: State<Program>, view: String, run: u64) {
-    let known = held(&program.layout)
-        .as_ref()
-        .is_some_and(|layout| layout.views.contains_key(&view));
-    if known && program.is_open() && run == program.run.load(Ordering::Acquire) {
-        held(&program.view).clone_from(&view);
-        on_main(&app, move |app| system::change_view(app, &view));
-    }
-}
-
-#[tauri::command]
-fn close(app: AppHandle) {
-    on_main(&app, leave);
-}
-
-/// The page tells that its own closing movement is over. Only Windows needs this.
-#[tauri::command]
-fn closed(app: AppHandle, run: u64) {
-    on_main(&app, move |app| left(app, run));
-}
-
-#[tauri::command]
-fn rested(app: AppHandle, program: State<Program>, run: u64) {
-    if !program.is_open() && run == program.run.load(Ordering::Acquire) {
-        on_main(&app, |app| {
-            system::rest(app);
-            app.state::<Program>().ready.store(true, Ordering::Release);
-        });
-    }
-}
-
-/// Tells the page every answer of the engine, and gives it the saved rows.
-#[tauri::command]
-fn follow_math(program: State<Program>, rows: State<Rows>, news: Channel<Value>) -> Vec<Row> {
-    let channel = news.clone();
-    *held(&program.math) = Some(news);
-    rows.follow(move |reports| {
-        let _ = channel.send(json!({ "reports": reports }));
-    });
-    rows.saved()
-}
-
-#[tauri::command]
-fn set_rows(state: State<Rows>, rows: Vec<Row>, change: u64) -> Vec<u64> {
-    state.set(rows, change)
-}
-
-#[tauri::command]
-fn read_text(text: &str) -> Vec<String> {
-    math::read(text)
-}
-
-#[tauri::command]
-fn copy(app: AppHandle, text: String) {
-    on_main(&app, move |_| system::copy(&text));
-}
-
-#[tauri::command]
-fn quit(app: AppHandle) {
-    app.exit(0);
+    shortcut: Mutex<Option<Shortcut>>,
+    /// Whether the chosen keys belong to another program.
+    taken: AtomicBool,
 }
 
 fn on_main(app: &AppHandle, work: impl FnOnce(&AppHandle) + Send + 'static) {
@@ -187,40 +147,117 @@ fn epoch() -> f64 {
         .map_or(0.0, |time| time.as_secs_f64() * 1000.0)
 }
 
-fn enter(app: &AppHandle) {
+fn chosen(app: &AppHandle) -> Settings {
+    app.state::<settings::Held>().now()
+}
+
+fn first_view(app: &AppHandle) -> String {
+    chosen(app).apps.swap_remove(0)
+}
+
+/// Everything that the page shows and does not know by itself. The system answers most of it only on
+/// the main thread.
+fn facts(app: &AppHandle) -> Value {
+    let settings = chosen(app);
+    let shortcut = app.state::<HeldShortcut>();
+    json!({
+        "sign": settings.shortcut.sign(),
+        "taken": shortcut.taken.load(Ordering::Acquire),
+        "solid": system::is_solid(&settings),
+        "glass": system::has_glass(),
+        "still": system::is_still(),
+        "icon": system::icon(app),
+        "name": app.package_info().name,
+        "update": app.state::<updates::Updates>().state(),
+        "version": app.package_info().version.to_string(),
+        "details": app.state::<details::Held>().now(),
+        "setup": system::setup(app),
+        "settings": settings,
+    })
+}
+
+fn tell(app: &AppHandle) {
+    let facts = facts(app);
+    app.state::<Program>().send(Order::Facts { facts });
+}
+
+/// Lets the settings count everywhere outside of the page.
+fn apply(app: &AppHandle, settings: &Settings) {
+    let light = match settings.theme {
+        Theme::System => None,
+        Theme::Light => Some(true),
+        Theme::Dark => Some(false),
+    };
+    system::look(app, light, system::is_solid(settings), settings.accent);
+    system::switch_off(app);
+}
+
+fn take_shortcut(app: &AppHandle, keys: &Keys) -> Result<(), Refusal> {
+    let shortcut = app.state::<HeldShortcut>();
+    drop(held(&shortcut.shortcut).take());
+    let handle = app.clone();
+    let result = keys::hold(keys, move |_| on_main(&handle, shortcut_pressed));
+    let refused = result.as_ref().err().copied();
+    shortcut.taken.store(refused.is_some(), Ordering::Release);
+    *held(&shortcut.shortcut) = result.ok();
+    refused.map_or(Ok(()), Err)
+}
+
+fn enter(app: &AppHandle, target: Option<Target>) {
     let program = app.state::<Program>();
-    if app.state::<Rows>().forget_old()
-        && let Some(math) = &*held(&program.math)
-    {
-        let _ = math.send(json!({ "cleared": true }));
+    if app.state::<Rows>().forget_old() {
+        tell_cleared(app);
     }
     let Some(display) = system::display(app) else {
         return;
     };
-    let layout = place::layout(display);
+    let tip = program.tip.load(Ordering::Acquire);
+    let layout = place::layout(display, tip);
     let run = program.run.fetch_add(1, Ordering::AcqRel) + 1;
     let first = !system::state(app).0;
-    let apps = held(&program.apps).clone();
-    system::prepare(app, &layout, &apps[0]);
-    held(&program.view).clone_from(&apps[0]);
+    let view = target
+        .as_ref()
+        .map_or_else(|| first_view(app), |target| target.view.clone());
+    system::prepare(app, &layout, &view);
+    held(&program.view).clone_from(&view);
     *held(&program.layout) = Some(layout.clone());
+    program.tray.store(false, Ordering::Release);
     program.open.store(true, Ordering::Release);
     let began = epoch();
     system::show(app, first);
+    tell(app);
     program.send(Order::Show {
         run,
         began,
-        apps,
         plan: layout,
+        target,
+        tip,
     });
+    opened(app, &view);
+}
+
+fn tell_cleared(app: &AppHandle) {
+    if let Some(math) = &*held(&app.state::<Program>().math) {
+        let _ = math.send(json!({ "cleared": true }));
+    }
+}
+
+/// Finished and failed work leaves the panel when its app is opened.
+fn opened(app: &AppHandle, view: &str) {
+    if app.state::<details::Held>().opened(view) {
+        tell(app);
+    }
 }
 
 fn leave(app: &AppHandle) {
     let program = app.state::<Program>();
+    end_tip(app);
     if program.open.swap(false, Ordering::AcqRel) {
+        program.tray.store(false, Ordering::Release);
         let run = program.run.fetch_add(1, Ordering::AcqRel) + 1;
         program.send(Order::Hide { run });
         system::leave(app, run);
+        care::remind(app);
     }
 }
 
@@ -236,21 +273,35 @@ fn return_to_start(app: &AppHandle) {
     let Some(display) = system::display(app) else {
         return;
     };
-    let layout = place::layout(display);
-    let apps = held(&program.apps).clone();
-    system::prepare(app, &layout, &apps[0]);
-    held(&program.view).clone_from(&apps[0]);
+    let layout = place::layout(display, program.tip.load(Ordering::Acquire));
+    let view = first_view(app);
+    system::prepare(app, &layout, &view);
+    *held(&program.view) = view;
     *held(&program.layout) = Some(layout.clone());
     program.send(Order::Rest {
         run: program.run.load(Ordering::Acquire),
-        apps,
         plan: layout,
     });
 }
 
+/// Shows a target, whether the program is open or not.
+fn go(app: &AppHandle, target: Option<Target>) {
+    let program = app.state::<Program>();
+    if !program.is_open() {
+        return enter(app, target);
+    }
+    if let Some(target) = target {
+        program.send(Order::Go { target });
+    }
+    system::take_keyboard(app);
+}
+
 fn shortcut_pressed(app: &AppHandle) {
+    if app.state::<Program>().tray.load(Ordering::Acquire) {
+        close_tray(app);
+    }
     if !app.state::<Program>().is_open() {
-        enter(app);
+        enter(app, None);
     } else if system::state(app).1 {
         leave(app);
     } else {
@@ -259,29 +310,114 @@ fn shortcut_pressed(app: &AppHandle) {
 }
 
 fn icon_clicked(app: &AppHandle) {
-    if app.state::<Program>().is_open() {
+    end_tip(app);
+    if app.state::<Program>().tray.load(Ordering::Acquire) {
+        close_tray(app);
+    } else if app.state::<Program>().is_open() {
         leave(app);
     } else {
-        enter(app);
+        enter(app, None);
     }
 }
 
 fn open_again(app: &AppHandle) {
-    if app.state::<Program>().is_open() {
-        system::take_keyboard(app);
-    } else {
-        enter(app);
+    go(app, None);
+}
+
+/// Opens or closes the right-click panel. The page draws it first and then tells its height.
+fn icon_clicked_right(app: &AppHandle) {
+    let program = app.state::<Program>();
+    if program.tray.load(Ordering::Acquire) {
+        return close_tray(app);
+    }
+    end_tip(app);
+    let mut plan = None;
+    if !program.is_open() {
+        let Some(display) = system::display(app) else {
+            return;
+        };
+        let layout = place::layout(display, false);
+        system::wake(app);
+        system::prepare(app, &layout, &first_view(app));
+        *held(&program.layout) = Some(layout.clone());
+        plan = Some(layout);
+    }
+    program.tray.store(true, Ordering::Release);
+    let run = program.tray_run.fetch_add(1, Ordering::AcqRel) + 1;
+    program.send(Order::Tray {
+        open: true,
+        run,
+        plan,
+    });
+    system::mark(app, true);
+}
+
+fn tray_drawn(app: &AppHandle, run: u64, height: f64) {
+    let program = app.state::<Program>();
+    let current = run == program.tray_run.load(Ordering::Acquire);
+    if !current || !program.tray.load(Ordering::Acquire) {
+        return;
+    }
+    let place = held(&program.layout).as_ref().map(|layout| {
+        let most = layout.tray;
+        let height = height.min(most.height);
+        let y = if layout.hangs {
+            most.y
+        } else {
+            most.bottom() - height
+        };
+        Area { y, height, ..most }
+    });
+    if let Some(place) = place {
+        system::open_tray(app, place);
+    }
+}
+
+fn close_tray(app: &AppHandle) {
+    let program = app.state::<Program>();
+    if !program.tray.swap(false, Ordering::AcqRel) {
+        return;
+    }
+    let run = program.tray_run.load(Ordering::Acquire);
+    program.send(Order::Tray {
+        open: false,
+        run,
+        plan: None,
+    });
+    system::mark(app, program.is_open());
+    let handle = app.clone();
+    system::close_tray(app, move || {
+        let program = handle.state::<Program>();
+        if !program.is_open() && !program.tray.load(Ordering::Acquire) {
+            return_to_start(&handle);
+        }
+    });
+}
+
+/// The mouse was pressed in another program. This closes the panel and the tip, but not the program.
+fn pressed_elsewhere(app: &AppHandle) {
+    close_tray(app);
+    end_tip(app);
+}
+
+fn end_tip(app: &AppHandle) {
+    let program = app.state::<Program>();
+    if program.tip.swap(false, Ordering::AcqRel) {
+        program.send(Order::TipOver);
     }
 }
 
 #[cfg_attr(windows, allow(dead_code))]
 fn displays_changed(app: &AppHandle) {
     let program = app.state::<Program>();
+    if program.tray.load(Ordering::Acquire) {
+        close_tray(app);
+    }
     if !program.is_open() {
         system::wake(app);
         return_to_start(app);
     } else if let Some(display) = system::display(app) {
-        let layout = place::layout(display);
+        let layout = place::layout(display, program.tip.load(Ordering::Acquire));
         let view = held(&program.view).clone();
         system::prepare(app, &layout, &view);
         *held(&program.layout) = Some(layout.clone());
@@ -289,9 +425,53 @@ fn displays_changed(app: &AppHandle) {
     }
 }
 
+/// The open program follows its icon. While it is closed, the next opening finds the place anyway.
 #[cfg_attr(windows, allow(dead_code))]
-fn theme_changed(app: &AppHandle) {
+fn icon_moved(app: &AppHandle) {
+    if app.state::<Program>().is_open() {
+        displays_changed(app);
+    }
+}
+
+/// The theme of the system, its wish for less motion or for less transparency has changed.
+#[cfg_attr(windows, allow(dead_code))]
+fn look_changed(app: &AppHandle) {
+    apply(app, &chosen(app));
+    tell(app);
     displays_changed(app);
+}
+
+/// Opens the program by itself at its first start and after a restart.
+fn open_first(app: &AppHandle) {
+    let program = app.state::<Program>();
+    let target = held(&program.first).take();
+    if let Some(target) = target {
+        let first = app.state::<notes::Held>().change(|notes| {
+            notes.resume = None;
+            !std::mem::replace(&mut notes.started, true)
+        });
+        if first {
+            system::login(app, chosen(app).login);
+        }
+        enter(app, Some(target));
+    }
+}
+
+fn remember_view(app: &AppHandle) {
+    let view = held(&app.state::<Program>().view).clone();
+    app.state::<notes::Held>()
+        .change(|notes| notes.resume = Some(view));
+}
+
+/// Ends the program and starts it again. It then opens by itself in the same view.
+fn start_again(app: &AppHandle) {
+    remember_view(app);
+    app.state::<Rows>().finish();
+    held(&app.state::<Mutex<Option<single::Only>>>()).take();
+    if let Ok(own) = std::env::current_exe() {
+        let _ = std::process::Command::new(own).spawn();
+    }
+    app.exit(0);
 }
 
 fn folder(app: &App) -> tauri::Result<PathBuf> {
@@ -310,25 +490,49 @@ fn sleeping() -> BackgroundThrottlingPolicy {
     BackgroundThrottlingPolicy::Suspend
 }
 
+/// Most tests begin with a program that was used before.
+fn is_first_start(notes: &notes::Notes) -> bool {
+    !notes.started && (!cfg!(feature = "test-entrance") || std::env::var_os("TEST_FIRST").is_some())
+}
+
 pub fn run() {
-    let builder = tauri::Builder::default().manage(Program::default());
+    let builder = tauri::Builder::default()
+        .manage(Program::default())
+        .manage(HeldShortcut::default())
+        .manage(details::Held::default());
     #[cfg(target_os = "macos")]
-    let builder = builder.activate_ignoring_other_apps(false);
+    let builder = builder
+        .activate_ignoring_other_apps(false)
+        // A page that crashed starts again and asks for everything anew.
+        .on_web_content_process_terminate(|page| {
+            let _ = page.reload();
+        });
     #[cfg(feature = "test-entrance")]
     let builder = builder.manage(trials::Trials::default());
     #[cfg_attr(windows, allow(unused_mut))]
     let mut app = builder
         .invoke_handler(generate_handler![
-            follow_program,
-            change_view,
-            close,
-            closed,
-            rested,
-            quit,
-            follow_math,
-            set_rows,
-            read_text,
-            copy,
+            commands::follow_program,
+            commands::change_view,
+            commands::close,
+            commands::closed,
+            commands::rested,
+            commands::quit,
+            commands::change_setting,
+            commands::wait_for_keys,
+            commands::choose_keys,
+            commands::draw_tray,
+            commands::close_tray,
+            commands::choose_tray,
+            commands::end_tip,
+            commands::setup_step,
+            commands::check_updates,
+            commands::restart_to_update,
+            commands::delete_all,
+            commands::ask,
+            commands::follow_math,
+            commands::set_rows,
+            commands::read_text,
             #[cfg(feature = "test-entrance")]
             trials::follow_trials,
             #[cfg(feature = "test-entrance")]
@@ -336,11 +540,23 @@ pub fn run() {
         ])
         .setup(|app| {
             let handle = app.handle().clone();
-            match single::claim(&folder(app)?, move || on_main(&handle, open_again))? {
-                Some(only) => app.manage(only),
+            let folder = folder(app)?;
+            std::fs::create_dir_all(&folder)?;
+            match single::claim(&folder, move || on_main(&handle, open_again))? {
+                Some(only) => app.manage(Mutex::new(Some(only))),
                 None => std::process::exit(0),
             };
-            app.manage(Rows::new(&folder(app)?));
+            care::finish_deletion(&folder, &app.config().identifier);
+            care::watch_crashes(app.handle(), &folder);
+            let settings = settings::Held::new(&folder);
+            let notes = notes::Held::new(&folder);
+            let boot = format!("{} {}", system::boot(), notes.now().turned_off);
+            app.manage(Rows::new(&folder, boot, &settings.now()));
+            app.manage(settings);
+            app.manage(notes);
+            app.manage(gate::Works::new(&folder));
+            care::begin(app.handle(), &folder);
+            app.manage(Folder(folder));
             build(app)?;
             #[cfg(feature = "test-entrance")]
             trials::open_entrance(app.handle().clone());
@@ -373,11 +589,23 @@ fn build(app: &App) -> tauri::Result<()> {
         .always_on_top(true)
         .background_throttling(sleeping())
         .build()?;
-    system::build(app, &window)?;
-    let handle = app.handle().clone();
-    let shortcut = hold(FIRST, move |_| on_main(&handle, shortcut_pressed)).ok();
-    app.manage(HeldShortcut {
-        _shortcut: Mutex::new(shortcut),
+    let handle = app.handle();
+    let settings = chosen(handle);
+    system::build(app, &window, settings.accent)?;
+    apply(handle, &settings);
+    let notes = app.state::<notes::Held>().now();
+    let first_start = is_first_start(&notes);
+    let program = app.state::<Program>();
+    program.tip.store(first_start, Ordering::Release);
+    let view = notes
+        .resume
+        .filter(|view| view == apps::SETTINGS || apps::find(view).is_some())
+        .or(first_start.then(|| "juno".into()));
+    *held(&program.first) = view.map(|view| Target {
+        view,
+        tab: None,
+        item: None,
     });
+    let _ = take_shortcut(handle, &settings.shortcut);
     Ok(())
 }

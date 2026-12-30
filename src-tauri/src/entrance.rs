@@ -21,6 +21,41 @@ pub enum Request {
     Theme {
         light: bool,
     },
+    /// What the system wishes: less motion and no transparency.
+    Wishes {
+        still: Option<bool>,
+        opaque: Option<bool>,
+    },
+    /// A real press of the mouse on the icon.
+    IconPress {
+        right: bool,
+        control: bool,
+    },
+    /// A right click on the icon.
+    RightClick,
+    /// A press of the mouse in another program.
+    Elsewhere,
+    /// The details that an app would show in the right-click panel. Its running work can be stopped.
+    Details {
+        app: String,
+        list: Value,
+    },
+    Crash {
+        kind: String,
+    },
+    /// Stores a secret in the Keychain, or reads it without asking the user.
+    Secret {
+        store: Option<String>,
+    },
+    /// Whether the system opens the program at login, after a change if one is given.
+    Login {
+        on: Option<bool>,
+    },
+    /// An order of an app, as the page would send it.
+    Ask {
+        from: String,
+        order: Value,
+    },
     Clock {
         days: f64,
     },

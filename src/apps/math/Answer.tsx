@@ -1,8 +1,8 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Icon } from "../icons";
-import look from "../look.json";
-import { copy } from "../system/bridge";
-import texts from "../texts.json";
+import { Icon } from "../../icons";
+import look from "../../look.json";
+import { library } from "../../system/bridge";
+import texts from "../../texts.json";
 import { type Answer as Given, alarming, boxes, listText, rangeText, type Shown, valueCopy, type Word } from "./answers";
 import { Swap } from "./Swap";
 
@@ -27,7 +27,7 @@ function Box({ content, long = false, children }: { content: string; long?: bool
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
   const press = () => {
-    copy(content);
+    library("math").copy(content);
     setCopied(true);
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setCopied(false), look.waits.copied);

@@ -23,6 +23,7 @@ const FAR: f64 = 4000.0;
 pub struct Skin {
     pub clip: Retained<Sheet>,
     pub shadow: Retained<CALayer>,
+    blur: Retained<NSVisualEffectView>,
     tint: Retained<Sheet>,
     highlight: Option<(Retained<CAShapeLayer>, Retained<CAShapeLayer>)>,
     hole: Retained<CAShapeLayer>,
@@ -90,6 +91,7 @@ impl Skin {
         Self {
             clip,
             shadow,
+            blur,
             tint,
             highlight,
             hole,
@@ -98,10 +100,12 @@ impl Skin {
         }
     }
 
-    pub fn paint(&self, light: bool) {
+    pub fn paint(&self, light: bool, solid: bool) {
+        self.blur.setHidden(solid);
+        let ground = if solid { "solid" } else { "glass" };
         self.tint
             .own_layer()
-            .setBackgroundColor(Some(&color("glass", light)));
+            .setBackgroundColor(Some(&color(ground, light)));
         self.clip
             .own_layer()
             .setBorderColor(Some(&color("window-border", light)));
@@ -110,6 +114,11 @@ impl Skin {
         }
         self.shadow
             .setShadowOpacity(self.look.strength[usize::from(light)] as f32);
+    }
+
+    #[cfg(feature = "test-entrance")]
+    pub fn is_solid(&self) -> bool {
+        self.blur.isHidden()
     }
 
     /// `own` is the place inside its piece, and `outer` the place inside the shadow window.

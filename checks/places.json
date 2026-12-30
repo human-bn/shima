@@ -21,7 +21,7 @@
     ],
     "tauri-build": "src-tauri/build.rs",
     "mathquill": [
-      "src/math/",
+      "src/apps/math/",
       "tools/mathquill.mjs"
     ],
     "objc2": "src-tauri/src/mac/",
@@ -34,6 +34,7 @@
     "block2": "src-tauri/src/mac/",
     "objc2-web-kit": "src-tauri/src/mac/",
     "num-bigint": "src-tauri/engine/src/",
-    "engine": "src-tauri/src/math.rs"
+    "engine": "src-tauri/src/math.rs",
+    "minisign-verify": "src-tauri/src/updates.rs"
   }
 }

@@ -315,6 +315,11 @@ impl Math {
         Self { shared, threads }
     }
 
+    /// Whoever listens now has heard nothing yet, so every answer is reported again.
+    pub fn tell_again(&self) {
+        lock(&self.shared).told.clear();
+    }
+
     /// Takes the whole sheet and returns the rows whose answer is still to come. Only rows that a
     /// change reaches are calculated again.
     pub fn set(&self, lines: Vec<Line>, degrees: bool, change: u64) -> Vec<u64> {

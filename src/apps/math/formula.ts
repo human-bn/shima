@@ -10,6 +10,8 @@ export interface Formula {
   focus(side?: "start" | "end"): void;
   /** Puts the cursor to a point of the screen, as a press of the mouse does. */
   point(x: number, y: number): void;
+  /** Gives the field its name for screen readers. */
+  call(name: string): void;
   remove(): void;
 }
 
@@ -115,6 +117,9 @@ export function formula(place: HTMLElement, start: string, news: News): Formula 
       const part = document.elementFromPoint(x, y);
       const on = part && place.contains(part) ? part : place;
       on.dispatchEvent(new MouseEvent("mousedown", { clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    },
+    call: (name) => {
+      field.setAriaLabel(name);
     },
     remove: () => {
       sides.end();

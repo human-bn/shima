@@ -1,22 +1,6 @@
 import type { ReactNode } from "react";
 
 const drawings = {
-  juno: (
-    <>
-      <rect x="4" y="5" width="16" height="14" rx="3" strokeDasharray="3.2 2.6" />
-    </>
-  ),
-  math: (
-    <>
-      <path d="M3.5 13h3l3 6.5L13.5 4.5H21" />
-    </>
-  ),
-  converter: (
-    <>
-      <path d="M4 8.5h14.5L15 5" />
-      <path d="M20 15.5H5.5L9 19" />
-    </>
-  ),
   settings: (
     <>
       <circle cx="12" cy="12" r="3" />
@@ -68,9 +52,52 @@ const drawings = {
       <circle cx="12" cy="12" r="3" />
     </>
   ),
+  logo: (
+    <>
+      <rect x="4.5" y="4.5" width="15" height="15" rx="4.5" />
+      <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+    </>
+  ),
+  move: <path className="move" d="M9 6.5v.01M15 6.5v.01M9 12v.01M15 12v.01M9 17.5v.01M15 17.5v.01" />,
+  stop: <rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none" />,
+  copy: (
+    <>
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2.5" />
+      <path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5" />
+    </>
+  ),
+  folder: <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />,
+  chats: <path d="M5 7h14M5 12h14M5 17h14" />,
+  box: <rect x="4.5" y="4.5" width="15" height="15" rx="2.5" />,
+  freeform: (
+    <>
+      <path d="M9.4 15.4C6 14.9 3.5 12.8 3.5 10.2 3.5 6.9 7.3 4.3 12 4.3s8.5 2.6 8.5 5.9-3.8 5.9-8.5 5.9" />
+      <circle cx="9.9" cy="15.9" r="1.9" />
+      <path d="M8.6 17.4c-1 .6-1.6 1.4-1.6 2.6" />
+    </>
+  ),
+  screen: (
+    <>
+      <rect x="3" y="4" width="18" height="12.5" rx="2" />
+      <path d="M9 20h6M12 16.5V20" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof drawings;
+
+/** The parts of a drawing that an app states itself. */
+export type Drawing = [tag: "path" | "rect" | "circle", values: Record<string, string | number>][];
+
+export function AppIcon({ drawing }: { drawing: Drawing }) {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+      {drawing.map(([Part, values], index) => (
+        <Part key={index} {...values} />
+      ))}
+    </svg>
+  );
+}
 
 export function Icon({ name, small = false }: { name: IconName; small?: boolean }) {
   return (

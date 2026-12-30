@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { expect, test } from "vitest";
 import { json } from "../../checks/read.mjs";
@@ -11,8 +13,12 @@ test("the program starts hidden, loads its page and quits", async () => {
   const program = start(TEST_PROGRAM);
   expect(await program.next()).toEqual({ mark });
   expect(await program.ask({ do: "erase" })).toEqual({ refused: true });
-  await expect.poll(() => program.ask({ do: "state" }), { timeout: 20000 }).toEqual({
-    ...json("branding.json"),
+  const { name, identifier } = json("branding.json");
+  await expect.poll(() => program.ask({ do: "state" }), { timeout: 20000 }).toMatchObject({
+    name,
+    identifier,
+    tray: false,
+    tip: false,
     pageReady: true,
     active: false,
     open: false,
@@ -35,10 +41,13 @@ test("the program ends when the test ends", async () => {
 test("the public version has no test entrance", async () => {
   expect(readFileSync(TEST_PROGRAM).includes(mark)).toBe(true);
   expect(readFileSync(PUBLIC_PROGRAM).includes(mark)).toBe(false);
-  const program = start(PUBLIC_PROGRAM);
+  // It has its own home, so that it never touches what the user has saved.
+  const home = mkdtempSync(join(tmpdir(), "home-"));
+  const program = start(PUBLIC_PROGRAM, { HOME: home, USERPROFILE: home, LOCALAPPDATA: home });
   const silent = Symbol("silent");
   program.child.stdin.write(`${JSON.stringify({ do: "state" })}\n`);
   expect(await Promise.race([program.next(), program.ended, pause(3000, silent)])).toBe(silent);
   program.child.kill();
   await program.ended;
+  rmSync(home, { recursive: true, force: true });
 }, 30000);

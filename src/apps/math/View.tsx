@@ -1,9 +1,11 @@
 import { type CSSProperties, type PointerEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./math.css";
-import { Icon, type IconName } from "../icons";
-import look from "../look.json";
-import { followMath, setRows } from "../system/bridge";
-import texts from "../texts.json";
+import type { ViewProps } from "../../apps";
+import { Icon, type IconName } from "../../icons";
+import look from "../../look.json";
+import { followMath, setRows } from "../../system/bridge";
+import texts from "../../texts.json";
+import { times } from "../../times";
 import type { News, Outcome } from "./answers";
 import { type Curve, curveOf } from "./curve";
 import type { Field } from "./Input";
@@ -11,7 +13,7 @@ import { Line, type Motion } from "./Line";
 import { type Action, act, most, type Row, type Sheet, start } from "./sheet";
 
 const curve: Curve = curveOf(look.curve);
-const { small, medium, large, follow: wait } = look.times;
+const { follow: wait } = look.times;
 
 interface Shown {
   row: Row;
@@ -42,14 +44,6 @@ interface Drag {
   shift: number;
 }
 
-interface Props {
-  /** Whether Math is the app on display, also while the program is closed. */
-  shown: boolean;
-  open: boolean;
-  width: number;
-  height: number;
-}
-
 /** Inputs need much memory. While the program is closed, only those on display are there. */
 function useInputs(shown: boolean, open: boolean) {
   const [there, setThere] = useState(shown);
@@ -62,7 +56,7 @@ function useInputs(shown: boolean, open: boolean) {
   return shown || (there && open);
 }
 
-export function MathView({ shown: onDisplay, open, width, height }: Props) {
+export function View({ shown: onDisplay, open, width, height, settings, item }: ViewProps) {
   const seen = onDisplay && open;
   const inputs = useInputs(onDisplay, open);
   const [sheet, setSheet] = useState<Sheet>(start);
@@ -89,8 +83,8 @@ export function MathView({ shown: onDisplay, open, width, height }: Props) {
       old.classList.add("lines-old");
       parts.after(old);
       const easing = `cubic-bezier(${look.curve})`;
-      old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: small, easing, fill: "forwards" }).finished.then(() => old.remove());
-      const options = whole === "waits" ? { duration: small, delay: wait } : { duration: medium };
+      old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: times.small, easing, fill: "forwards" }).finished.then(() => old.remove());
+      const options = whole === "waits" ? { duration: times.small, delay: wait } : { duration: times.medium };
       parts.animate([{ opacity: 0 }, { opacity: 1 }], { ...options, easing, fill: "backwards" });
       setShown(next.rows.map((row) => ({ row, motion: null })));
     } else setShown((before) => merge(before, next.rows));
@@ -150,6 +144,18 @@ export function MathView({ shown: onDisplay, open, width, height }: Props) {
       send(next.rows);
     });
   }, [run, send]);
+
+  const angles = useRef(settings.angles);
+  useEffect(() => {
+    if (angles.current === settings.angles) return;
+    angles.current = settings.angles;
+    send(now.current.rows);
+  }, [settings.angles, send]);
+
+  useEffect(() => {
+    const id = Number(item);
+    if (item && now.current.rows.some((row) => row.id === id)) run({ do: "enter", id });
+  }, [item, run]);
 
   const active = sheet.active;
   useLayoutEffect(() => {
@@ -233,7 +239,7 @@ export function MathView({ shown: onDisplay, open, width, height }: Props) {
     if (id === drag.id) return { transform: `translateY(${drag.shift}px)`, zIndex: 1 };
     const up = index > drag.from && index <= drag.to;
     const down = index < drag.from && index >= drag.to;
-    return { transform: `translateY(${up ? -drag.height : down ? drag.height : 0}px)`, transition: `transform ${large}ms var(--curve)` };
+    return { transform: `translateY(${up ? -drag.height : down ? drag.height : 0}px)`, transition: "transform var(--large) var(--curve)" };
   };
   let number = 0;
   let curves = 0;
@@ -386,7 +392,7 @@ function useScroll(
     }
     const start = performance.now();
     const draw = () => {
-      const share = Math.min(1, (performance.now() - start) / large);
+      const share = times.large ? Math.min(1, (performance.now() - start) / times.large) : 1;
       part.scrollTop = begin + (goal - begin) * curve(share);
       if (share < 1) frame.current = requestAnimationFrame(draw);
     };

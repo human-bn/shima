@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
-import texts from "../texts.json";
+import texts from "../../texts.json";
 import { fits, type Slider as Ends, slid, stepOf, written } from "./sheet";
 
 const minus = (text: string) => text.replace("-", "−");

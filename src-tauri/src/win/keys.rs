@@ -5,14 +5,14 @@ use windows::Win32::{
     Foundation::{ERROR_HOTKEY_ALREADY_REGISTERED, LPARAM, WPARAM},
     UI::{
         Input::KeyboardAndMouse::{
-            HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN,
-            RegisterHotKey, UnregisterHotKey,
+            HOT_KEY_MODIFIERS, MAPVK_VK_TO_CHAR, MAPVK_VSC_TO_VK_EX, MOD_ALT, MOD_CONTROL,
+            MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, MapVirtualKeyW, RegisterHotKey, UnregisterHotKey,
         },
         WindowsAndMessaging::{GetMessageW, MSG, PostThreadMessageW, WM_HOTKEY, WM_QUIT},
     },
 };
 
-use crate::keys::{Keys, Refusal};
+use crate::keys::{Keys, Place, Refusal};
 
 const ID: i32 = 1;
 
@@ -26,7 +26,7 @@ impl Drop for Held {
     }
 }
 
-fn modifiers(keys: Keys) -> HOT_KEY_MODIFIERS {
+fn modifiers(keys: &Keys) -> HOT_KEY_MODIFIERS {
     [
         (keys.alt, MOD_ALT),
         (keys.shift, MOD_SHIFT),
@@ -38,10 +38,39 @@ fn modifiers(keys: Keys) -> HOT_KEY_MODIFIERS {
     .fold(MOD_NOREPEAT, |all, (_, one)| all | *one)
 }
 
-pub fn hold(keys: Keys, pressed: Box<dyn Fn(f64) + Send>) -> Result<Held, Refusal> {
+fn code(place: &Place) -> u32 {
+    unsafe { MapVirtualKeyW(u32::from(place.2), MAPVK_VSC_TO_VK_EX) }
+}
+
+/// Windows lets a program register these keys, although it uses them itself.
+pub fn is_reserved(keys: &Keys, _: &Place) -> bool {
+    let Keys {
+        alt,
+        shift,
+        control,
+        ..
+    } = *keys;
+    match &*keys.key {
+        "Tab" | "F4" | "Space" => alt && !control,
+        "Enter" => alt,
+        "Escape" => alt || control,
+        "Delete" => alt && control && !shift,
+        _ => false,
+    }
+}
+
+/// The sign that a key writes without a modifier.
+pub fn sign(place: &Place) -> Option<char> {
+    const DEAD: u32 = 0x8000_0000;
+    let sign = unsafe { MapVirtualKeyW(code(place), MAPVK_VK_TO_CHAR) } & !DEAD;
+    char::from_u32(sign).filter(|sign| *sign != '\0')
+}
+
+pub fn hold(keys: &Keys, place: &Place, pressed: Box<dyn Fn(f64) + Send>) -> Result<Held, Refusal> {
     let (sender, receiver) = channel();
+    let (modifiers, code) = (modifiers(keys), code(place));
     thread::spawn(move || {
-        let result = unsafe { RegisterHotKey(None, ID, modifiers(keys), keys.letter as u32) };
+        let result = unsafe { RegisterHotKey(None, ID, modifiers, code) };
         let held = result.is_ok();
         let _ = sender.send(match result {
             Ok(()) => Ok(Held {

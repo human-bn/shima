@@ -9,7 +9,12 @@ export type Order =
   | { trial: "frames"; time: number }
   | { trial: "places" }
   | { trial: "view" }
-  | { trial: "used" };
+  | { trial: "used" }
+  | { trial: "texts"; of: string }
+  | { trial: "names" }
+  | { trial: "speed" }
+  | { trial: "scroll"; of: string; to: number }
+  | { trial: "down"; of: string };
 
 const why: string[] = [];
 for (const name of ["blur", "focus", "keydown", "mousedown"]) {
@@ -27,6 +32,17 @@ for (const name of ["copy", "cut", "paste"]) {
     },
     true,
   );
+}
+
+/** Every button and field that a screen reader could not name. */
+function nameless() {
+  const parts = document.querySelectorAll<HTMLElement>('button, input, textarea, [role="slider"], [role="switch"], [role="radiogroup"]');
+  return [...parts]
+    .filter((part) => {
+      const other = document.getElementById(part.getAttribute("aria-labelledby") ?? "");
+      return !part.closest("[hidden]") && !(part.getAttribute("aria-label") ?? other?.textContent ?? part.textContent)?.trim();
+    })
+    .map((part) => part.outerHTML.slice(0, 120));
 }
 
 async function places() {
@@ -47,5 +63,23 @@ export async function run(order: Order): Promise<unknown> {
     return { view: document.querySelector("main")?.dataset.view };
   }
   if (order.trial === "used") return { why };
+  if (order.trial === "texts") {
+    return [...document.querySelectorAll<HTMLElement>(order.of)].map((part) => {
+      const { x, y, width, height } = part.getBoundingClientRect();
+      const { color, backgroundColor, fontFamily, opacity } = getComputedStyle(part);
+      return { text: part.textContent, name: part.getAttribute("aria-label"), x, y, width, height, color, backgroundColor, fontFamily, opacity };
+    });
+  }
+  if (order.trial === "names") return nameless();
+  if (order.trial === "speed") {
+    const style = getComputedStyle(document.documentElement);
+    return Object.fromEntries(["small", "medium", "large"].map((name) => [name, style.getPropertyValue(`--${name}`)]));
+  }
+  if (order.trial === "scroll" || order.trial === "down") {
+    const part = document.querySelector<HTMLElement>(order.of);
+    if (order.trial === "scroll" && part) part.scrollTop = order.to;
+    if (order.trial === "down") part?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    return { found: part !== null };
+  }
   return places();
 }

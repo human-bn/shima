@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
@@ -14,12 +14,13 @@ afterEach(async () => {
   for (const program of running.splice(0)) if (program.child.exitCode === null && !program.child.killed) await program.quit();
 });
 
-const file = (folder) => join(folder, "math.json");
+const file = (folder, name = "rows.json") => join(folder, "apps/math", name);
 const saved = (folder) => (existsSync(file(folder)) ? JSON.parse(readFileSync(file(folder), "utf8")).content.rows : null);
 
 function folderWith(rows) {
   const folder = mkdtempSync(join(tmpdir(), "program-"));
   if (!rows) return folder;
+  mkdirSync(join(folder, "apps/math"), { recursive: true });
   const content = { changed: Date.now(), rows: rows.map((row, place) => ({ id: place + 1, ...(typeof row === "string" ? { text: row } : row) })) };
   writeFileSync(file(folder), JSON.stringify({ form: 1, content }));
   return folder;
@@ -197,7 +198,7 @@ test("at most three boxes, then the dots of a longer list of roots (MR25, MR26)"
 
 test("dots after a tenth of a second, and a word after ten seconds (MR27)", async () => {
   const { use, answers } = await math(["\\sum_{n=1}^{9999999}\\sin\\left(n^{2}\\right)+\\sum_{n=1}^{9999999}\\cos\\left(n^{2}+1\\right)+"]);
-  const [dots] = await use({ press: "End" }, { type: "1" }, { look: "time", until: ".dots" });
+  const [dots] = await use({ press: "End" }, { type: "1" }, { look: "time", until: ".math .dots" });
   expect(dots).toBeGreaterThan(40);
   await expect.poll(answers, { timeout: 15000 }).toEqual(["Took too long"]);
 }, 60000);
@@ -224,7 +225,7 @@ test("a forced end one second after a change loses nothing (MR38)", async () => 
 
 test("a damaged file gives way to its second copy (A93, B16)", async () => {
   const folder = folderWith(["1+1"]);
-  writeFileSync(join(folder, "math.second.json"), readFileSync(file(folder)));
+  writeFileSync(file(folder, "rows.second.json"), readFileSync(file(folder)));
   writeFileSync(file(folder), '{"form":1,"cont');
   const { answers } = await math(undefined, folder);
   expect(await answers()).toEqual(["= 2"]);

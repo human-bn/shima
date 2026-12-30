@@ -10,9 +10,12 @@ use objc2_app_kit::{
     NSBackingStoreType, NSBitmapImageFileType, NSBitmapImageRep, NSImage, NSImageScaling,
     NSImageView, NSScreen, NSStatusWindowLevel, NSWindow, NSWindowStyleMask,
 };
-use objc2_core_foundation::{CGPoint, CGRect, CGSize};
+use objc2_core_foundation::{
+    CFArray, CFDictionary, CFNumber, CFRetained, CFString, CFType, CGPoint, CGRect, CGSize,
+};
 use objc2_core_graphics::{
-    CGDataProvider, CGImage, CGWindowImageOption, CGWindowListCreateImage, CGWindowListOption,
+    CGDataProvider, CGImage, CGWindowImageOption, CGWindowListCopyWindowInfo,
+    CGWindowListCreateImage, CGWindowListOption,
 };
 use objc2_foundation::{NSDictionary, NSPoint, NSString};
 
@@ -115,8 +118,37 @@ pub fn backdrop(picture: &str) -> Option<Backdrop> {
 }
 
 impl Backdrop {
+    /// Whether the backdrop lies behind the window of the program and covers the whole screen, with
+    /// nothing of another program between them. Otherwise the user's screen would be in the picture.
+    fn is_behind(&self, program: u32) -> bool {
+        const OWN: usize = 2;
+        let Some(below) =
+            CGWindowListCopyWindowInfo(CGWindowListOption::OptionOnScreenBelowWindow, program)
+        else {
+            return false;
+        };
+        let below: CFRetained<CFArray<CFDictionary<CFString, CFType>>> =
+            unsafe { CFRetained::cast_unchecked(below) };
+        let number = |window: &CFDictionary<CFString, CFType>, name: &str| {
+            window
+                .get(&CFString::from_str(name))
+                .and_then(|value| value.downcast_ref::<CFNumber>()?.as_i64())
+        };
+        let own = i64::from(std::process::id());
+        let backdrop = self.0.windowNumber() as i64;
+        for (seen, window) in below.iter().enumerate() {
+            if number(&window, "kCGWindowNumber") == Some(backdrop) {
+                return seen < OWN;
+            }
+            if number(&window, "kCGWindowOwnerPID") != Some(own) {
+                return false;
+            }
+        }
+        false
+    }
+
     pub fn keep(&self, program: u32, path: &str) -> bool {
-        if !self.0.isVisible() || !self.0.isOpaque() {
+        if !self.0.isVisible() || !self.0.isOpaque() || !self.is_behind(program) {
             return false;
         }
         let size = self.0.frame().size;

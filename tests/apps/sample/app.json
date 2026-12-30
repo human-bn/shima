@@ -1,0 +1,13 @@
+{
+  "id": "sample",
+  "name": "Sample",
+  "version": "1.0.0",
+  "library": 1,
+  "trial": true,
+  "icon": [["circle", { "cx": 12, "cy": 12, "r": 7 }]],
+  "window": { "width": 360, "height": 264, "least": 264 },
+  "extras": false,
+  "typesOnOpen": false,
+  "access": ["data", "details"],
+  "settings": [{ "key": "Size", "choices": ["Small", "Large"] }]
+}

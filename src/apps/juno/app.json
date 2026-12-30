@@ -1,0 +1,12 @@
+{
+  "id": "juno",
+  "name": "juno",
+  "version": "1.0.0",
+  "library": 1,
+  "icon": [["rect", { "x": 4, "y": 5, "width": 16, "height": 14, "rx": 3, "strokeDasharray": "3.2 2.6" }]],
+  "window": { "width": 420, "height": 480, "least": 320 },
+  "extras": true,
+  "typesOnOpen": false,
+  "access": ["data", "details", "copy", "link", "prompt", "work", "capture", "provider"],
+  "settings": []
+}

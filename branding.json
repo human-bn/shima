@@ -1,4 +1,8 @@
 {
   "name": "Shima",
-  "identifier": "com.example.shima"
+  "identifier": "com.example.shima",
+  "updates": {
+    "addresses": [],
+    "key": ""
+  }
 }

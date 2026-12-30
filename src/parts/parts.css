@@ -198,6 +198,7 @@
   justify-content: flex-start;
   border-radius: calc(var(--switch-height) / 2);
   background: var(--control-border);
+  transition: background-color var(--medium) var(--curve);
 }
 
 .switch[aria-checked="true"] {
@@ -398,4 +399,267 @@
 .label[data-seen="true"] {
   opacity: 1;
   transition: opacity var(--small) var(--curve);
+}
+
+.segmented[data-small="true"] {
+  height: var(--compact);
+  flex: none;
+  border-radius: var(--compact-corner);
+}
+
+.segmented[data-small="true"] .part {
+  flex: none;
+  padding: 0 var(--segment-text);
+  border-radius: var(--segment-corner);
+}
+
+.segmented[data-wide="true"] .part {
+  flex: 1 1 auto;
+}
+
+.button:is(.done, .danger, .main) {
+  height: var(--compact);
+  padding: 0 var(--compact-edge);
+  border-radius: var(--compact-corner);
+}
+
+.button.done {
+  margin-right: calc(var(--compact-edge) * -1);
+}
+
+.button.done:hover {
+  background: var(--hover);
+}
+
+.button.done:active {
+  background: var(--selected);
+}
+
+.button.danger {
+  border: var(--border) solid var(--red-text);
+  background: var(--red-tint);
+  color: var(--red-text);
+}
+
+.button.danger:hover {
+  background: var(--hover);
+}
+
+.button.danger:active {
+  background: var(--selected);
+}
+
+.button.main {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 500;
+}
+
+.button.main:hover {
+  background: var(--accent-hover);
+}
+
+.button.main:active {
+  background: var(--accent-pressed);
+}
+
+.button.stop {
+  background: var(--red-button);
+  color: var(--on-accent);
+  font-weight: 500;
+}
+
+.button.stop:hover {
+  background: var(--stop-hover);
+}
+
+.button.stop:active {
+  background: var(--stop-pressed);
+}
+
+.fade-holder {
+  position: relative;
+  display: inline-flex;
+}
+
+.fade-old {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: fade-out var(--small) var(--curve) both;
+}
+
+.fade-new {
+  animation: fade-in var(--small) var(--curve) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.picker-place {
+  position: relative;
+  flex: none;
+}
+
+.small-picker {
+  height: var(--compact);
+  gap: var(--space-1);
+  padding: 0 var(--picker-end) 0 var(--compact-edge);
+  border: var(--border) solid var(--control-border);
+  border-radius: var(--compact-corner);
+  background: var(--control-color);
+}
+
+.small-picker:hover {
+  background: var(--hover);
+}
+
+.small-picker:active {
+  background: var(--selected);
+}
+
+.small-picker .icon {
+  width: var(--icon-tiny);
+  height: var(--icon-tiny);
+  color: var(--secondary);
+}
+
+.small-picker[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--control-color);
+}
+
+.small-picker[aria-expanded="true"] .icon {
+  transform: rotate(180deg);
+}
+
+.menu.floating {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  width: var(--font-menu);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--small) var(--curve),
+    visibility var(--small) step-end;
+}
+
+.menu.floating[data-above="true"] {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
+}
+
+.menu.floating[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+  animation: menu-in var(--medium) var(--curve) backwards;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--menu-up));
+  }
+}
+
+.veil {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--veil-corner);
+  background: var(--dim);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--small) var(--curve),
+    visibility var(--small) step-end;
+}
+
+.veil[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--small) var(--curve);
+}
+
+.prompt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: var(--prompt);
+  box-sizing: border-box;
+  padding: var(--space-4);
+  border: var(--border) solid var(--window-border);
+  border-radius: var(--prompt-corner);
+  background: var(--solid);
+  box-shadow: var(--menu-shadow);
+}
+
+.veil[data-open="true"] .prompt {
+  animation: prompt-in var(--medium) var(--curve) backwards;
+}
+
+@keyframes prompt-in {
+  from {
+    transform: scale(var(--prompt-scale));
+  }
+}
+
+.prompt-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.prompt-text > span {
+  position: relative;
+  top: calc(var(--text-rise) * -1);
+  height: var(--cap-height);
+  line-height: var(--cap-height);
+}
+
+.prompt .button {
+  padding-bottom: calc(var(--text-rise) * 2);
+}
+
+.prompt-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.prompt-buttons .button {
+  width: 100%;
+}
+
+.button.skip {
+  padding: 0 var(--space-2);
+  color: var(--secondary);
+}
+
+.button.skip:hover {
+  background: var(--hover);
+  color: var(--text-color);
+}
+
+.button.skip:active {
+  background: var(--selected);
 }

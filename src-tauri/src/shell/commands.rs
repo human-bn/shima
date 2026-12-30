@@ -1,0 +1,317 @@
+use std::sync::atomic::Ordering;
+
+use serde::Deserialize;
+use serde_json::{Value, json};
+use tauri::{AppHandle, Manager, State, ipc::Channel};
+
+use super::{
+    Order, Program, Target, apply, care, chosen, go, held, leave, left, on_main, open_first,
+    opened, return_to_start, start_again, system, take_shortcut, tell, tray_drawn,
+};
+use crate::{
+    details,
+    gate::{self, Work},
+    keys::Keys,
+    math::{self, Row, Rows},
+    notes::{self, Setup},
+    settings,
+    updates::Updates,
+};
+
+/// The page follows the program again after it was started anew.
+#[tauri::command]
+pub fn follow_program(app: AppHandle, program: State<Program>, orders: Channel<Order>) {
+    *held(&program.orders) = Some(orders);
+    on_main(&app, |app| {
+        tell(app);
+        let program = app.state::<Program>();
+        program.tray.store(false, Ordering::Release);
+        let layout = held(&program.layout).clone();
+        match layout {
+            Some(plan) if program.is_open() => {
+                let view = held(&program.view).clone();
+                program.send(Order::Show {
+                    run: program.run.load(Ordering::Acquire),
+                    began: 0.0,
+                    plan,
+                    target: Some(Target {
+                        view,
+                        tab: None,
+                        item: None,
+                    }),
+                    tip: false,
+                });
+            }
+            _ => return_to_start(app),
+        }
+    });
+}
+
+#[tauri::command]
+pub fn change_view(app: AppHandle, program: State<Program>, view: String, run: u64) {
+    let known = held(&program.layout)
+        .as_ref()
+        .is_some_and(|layout| layout.views.contains_key(&view));
+    if known && program.is_open() && run == program.run.load(Ordering::Acquire) {
+        held(&program.view).clone_from(&view);
+        on_main(&app, move |app| {
+            system::change_view(app, &view);
+            opened(app, &view);
+        });
+    }
+}
+
+#[tauri::command]
+pub fn close(app: AppHandle) {
+    on_main(&app, leave);
+}
+
+/// The page tells that its own closing movement is over. Only Windows needs this.
+#[tauri::command]
+pub fn closed(app: AppHandle, run: u64) {
+    on_main(&app, move |app| left(app, run));
+}
+
+#[tauri::command]
+pub fn rested(app: AppHandle, program: State<Program>, run: u64) {
+    let tray = program.tray.load(Ordering::Acquire);
+    if !program.is_open() && !tray && run == program.run.load(Ordering::Acquire) {
+        on_main(&app, |app| {
+            system::rest(app);
+            let first = !app.state::<Program>().ready.swap(true, Ordering::AcqRel);
+            if first {
+                open_first(app);
+            }
+            care::remind(app);
+        });
+    }
+}
+
+#[tauri::command]
+pub fn quit(app: AppHandle) {
+    app.exit(0);
+}
+
+/// Changes one setting of the program, or of an app if one is named.
+#[tauri::command]
+pub fn change_setting(app: AppHandle, of: Option<String>, key: String, value: Value) {
+    let settings = app.state::<settings::Held>();
+    let next = match &of {
+        Some(own) => settings.change_own(own, &key, value),
+        None => settings.change(&key, value),
+    };
+    if let Some(next) = next {
+        on_main(&app, move |app| {
+            if of.as_deref() == Some(math::APP) {
+                app.state::<Rows>().follow_settings(&next);
+            }
+            apply(app, &next);
+            system::login(app, next.login);
+            tell(app);
+        });
+    }
+}
+
+/// While the user chooses new keys, the old ones do nothing.
+#[tauri::command]
+pub fn wait_for_keys(app: AppHandle, waiting: bool) {
+    on_main(&app, move |app| {
+        if waiting {
+            held(&app.state::<super::HeldShortcut>().shortcut).take();
+        } else {
+            let _ = take_shortcut(app, &chosen(app).shortcut);
+            tell(app);
+        }
+    });
+}
+
+/// Tells whether the new keys count now. If they are taken, the old ones return.
+#[tauri::command]
+pub async fn choose_keys(app: AppHandle, keys: Keys) -> bool {
+    if !keys.is_possible() {
+        return false;
+    }
+    let (sender, receiver) = std::sync::mpsc::channel();
+    on_main(&app, move |app| {
+        let works = take_shortcut(app, &keys).is_ok();
+        if works {
+            app.state::<settings::Held>()
+                .change("shortcut", json!(keys));
+        } else {
+            let _ = take_shortcut(app, &chosen(app).shortcut);
+        }
+        tell(app);
+        let _ = sender.send(works);
+    });
+    receiver.recv().unwrap_or(false)
+}
+
+#[tauri::command]
+pub fn draw_tray(app: AppHandle, run: u64, height: f64) {
+    on_main(&app, move |app| tray_drawn(app, run, height));
+}
+
+#[tauri::command]
+pub fn close_tray(app: AppHandle) {
+    on_main(&app, super::close_tray);
+}
+
+/// A click in the right-click panel.
+#[derive(Deserialize)]
+#[serde(tag = "do", rename_all = "kebab-case")]
+pub enum Choice {
+    /// Opens the program, at a target if there is one.
+    Open {
+        target: Option<Target>,
+    },
+    /// Presses the button of a detail. The panel stays open.
+    Press {
+        app: String,
+        detail: String,
+    },
+    /// Installs the update that is ready.
+    Restart,
+    Quit,
+}
+
+#[tauri::command]
+pub fn choose_tray(app: AppHandle, choice: Choice) {
+    on_main(&app, move |app| match choice {
+        Choice::Open { target } => {
+            super::close_tray(app);
+            // "Check for updates" opens its row and begins at once.
+            if target
+                .as_ref()
+                .is_some_and(|target| target.item.as_deref() == Some("update"))
+            {
+                app.state::<Updates>().check(true);
+            }
+            go(app, target);
+        }
+        Choice::Press { app: own, detail } => press_detail(app, &own, &detail),
+        Choice::Restart => care::restart_to_update(app),
+        Choice::Quit => app.exit(0),
+    });
+}
+
+/// Copy works for every app. Every other button belongs to the work of the app.
+fn press_detail(app: &AppHandle, own: &str, id: &str) {
+    let all = app.state::<details::Held>().now();
+    let Some(detail) = all
+        .get(own)
+        .and_then(|list| list.iter().find(|one| one.id == id))
+    else {
+        return;
+    };
+    match detail.button {
+        Some(details::Button::Copy) => {
+            let text = detail.copy.as_ref().or(detail.value.as_ref());
+            system::copy(text.unwrap_or(&detail.name));
+        }
+        Some(_) => app.state::<gate::Works>().press(own, id),
+        None => {}
+    }
+}
+
+#[tauri::command]
+pub fn end_tip(app: AppHandle) {
+    on_main(&app, super::end_tip);
+}
+
+/// A step in the setup of Juno.
+#[tauri::command]
+pub fn setup_step(app: AppHandle, step: Setup, skip: bool) {
+    on_main(&app, move |app| {
+        let notes = app.state::<notes::Held>();
+        match step {
+            Setup::Allow if skip => notes.change(|notes| notes.setup = Setup::Connect),
+            Setup::Allow => {
+                system::ask_for_recording(app);
+                notes.change(|notes| notes.setup = Setup::Restart);
+            }
+            Setup::Restart => {
+                notes.change(|notes| notes.setup = Setup::Connect);
+                return start_again(app);
+            }
+            Setup::Connect => {}
+        }
+        tell(app);
+    });
+}
+
+#[tauri::command]
+pub fn check_updates(updates: State<Updates>) {
+    updates.check(true);
+}
+
+#[tauri::command]
+pub fn restart_to_update(app: AppHandle) {
+    care::restart_to_update(&app);
+}
+
+#[tauri::command]
+pub fn delete_all(app: AppHandle) {
+    on_main(&app, care::delete_all);
+}
+
+/// The single place through which an app reaches the system.
+#[tauri::command]
+pub fn ask(
+    app: AppHandle,
+    from: String,
+    library: u32,
+    order: Value,
+) -> Result<Value, &'static str> {
+    let work = gate::check(&from, library, order)?;
+    let works = app.state::<gate::Works>();
+    Ok(match work {
+        Work::Save { content } => json!(works.save(&from, &content)),
+        Work::Load {} => works.load(&from),
+        Work::Details { list } => {
+            if app.state::<details::Held>().set(&from, list) {
+                on_main(&app, tell);
+            }
+            care::remind(&app);
+            Value::Null
+        }
+        Work::Copy { text } => {
+            on_main(&app, move |_| system::copy(&text));
+            Value::Null
+        }
+        Work::OpenLink { address } => {
+            on_main(&app, move |app| system::open_link(app, &address));
+            Value::Null
+        }
+    })
+}
+
+/// Tells the page every answer of the engine, and gives it the saved rows.
+#[tauri::command]
+pub fn follow_math(app: AppHandle, program: State<Program>, news: Channel<Value>) -> Vec<Row> {
+    let channel = news.clone();
+    *held(&program.math) = Some(news);
+    let rows = app.state::<Rows>();
+    let handle = app.clone();
+    rows.follow(
+        move |reports| {
+            let _ = channel.send(json!({ "reports": reports }));
+        },
+        move |detail| {
+            let list = detail.into_iter().collect();
+            if handle.state::<details::Held>().set(math::APP, list) {
+                on_main(&handle, tell);
+            }
+        },
+    );
+    rows.saved()
+}
+
+#[tauri::command]
+pub fn set_rows(state: State<Rows>, rows: Vec<Row>, change: u64) -> Vec<u64> {
+    state.set(rows, change)
+}
+
+#[tauri::command]
+pub fn read_text(text: &str) -> Vec<String> {
+    math::read(text)
+}

@@ -1,18 +1,26 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod apps;
+mod crash;
+mod details;
 #[cfg(feature = "test-entrance")]
 mod entrance;
+mod gate;
 mod keys;
 #[cfg_attr(windows, allow(dead_code))]
 mod look;
 #[cfg(target_os = "macos")]
 mod mac;
 mod math;
+mod net;
+mod notes;
 #[cfg_attr(windows, allow(dead_code))]
 mod place;
+mod settings;
 mod shell;
 mod single;
 mod store;
+mod updates;
 #[cfg(windows)]
 mod win;
 #[cfg(feature = "test-entrance")]
