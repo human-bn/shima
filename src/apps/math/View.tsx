@@ -1,17 +1,19 @@
 import { type CSSProperties, type PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import "./math.css";
 import type { ViewProps } from "../../apps";
 import { Icon, type IconName } from "../../icons";
 import { signs } from "../../keys";
 import look from "../../look.json";
 import { useLong } from "../../parts/long";
-import { followMath, setRows } from "../../system/bridge";
+import { followMath, readText, setRows } from "../../system/bridge";
 import texts from "../../texts.json";
 import { times } from "../../times";
 import type { News, Outcome } from "./answers";
 import { type Curve, curveOf } from "./curve";
 import type { Field } from "./Input";
 import { Line, type Motion } from "./Line";
+import { inOrder } from "./order";
 import { type Action, act, most, type Row, type Sheet, start } from "./sheet";
 
 const curve: Curve = curveOf(look.curve);
@@ -180,15 +182,29 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
     place.current = null;
   }, [seen, active]);
 
+  const order = useRef(inOrder()).current;
+  /** The next task needs the cursor in its new row. */
+  const soon = useCallback((action: Action) => flushSync(() => run(action)), [run]);
   const step = useCallback(
-    (id: number, down: boolean) => {
-      const { rows } = now.current;
-      const next = rows[rows.findIndex((row) => row.id === id) + (down ? 1 : -1)];
-      if (next) run({ do: "enter", id: next.id });
-    },
-    [run],
+    (id: number, down: boolean) =>
+      order(() => {
+        const { rows, active } = now.current;
+        const next = rows[rows.findIndex((row) => row.id === (active ?? id)) + (down ? 1 : -1)];
+        if (next) soon({ do: "enter", id: next.id });
+      }),
+    [order, soon],
   );
-  const add = useCallback((id: number | null) => run({ do: "add", after: id }), [run]);
+  const add = useCallback((id: number | null) => order(() => soon({ do: "add", after: id && (now.current.active ?? id) })), [order, soon]);
+  const paste = useCallback(
+    (id: number, lines: string) =>
+      order(async () => {
+        const texts = await readText(lines);
+        const at = now.current.active ?? id;
+        if (texts.length === 1 && texts[0]) fields.current.get(at)?.insert(texts[0]);
+        else if (texts.length) soon({ do: "paste", id: at, texts });
+      }),
+    [order, soon],
+  );
   const settle = useCallback((id: number) => {
     setShown((before) => before.filter((one) => one.row.id !== id || one.motion !== "leaves").map((one) => (one.row.id === id ? { ...one, motion: null } : one)));
   }, []);
@@ -335,6 +351,7 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
                     motion={motion}
                     fields={fields}
                     run={run}
+                    onPaste={paste}
                     onReturn={add}
                     onStep={step}
                     onGrab={grab}

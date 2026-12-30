@@ -1,9 +1,9 @@
 import { type MouseEvent, type RefObject, useLayoutEffect, useRef } from "react";
-import { readText } from "../../system/bridge";
 import { drawing, type Formula, formula } from "./formula";
 
 export interface Field {
   focus(side?: "start" | "end"): void;
+  insert(latex: string): void;
 }
 
 interface Props {
@@ -15,7 +15,7 @@ interface Props {
   handle: RefObject<Map<number, Field>>;
   id: number;
   onChange: (text: string) => void;
-  onPaste: (texts: string[]) => void;
+  onPaste: (lines: string) => void;
   onEnter: () => void;
   onReturn: () => void;
   onStep: (down: boolean) => void;
@@ -52,17 +52,12 @@ export function Input({ name, text, active, handle, id, onChange, onPaste, onEnt
   useLayoutEffect(() => {
     if (!active) return;
     const part = add(place.current);
-    const paste = async (lines: string) => {
-      const texts = await readText(lines);
-      if (texts.length === 1 && texts[0]) made.insert(texts[0]);
-      else if (texts.length) news.current.onPaste(texts);
-    };
     const made = formula(part, known.current, {
       onChange: () => {
         known.current = made.latex();
         news.current.onChange(known.current);
       },
-      onPaste: (lines) => void paste(lines),
+      onPaste: (lines) => news.current.onPaste(lines),
       onEnter: () => news.current.onEnter(),
       onReturn: () => news.current.onReturn(),
       onUp: () => news.current.onStep(false),

@@ -23,6 +23,7 @@ interface Props {
   motion: Motion;
   fields: RefObject<Map<number, Field>>;
   run: (action: Action) => void;
+  onPaste: (id: number, lines: string) => void;
   onReturn: (id: number) => void;
   onStep: (id: number, down: boolean) => void;
   onGrab: (id: number, event: PointerEvent) => void;
@@ -32,7 +33,7 @@ interface Props {
 const nameOf = (text: string) => text.slice(0, text.indexOf("=")).trim();
 
 export const Line = memo(function Line(props: Props) {
-  const { row, place, outcome, slow, active, resting, alone, curve, motion, fields, run, onReturn, onStep, onGrab, onEnd } = props;
+  const { row, place, outcome, slow, active, resting, alone, curve, motion, fields, run, onPaste, onReturn, onStep, onGrab, onEnd } = props;
   const { id, text } = row;
   const value = numberOf(text);
   const calm = !active || resting;
@@ -58,7 +59,7 @@ export const Line = memo(function Line(props: Props) {
               active={active}
               handle={fields}
               onChange={(next) => run({ do: "type", id, text: next })}
-              onPaste={(all) => run({ do: "paste", id, texts: all })}
+              onPaste={(lines) => onPaste(id, lines)}
               onEnter={() => run({ do: "enter", id, here: true })}
               onReturn={() => onReturn(id)}
               onStep={(down) => onStep(id, down)}

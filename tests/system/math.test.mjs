@@ -211,6 +211,12 @@ test("pasted lines become rows, and one line goes to the cursor (MR12)", async (
   expect((await texts())[3]).toBe("2^{10}+2\\cdot3");
 }, 60000);
 
+test("a Return right after a paste waits for the pasted text (MR12)", async () => {
+  const { use, texts } = await math();
+  await use({ paste: "1+2" }, { press: "Enter" }, { paste: "3+4\n5+6" }, { press: "Enter" }, { paste: "7+8" }, { press: "Enter" }, { wait: 600 });
+  expect(await texts()).toEqual(["1+2", "3+4", "5+6", "7+8", ""]);
+}, 60000);
+
 test("a hundred formulas copied from eleven websites (MR12)", async () => {
   const formulas = JSON.parse(readFileSync(new URL("formulas.json", import.meta.url), "utf8"));
   expect([formulas.length, new Set(formulas.map(({ site }) => site)).size]).toEqual([100, 11]);
