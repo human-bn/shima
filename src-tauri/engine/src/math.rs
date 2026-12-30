@@ -68,6 +68,8 @@ struct State {
     tasks: VecDeque<Task>,
     told: HashMap<u64, u64>,
     letters: HashMap<u64, (String, BTreeSet<Name>)>,
+    /// The rows whose answer is still to come.
+    open: Vec<u64>,
     ending: bool,
 }
 
@@ -116,6 +118,7 @@ impl State {
         // The letters whose meaning is not known yet, because their row still calculates.
         let mut open: BTreeSet<Name> = BTreeSet::new();
         let mut reports = Vec::new();
+        self.open.clear();
         for place in 0..self.lines.len() {
             let line = self.lines[place].clone();
             if self
@@ -139,6 +142,8 @@ impl State {
                 );
             };
             if !used.is_disjoint(&open) {
+                self.open.push(line.id);
+                self.told.remove(&line.id);
                 self.stop(line.id);
                 close(&mut open);
                 continue;
@@ -178,6 +183,8 @@ impl State {
                 }
                 continue;
             }
+            self.open.push(line.id);
+            self.told.remove(&line.id);
             if self
                 .running
                 .get(&line.id)
@@ -308,9 +315,10 @@ impl Math {
         Self { shared, threads }
     }
 
-    /// Takes the whole sheet. Only rows that a change reaches are calculated again.
-    pub fn set(&self, lines: Vec<Line>, degrees: bool, change: u64) {
-        let reports = {
+    /// Takes the whole sheet and returns the rows whose answer is still to come. Only rows that a
+    /// change reaches are calculated again.
+    pub fn set(&self, lines: Vec<Line>, degrees: bool, change: u64) -> Vec<u64> {
+        let (reports, open) = {
             let mut state = lock(&self.shared);
             let gone: Vec<u64> = state
                 .running
@@ -331,12 +339,13 @@ impl Math {
             state.lines = lines;
             state.degrees = degrees;
             state.change = change;
-            state.plan()
+            (state.plan(), state.open.clone())
         };
         self.shared.news.notify_all();
         if !reports.is_empty() {
             (self.shared.report)(reports);
         }
+        open
     }
 
     /// How many rows have been calculated so far.

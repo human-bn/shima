@@ -1693,6 +1693,16 @@ struct Far<'a> {
     next: Option<X>,
 }
 
+/// Many slopes hold so many parts that giving them back would delay the end of a calculation.
+impl Drop for Far<'_> {
+    fn drop(&mut self) {
+        if self.levels.len() > 3 {
+            let levels = std::mem::take(&mut self.levels);
+            std::thread::spawn(move || drop(levels));
+        }
+    }
+}
+
 impl<'a> Far<'a> {
     fn new(solver: &'a Solver<'a>, x: &X) -> Self {
         Self {
@@ -1861,13 +1871,8 @@ pub fn refine(
     stop: &Stop,
 ) -> Result<Interval> {
     let at = |x: &Interval, formula: &X, p: u32| -> Result<Interval> {
-        let value = if x.low == x.high {
-            Value::Exact(x.low.to_fraction())
-        } else {
-            Value::Near(x.clone())
-        };
         Ok(Attempt::new(p, stop)
-            .with(name, value)
+            .with(name, Value::Near(x.clone()))
             .value(formula)?
             .interval(p))
     };

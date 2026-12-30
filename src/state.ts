@@ -39,7 +39,7 @@ export type Action =
   | { do: "settings"; open: boolean }
   | { do: "used" }
   | { do: "pointer" }
-  | { do: "tab"; back: boolean };
+  | { do: "tab"; back: boolean; inside?: number };
 
 const first: AppName[] = ["juno", "math", "converter"];
 
@@ -90,7 +90,7 @@ export function next(state: State, action: Action): State {
     case "pointer":
       return { ...state, numbers: false, ring: null };
     case "tab": {
-      const count = state.apps.length + 2;
+      const count = state.apps.length + 2 + (action.inside ?? 0);
       const from = state.ring ?? (action.back ? 0 : -1);
       return { ...state, numbers: false, ring: (from + (action.back ? -1 : 1) + count) % count };
     }

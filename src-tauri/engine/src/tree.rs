@@ -244,6 +244,16 @@ impl E {
         }
     }
 
+    /// Whether formulas stand inside each other more often than the limit.
+    pub fn deeper_than(&self, limit: usize) -> bool {
+        if limit == 0 {
+            return true;
+        }
+        let mut deeper = false;
+        self.each(&mut |x| deeper = deeper || x.deeper_than(limit - 1));
+        deeper
+    }
+
     /// The number of parts, up to a limit.
     pub fn size(&self, limit: usize) -> usize {
         let mut count = 1;

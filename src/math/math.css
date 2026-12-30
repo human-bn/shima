@@ -1,0 +1,763 @@
+.math {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: flex;
+}
+
+.math-rows {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.math-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--bar);
+  flex: none;
+  box-sizing: border-box;
+  padding: 0 var(--space-2);
+}
+
+.math-bar .space {
+  flex: 1;
+}
+
+.button.clear {
+  padding-bottom: calc(var(--text-up) * 2);
+  transition:
+    background-color var(--small) var(--curve),
+    color var(--small) var(--curve),
+    opacity var(--small) var(--curve);
+}
+
+.button.clear[data-seen="false"] {
+  opacity: 0;
+}
+
+.button.clear[data-back="true"] {
+  transition-duration: var(--small), var(--small), var(--medium);
+}
+
+.math-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.math-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.lines {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: var(--border) solid var(--line-color);
+}
+
+.lines-old {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+
+.holder {
+  position: relative;
+}
+
+.slot,
+.area {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.clip {
+  min-width: 0;
+  min-height: 0;
+}
+
+.slot[data-motion="enters"] {
+  animation: opens var(--medium) var(--curve);
+}
+
+.slot[data-motion="leaves"] {
+  animation: closes var(--medium) var(--curve) forwards;
+  pointer-events: none;
+}
+
+.area[data-opens="true"] {
+  animation: opens var(--small) var(--curve);
+}
+
+.area[data-opens="true"][data-word="true"] {
+  animation-duration: var(--medium);
+}
+
+.slot[data-motion] > .clip,
+.area[data-opens="true"] > .clip {
+  overflow: hidden;
+}
+
+@keyframes opens {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes closes {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+.line {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--number) minmax(0, 1fr);
+  column-gap: var(--space-1);
+  row-gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  border-top: var(--border) solid var(--line-color);
+  transition: background-color var(--small) var(--curve);
+}
+
+.line[data-active="true"] {
+  background: var(--focused);
+}
+
+.number-ground {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--number);
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--small) var(--curve);
+}
+
+.number {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: baseline;
+  position: relative;
+  top: calc(var(--number-up) * -1);
+  text-align: center;
+  font-size: var(--text-small);
+  line-height: var(--line-small);
+  color: var(--secondary);
+  pointer-events: none;
+  transition: color var(--small) var(--curve);
+}
+
+.line[data-active="true"] {
+  > .number-ground {
+    opacity: 1;
+  }
+
+  > .number {
+    color: var(--on-accent);
+    font-weight: 500;
+  }
+}
+
+.swap {
+  position: relative;
+  display: inline-block;
+}
+
+.swap[data-wide="true"],
+.swap[data-wide="true"] > .swap-new {
+  display: block;
+}
+
+.swap-old {
+  position: absolute;
+  inset: 0;
+  animation: vanishes var(--small) var(--curve) forwards;
+}
+
+.swap[data-moves="true"] > .swap-new {
+  animation: fades var(--small) var(--curve);
+}
+
+.swap[data-moves="true"][data-slow="true"] > .swap-new {
+  animation-duration: var(--medium);
+}
+
+@keyframes fades {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vanishes {
+  to {
+    opacity: 0;
+  }
+}
+
+.line-top {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: baseline;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--line-math);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+}
+
+.formula[data-before] .mq-root-block {
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--solid) var(--fade));
+  mask-image: linear-gradient(to right, transparent, var(--solid) var(--fade));
+}
+
+.formula[data-after] .mq-root-block {
+  -webkit-mask-image: linear-gradient(to left, transparent, var(--solid) var(--fade));
+  mask-image: linear-gradient(to left, transparent, var(--solid) var(--fade));
+}
+
+.formula[data-before][data-after] .mq-root-block {
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--solid) var(--fade) calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(to right, transparent, var(--solid) var(--fade) calc(100% - var(--fade)), transparent);
+}
+
+.graph-icon,
+.delete,
+.answer,
+.fraction-button,
+.offer,
+.slider-end,
+.strip-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.graph-icon {
+  width: var(--graph-icon);
+  height: var(--compact);
+  border-radius: var(--label-corner);
+}
+
+.delete {
+  width: var(--compact);
+  height: var(--compact);
+  margin-right: calc(var(--delete-edge) * -1);
+  border-radius: var(--compact-corner);
+  color: var(--faint);
+}
+
+.line[data-active="true"] .delete {
+  color: var(--secondary);
+}
+
+.graph-icon,
+.delete,
+.offer,
+.fraction-button {
+  transition:
+    background-color var(--small) var(--curve),
+    border-color var(--small) var(--curve),
+    color var(--small) var(--curve);
+}
+
+.graph-icon:hover,
+.delete:hover,
+.offer:hover {
+  background: var(--hover);
+}
+
+.delete:hover {
+  color: var(--text-color);
+}
+
+.graph-icon:active,
+.delete:active,
+.offer:active,
+.fraction-button:active,
+.strip-button:active {
+  background: var(--selected);
+}
+
+.delete .icon,
+.offer .icon,
+.word .icon,
+.strip-button .icon {
+  width: var(--icon-small);
+  height: var(--icon-small);
+  flex: none;
+}
+
+.graph-icon[data-curve="1"] {
+  color: var(--curve-1);
+}
+
+.graph-icon[data-curve="2"] {
+  color: var(--curve-2);
+}
+
+.graph-icon[data-curve="3"] {
+  color: var(--curve-3);
+}
+
+.graph-icon[data-curve="4"] {
+  color: var(--curve-4);
+}
+
+.graph-icon[data-curve="5"] {
+  color: var(--curve-5);
+}
+
+.graph-icon[data-curve="6"] {
+  color: var(--curve-6);
+}
+
+.graph-icon[data-curve="7"] {
+  color: var(--curve-7);
+}
+
+.graph-icon[data-curve="8"] {
+  color: var(--curve-8);
+}
+
+.area {
+  grid-column: 2;
+}
+
+.answers {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--answer);
+}
+
+.group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.group[data-long="true"] {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.equals,
+.answer,
+.offer i,
+.word i {
+  font-family: var(--formula-font);
+}
+
+.equals,
+.answer {
+  font-size: var(--text-math);
+  line-height: var(--line-math);
+  white-space: nowrap;
+}
+
+.equals {
+  margin-right: calc(var(--equals) * -1);
+}
+
+.aside,
+.word {
+  color: var(--secondary);
+}
+
+.aside,
+.offer > span,
+.slider-end,
+.slider-field > span:not(.slider-cursor) {
+  position: relative;
+  top: calc(var(--text-up) * -1);
+}
+
+.answer {
+  position: relative;
+  height: var(--answer);
+  border: var(--border) solid var(--control-border);
+  border-radius: var(--compact-corner);
+  padding: 0 var(--space-2);
+  background: var(--control-color);
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--copied) var(--curve),
+    border-color var(--copied) var(--curve),
+    color var(--copied) var(--curve);
+}
+
+.answer:has(.fraction) {
+  height: auto;
+  min-height: var(--answer);
+  padding: var(--answer-raised) var(--space-2);
+}
+
+.answer i:first-child {
+  margin-right: var(--letter-gap);
+}
+
+.answer sup {
+  font-size: var(--answer-power);
+  line-height: 0;
+}
+
+.answer-text {
+  min-width: 0;
+}
+
+.answer::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--border) * -1);
+  box-sizing: border-box;
+  border: var(--border) solid var(--green);
+  border-radius: var(--compact-corner);
+  box-shadow: 0 0 0 var(--border) var(--green);
+  opacity: 0;
+  transition: opacity var(--small) var(--curve);
+}
+
+.answer:hover::before {
+  opacity: 1;
+}
+
+.answer[data-copied="true"] {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--on-green);
+  transition-duration: var(--small);
+}
+
+.answer[data-copied="true"]::before {
+  opacity: 0;
+}
+
+.answer[data-long="true"] {
+  max-width: var(--list-width);
+  overflow: hidden;
+}
+
+.long {
+  display: flex;
+  min-width: 0;
+  overflow: auto hidden;
+
+  > span {
+    flex: none;
+  }
+}
+
+.long::-webkit-scrollbar {
+  display: none;
+}
+
+.long[data-after="true"] {
+  -webkit-mask-image: linear-gradient(to left, transparent, var(--solid) var(--list-fade));
+  mask-image: linear-gradient(to left, transparent, var(--solid) var(--list-fade));
+}
+
+.long[data-before="true"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--solid) var(--list-fade));
+  mask-image: linear-gradient(to right, transparent, var(--solid) var(--list-fade));
+}
+
+.long[data-before="true"][data-after="true"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--solid) var(--list-fade) calc(100% - var(--list-fade)), transparent);
+  mask-image: linear-gradient(to right, transparent, var(--solid) var(--list-fade) calc(100% - var(--list-fade)), transparent);
+}
+
+.fraction {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  font-size: var(--formula-fraction);
+  line-height: var(--formula-fraction-line);
+  text-align: center;
+  vertical-align: middle;
+
+  > span {
+    padding: 0 var(--formula-side);
+  }
+
+  > span:first-child {
+    border-bottom: var(--formula-line) solid;
+    padding-bottom: var(--formula-line);
+  }
+}
+
+.fraction-button {
+  width: var(--answer);
+  height: var(--answer);
+  border: var(--border) solid var(--control-border);
+  border-radius: var(--compact-corner);
+  background: var(--control-color);
+  color: var(--text-color);
+  font-family: var(--formula-font);
+  font-style: italic;
+
+  > .fraction {
+    font-size: var(--fraction-sign);
+    line-height: var(--fraction-sign-line);
+  }
+}
+
+.fraction-button:hover {
+  background: var(--hover);
+}
+
+.fraction-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.word {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--button-gap);
+  height: var(--line);
+
+  > .icon {
+    color: var(--red-text);
+  }
+
+  > span {
+    position: relative;
+    top: calc(var(--text-up) * -1);
+  }
+
+  i {
+    font-size: var(--word-letter);
+  }
+}
+
+.word[data-tall="true"] {
+  height: var(--compact);
+}
+
+.word[data-word="endless"] > span {
+  top: 0;
+}
+
+.offers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.offers-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.offer {
+  height: var(--compact);
+  gap: var(--space-1);
+  border: var(--border) dashed var(--strong);
+  border-radius: var(--offer-corner);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  color: var(--text-color);
+
+  i {
+    margin-left: var(--offer-gap);
+    font-size: var(--offer-letter);
+  }
+}
+
+.slider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--slider);
+  font-size: var(--text-small);
+  color: var(--secondary);
+}
+
+.slider-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: var(--slider);
+  outline: none;
+  touch-action: none;
+
+  > .slider-thumb {
+    position: absolute;
+    top: calc((var(--slider) - var(--knob)) / 2);
+    width: var(--knob);
+    height: var(--knob);
+    box-sizing: border-box;
+    margin-left: calc(var(--knob) / -2);
+    border: var(--border) solid var(--thumb-border);
+    border-radius: 50%;
+    background: var(--thumb);
+    box-shadow: var(--thumb-shadow);
+    transition: background-color var(--small) var(--curve);
+  }
+}
+
+.slider-track::before,
+.slider-fill {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc((var(--slider) - var(--track)) / 2);
+  height: var(--track);
+  border-radius: calc(var(--track) / 2);
+  background: var(--control-border);
+}
+
+.slider-track > .slider-fill {
+  right: auto;
+  background: var(--accent);
+}
+
+.slider-track[data-held="true"] > .slider-thumb {
+  background: var(--secondary);
+}
+
+.slider-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: var(--end-width);
+  height: var(--end-height);
+  box-sizing: border-box;
+  overflow: hidden;
+  border: var(--border) solid var(--accent);
+  border-radius: var(--end-corner);
+  padding: 0 var(--end-corner);
+  background: var(--control-color);
+  color: var(--text-color);
+  white-space: pre;
+
+  > input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    opacity: 0;
+    font: inherit;
+  }
+}
+
+.slider-place {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+.slider-was {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+  animation: vanishes var(--small) var(--curve) forwards;
+}
+
+.slider-place[data-moves="true"] > .slider-field {
+  animation: fades var(--small) var(--curve);
+}
+
+.slider-place[data-moves="true"] > .slider-end {
+  animation: fades var(--medium) var(--curve);
+}
+
+.slider-field[data-wrong="true"] {
+  border-color: var(--red-text);
+}
+
+.slider-cursor {
+  flex: none;
+  width: var(--end-cursor);
+  height: var(--end-cursor-height);
+  margin: 0 calc(var(--end-cursor) * -1) 0 0;
+  background: var(--accent);
+}
+
+.slider-cursor:has(+ span:empty) {
+  margin: 0 0 0 var(--end-cursor-gap);
+}
+
+.scrollbar {
+  position: absolute;
+  top: calc(var(--bar) + var(--space-2));
+  right: var(--scrollbar-edge);
+  bottom: var(--scrollbar-end);
+  width: var(--scrollbar-width);
+  pointer-events: none;
+
+  > span {
+    position: absolute;
+    inset: 0 0 auto;
+    border-radius: calc(var(--scrollbar-width) / 2);
+    background: var(--scrollbar);
+    pointer-events: auto;
+  }
+}
+
+.strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--strip);
+  flex: none;
+  border-left: var(--border) solid var(--control-border);
+  background:
+    linear-gradient(to bottom, var(--line-color) var(--border), transparent var(--border)) 0 var(--grid-shift) / 100% var(--grid),
+    linear-gradient(to right, var(--line-color) var(--border), transparent var(--border)) var(--grid-shift) 0 / var(--grid) 100%,
+    var(--graph);
+}
+
+.strip-button {
+  position: relative;
+  width: var(--icon-button);
+  height: var(--icon-button);
+  border: var(--border) solid var(--window-border);
+  border-radius: 50%;
+  background: var(--glass);
+  box-shadow: var(--button-shadow);
+  color: var(--text-color);
+}
+
+.keys .math :is(button, .slider-track):focus-visible {
+  box-shadow:
+    0 0 0 var(--focus-gap) var(--solid),
+    0 0 0 var(--focus-ring) var(--text-color);
+}

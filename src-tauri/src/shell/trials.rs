@@ -187,6 +187,10 @@ mod only_here {
         });
     }
 
+    pub fn copied(app: &AppHandle) -> Option<String> {
+        ask(app, |_| crate::mac::clipboard::copied()).flatten()
+    }
+
     pub fn describe_icon(app: &AppHandle) -> Value {
         json!({
             "name": ask(app, |_| icon::name()).flatten(),
@@ -275,6 +279,10 @@ mod only_here {
 
     pub fn theme(_: &AppHandle, _: bool) {}
 
+    pub fn copied(_: &AppHandle) -> Option<String> {
+        None
+    }
+
     pub fn describe_icon(_: &AppHandle) -> Value {
         missing()
     }
@@ -313,6 +321,11 @@ pub fn open_entrance(app: AppHandle) {
                 only_here::theme(&app, light);
                 json!({ "light": light })
             }
+            Request::Clock { days } => {
+                app.state::<crate::math::Rows>().shift_clock(days);
+                json!({ "days": days })
+            }
+            Request::Copied => json!({ "text": only_here::copied(&app) }),
             Request::Icon => only_here::describe_icon(&app),
             Request::Open { longer, spot } => only_here::time_opening(&app, longer, spot),
             Request::Hold {

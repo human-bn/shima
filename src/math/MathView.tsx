@@ -1,0 +1,365 @@
+import { type CSSProperties, type PointerEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import "./math.css";
+import { Icon, type IconName } from "../icons";
+import look from "../look.json";
+import { followMath, setRows } from "../system/bridge";
+import texts from "../texts.json";
+import type { News, Outcome } from "./answers";
+import { type Curve, curveOf } from "./curve";
+import type { Field } from "./Input";
+import { Line, type Motion } from "./Line";
+import { type Action, act, most, type Row, type Sheet, start } from "./sheet";
+
+const curve: Curve = curveOf(look.curve);
+const { small, medium, large, follow: wait } = look.times;
+
+interface Shown {
+  row: Row;
+  motion: Motion;
+}
+
+/** The rows as they are drawn: also those that are just leaving. */
+function merge(shown: Shown[], rows: Row[]): Shown[] {
+  const known = new Map(shown.map((one) => [one.row.id, one]));
+  const next: Shown[] = rows.map((row) => {
+    const before = known.get(row.id);
+    return { row, motion: before && before.motion !== "leaves" ? before.motion : "enters" };
+  });
+  let place = 0;
+  for (const one of shown) {
+    const now = next.findIndex(({ row }) => row.id === one.row.id);
+    if (now >= 0) place = now + 1;
+    else next.splice(place++, 0, { ...one, motion: "leaves" });
+  }
+  return next;
+}
+
+interface Drag {
+  id: number;
+  from: number;
+  to: number;
+  height: number;
+  shift: number;
+}
+
+export function MathView({ seen, width, height }: { seen: boolean; width: number; height: number }) {
+  const [sheet, setSheet] = useState<Sheet>(start);
+  const [shown, setShown] = useState<Shown[]>(() => start.rows.map((row) => ({ row, motion: null })));
+  const [outcomes, setOutcomes] = useState<ReadonlyMap<number, Outcome>>(new Map());
+  const [slow, setSlow] = useState<ReadonlySet<number>>(new Set());
+  const [resting, setResting] = useState(true);
+  const [back, setBack] = useState(false);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const now = useRef(sheet);
+  const fields = useRef(new Map<number, Field>());
+  const scroller = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const change = useRef(0);
+  const answered = useRef(new Map<number, number>());
+  const timers = useRef({ rest: 0, dots: 0 });
+  const place = useRef<"start" | "end" | null>("end");
+
+  const show = useCallback((next: Sheet, whole: "fades" | "waits" | null) => {
+    const ids = new Set(now.current.rows.map(({ id }) => id));
+    const parts = list.current;
+    if (whole && parts && !next.rows.some(({ id }) => ids.has(id))) {
+      const old = parts.cloneNode(true) as HTMLElement;
+      old.classList.add("lines-old");
+      parts.after(old);
+      const easing = `cubic-bezier(${look.curve})`;
+      old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: small, easing, fill: "forwards" }).finished.then(() => old.remove());
+      const options = whole === "waits" ? { duration: small, delay: wait } : { duration: medium };
+      parts.animate([{ opacity: 0 }, { opacity: 1 }], { ...options, easing, fill: "backwards" });
+      setShown(next.rows.map((row) => ({ row, motion: null })));
+    } else setShown((before) => merge(before, next.rows));
+    now.current = next;
+    setSheet(next);
+  }, []);
+
+  const send = useCallback((rows: Row[]) => {
+    const number = ++change.current;
+    clearTimeout(timers.current.dots);
+    const sent = performance.now();
+    setRows(rows, number).then((open) => {
+      if (number !== change.current) return;
+      const waiting = () => open.filter((id) => (answered.current.get(id) ?? 0) < number);
+      setSlow((before) => (before.size ? new Set(waiting().filter((id) => before.has(id))) : before));
+      if (!waiting().length) return;
+      timers.current.dots = window.setTimeout(() => setSlow(new Set(waiting())), sent + look.waits.dots - performance.now());
+    });
+  }, []);
+
+  const run = useCallback(
+    (action: Action) => {
+      const before = now.current;
+      const next = act(before, action);
+      if (next === before) return;
+      setBack(action.do === "undo");
+      const whole = action.do === "clear" ? "waits" : action.do === "undo" || action.do === "redo" ? "fades" : null;
+      show(next, whole);
+      if (next.rows !== before.rows) send(next.rows);
+      if (action.do !== "type" && next.active !== before.active) place.current = "end";
+      if (action.do === "type") {
+        setResting(false);
+        clearTimeout(timers.current.rest);
+        timers.current.rest = window.setTimeout(() => setResting(true), look.waits.word);
+      }
+    },
+    [send, show],
+  );
+
+  useEffect(() => {
+    const take = (news: News) => {
+      if ("cleared" in news) {
+        run({ do: "load", rows: [] });
+        setOutcomes(new Map());
+        return;
+      }
+      for (const { id, change: number } of news.reports) answered.current.set(id, number);
+      setOutcomes((before) => new Map([...before, ...news.reports.map(({ id, outcome }) => [id, outcome] as const)]));
+      setSlow((before) => (news.reports.some(({ id }) => before.has(id)) ? new Set([...before].filter((id) => !news.reports.some((one) => one.id === id))) : before));
+    };
+    followMath<News, Row>(take).then((rows) => {
+      const next = act(now.current, { do: "load", rows });
+      now.current = next;
+      setSheet(next);
+      setShown(next.rows.map((row) => ({ row, motion: null })));
+      send(next.rows);
+    });
+  }, [run, send]);
+
+  const active = sheet.active;
+  useLayoutEffect(() => {
+    if (!seen || active === null) return;
+    fields.current.get(active)?.focus(place.current ?? undefined);
+    place.current = null;
+  }, [seen, active]);
+
+  const step = useCallback(
+    (id: number, down: boolean) => {
+      const { rows } = now.current;
+      const next = rows[rows.findIndex((row) => row.id === id) + (down ? 1 : -1)];
+      if (next) run({ do: "enter", id: next.id });
+    },
+    [run],
+  );
+  const add = useCallback((id: number | null) => run({ do: "add", after: id }), [run]);
+  const settle = useCallback((id: number) => {
+    setShown((before) => before.filter((one) => one.row.id !== id || one.motion !== "leaves").map((one) => (one.row.id === id ? { ...one, motion: null } : one)));
+  }, []);
+
+  useEffect(() => {
+    if (!seen) return;
+    const press = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+      const again = (key === "z" && event.shiftKey) || (key === "y" && event.ctrlKey);
+      if (!again && key !== "z") return;
+      if ((event.target as Element).matches?.(".slider-field input")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      run({ do: again ? "redo" : "undo" });
+    };
+    window.addEventListener("keydown", press, true);
+    return () => window.removeEventListener("keydown", press, true);
+  }, [seen, run]);
+
+  const grab = useCallback(
+    (id: number, event: PointerEvent) => {
+      const ground = event.currentTarget;
+      const slots = [...(list.current?.querySelectorAll<HTMLElement>(".slot:not([data-motion=leaves])") ?? [])];
+      const from = now.current.rows.findIndex((row) => row.id === id);
+      const own = slots[from];
+      if (!own) return;
+      const begin = event.clientY;
+      const middles = slots.map((slot) => slot.offsetTop + slot.offsetHeight / 2);
+      ground.setPointerCapture(event.pointerId);
+      let to = from;
+      let moves = false;
+      const move = ({ clientY }: globalThis.PointerEvent) => {
+        const shift = clientY - begin;
+        moves = moves || Math.abs(shift) > look.sizes["space-1"];
+        if (!moves) return;
+        const middle = (middles[from] ?? 0) + shift;
+        to = middles.filter((other, index) => index !== from && other < middle).length;
+        setDrag({ id, from, to, height: own.offsetHeight, shift });
+      };
+      const end = () => {
+        ground.removeEventListener("pointermove", move as EventListener);
+        ground.removeEventListener("lostpointercapture", end);
+        setDrag(null);
+        run({ do: "enter", id });
+        if (to !== from) run({ do: "move", id, to });
+      };
+      ground.addEventListener("pointermove", move as EventListener);
+      ground.addEventListener("lostpointercapture", end);
+    },
+    [run],
+  );
+
+  const total = useScroll(scroller, list, active, [shown, outcomes, slow, resting, height]);
+
+  const anything = sheet.rows.some(({ text }) => text);
+  const tool = (icon: IconName, label: "new-row" | "undo" | "redo", off: boolean, onPress: () => void) => (
+    <button type="button" className="part icon-button" data-label={texts[label]} aria-label={texts[label]} disabled={off} onClick={onPress}>
+      <Icon name={icon} />
+    </button>
+  );
+  const offsets = (index: number, id: number): CSSProperties | undefined => {
+    if (!drag) return undefined;
+    if (id === drag.id) return { transform: `translateY(${drag.shift}px)`, zIndex: 1 };
+    const up = index > drag.from && index <= drag.to;
+    const down = index < drag.from && index >= drag.to;
+    return { transform: `translateY(${up ? -drag.height : down ? drag.height : 0}px)`, transition: `transform ${large}ms var(--curve)` };
+  };
+  let number = 0;
+  let curves = 0;
+
+  return (
+    <div className="math" style={{ width, height }}>
+      <div className="math-rows">
+        <div className="math-bar">
+          {tool("add", "new-row", sheet.rows.length >= most, () => add(null))}
+          {tool("undo", "undo", !sheet.past.length, () => run({ do: "undo" }))}
+          {tool("redo", "redo", !sheet.future.length, () => run({ do: "redo" }))}
+          <span className="space" />
+          <button type="button" className="part button text clear" data-seen={anything} data-back={back} disabled={!anything} onClick={() => run({ do: "clear" })}>
+            {texts["clear-all"]}
+          </button>
+        </div>
+        <div
+          ref={scroller}
+          className="math-scroll"
+          onMouseDown={(event) => {
+            if (event.target instanceof Element && !event.target.closest(".line")) {
+              (document.activeElement as HTMLElement | null)?.blur();
+              run({ do: "enter", id: null });
+            }
+          }}
+        >
+          <ol ref={list} className="lines">
+            {shown.map(({ row, motion }, index) => {
+              if (motion !== "leaves") number++;
+              const outcome = outcomes.get(row.id) ?? null;
+              const drawn = outcome?.drawn && motion !== "leaves" ? curves++ : 0;
+              return (
+                <div key={row.id} className="holder" style={offsets(index, row.id)}>
+                  <Line
+                    row={row}
+                    place={motion === "leaves" ? number + 1 : number}
+                    outcome={outcome}
+                    slow={slow.has(row.id)}
+                    active={active === row.id}
+                    resting={active === row.id ? resting : true}
+                    alone={sheet.rows.length === 1 && !row.text}
+                    curve={drawn}
+                    motion={motion}
+                    fields={fields}
+                    run={run}
+                    onReturn={add}
+                    onStep={step}
+                    onGrab={grab}
+                    onEnd={settle}
+                  />
+                </div>
+              );
+            })}
+          </ol>
+        </div>
+        {total && <Scrollbar {...total} scroller={scroller} />}
+      </div>
+      <div className="strip">
+        <button type="button" className="strip-button" aria-label={texts["expand-graph"]}>
+          <Icon name="right" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface Total {
+  top: number;
+  share: number;
+}
+
+function Scrollbar({ top, share, scroller }: Total & { scroller: React.RefObject<HTMLDivElement | null> }) {
+  const grab = (event: PointerEvent<HTMLSpanElement>) => {
+    const part = scroller.current;
+    if (!part) return;
+    const bar = event.currentTarget;
+    const [begin, before] = [event.clientY, part.scrollTop];
+    const long = bar.parentElement?.clientHeight ?? 1;
+    bar.setPointerCapture(event.pointerId);
+    bar.onpointermove = ({ clientY }) => {
+      part.scrollTop = before + ((clientY - begin) / long) * part.scrollHeight;
+    };
+    bar.onlostpointercapture = () => {
+      bar.onpointermove = null;
+    };
+  };
+  return (
+    <div className="scrollbar">
+      <span style={{ top: `${top * 100}%`, height: `${share * 100}%` }} onPointerDown={grab} />
+    </div>
+  );
+}
+
+/** Keeps the row in use in sight and tells how much of the list is seen. */
+function useScroll(
+  scroller: React.RefObject<HTMLDivElement | null>,
+  list: React.RefObject<HTMLOListElement | null>,
+  active: number | null,
+  changes: unknown[],
+) {
+  const [total, setTotal] = useState<Total | null>(null);
+  const frame = useRef(0);
+  const last = useRef<number | null>(null);
+  useEffect(() => {
+    const part = scroller.current;
+    const parts = list.current;
+    if (!part || !parts) return;
+    const see = () => {
+      const { scrollTop, scrollHeight, clientHeight } = part;
+      setTotal((before) => {
+        if (scrollHeight <= clientHeight) return null;
+        const next = { top: scrollTop / scrollHeight, share: clientHeight / scrollHeight };
+        return before?.top === next.top && before.share === next.share ? before : next;
+      });
+    };
+    const size = new ResizeObserver(see);
+    size.observe(part);
+    size.observe(parts);
+    part.addEventListener("scroll", see);
+    return () => {
+      size.disconnect();
+      part.removeEventListener("scroll", see);
+    };
+  }, [scroller, list]);
+  useLayoutEffect(() => {
+    const part = scroller.current;
+    const row = active === null ? null : list.current?.querySelector<HTMLElement>(`[data-row="${active}"]`);
+    if (!part || !row) return;
+    const slot = row.closest<HTMLElement>(".holder");
+    if (!slot) return;
+    const top = slot.offsetTop;
+    const bottom = top + row.offsetHeight;
+    const begin = part.scrollTop;
+    const goal = top < begin ? top : bottom > begin + part.clientHeight ? Math.min(top, bottom - part.clientHeight) : begin;
+    const jumps = last.current === null;
+    last.current = active;
+    if (goal === begin) return;
+    cancelAnimationFrame(frame.current);
+    if (jumps) {
+      part.scrollTop = goal;
+      return;
+    }
+    const start = performance.now();
+    const draw = () => {
+      const share = Math.min(1, (performance.now() - start) / large);
+      part.scrollTop = begin + (goal - begin) * curve(share);
+      if (share < 1) frame.current = requestAnimationFrame(draw);
+    };
+    frame.current = requestAnimationFrame(draw);
+  }, [active, ...changes]);
+  return total;
+}

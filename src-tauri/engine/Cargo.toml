@@ -5,8 +5,15 @@ edition = "2024"
 license = "MIT"
 publish = false
 
+[features]
+test-questions = []
+
 [dependencies]
 num-bigint = { version = "=0.5.1", default-features = false, features = ["std"] }
+
+[[test]]
+name = "questions"
+required-features = ["test-questions"]
 
 [lints.rust]
 unsafe_code = "forbid"

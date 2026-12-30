@@ -1,0 +1,96 @@
+import { type Modifiers, press } from "./press";
+
+export type Step =
+  | { type: string; pause?: number }
+  | { press: string; with?: Modifiers }
+  | { click: string; at?: number }
+  | { drag: string; at?: number; from?: number; by: [number, number]; hold?: boolean }
+  | { enter: number }
+  | { leave: true }
+  | { scroll: number }
+  | { paste: string; page?: string }
+  | { wait: number }
+  | { until: string; count?: number }
+  | { value: string; into: string }
+  | { look: "rows" }
+  | { look: "time"; until: string }
+  | { look: "parts"; of: string };
+
+const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
+const text = (part: Element | null | undefined) => part?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+const visible = ".equals, .answer-text, .aside, .word, .offer, .slider-end, .dots";
+
+function part(selector: string, at = 0) {
+  const found = document.querySelectorAll<HTMLElement>(selector)[at];
+  if (!found) throw new Error(`there is no ${selector} ${at}`);
+  return found;
+}
+
+const rows = () =>
+  [...document.querySelectorAll('.slot:not([data-motion="leaves"]) .line')].map((line) => ({
+    number: text(line.querySelector(".number .swap-new")),
+    active: line.getAttribute("data-active") === "true",
+    answer: [...line.querySelectorAll(visible)]
+      .map((one) => (one.matches(".dots") ? "dots" : text(one)))
+      .join(" "),
+    drawn: line.querySelector(".graph-icon") !== null,
+  }));
+
+function point(on: HTMLElement, name: string, x: number, y: number) {
+  on.dispatchEvent(new PointerEvent(name, { clientX: x, clientY: y, pointerId: 1, isPrimary: true, bubbles: true, cancelable: true }));
+}
+
+async function drag(on: HTMLElement, from: number, [across, down]: [number, number], hold = false) {
+  const { left, top, width, height } = on.getBoundingClientRect();
+  const [x, y] = [left + width * from, top + height / 2];
+  on.setPointerCapture = () => {};
+  point(on, "pointerdown", x, y);
+  for (let share = 0.25; share <= 1; share += 0.25) {
+    point(on, "pointermove", x + across * share, y + down * share);
+    await pause(20);
+  }
+  if (!hold) point(on, "lostpointercapture", x + across, y + down);
+}
+
+async function until(selector: string, count = 1) {
+  const begin = performance.now();
+  while (document.querySelectorAll(selector).length < count) {
+    if (performance.now() - begin > 15000) throw new Error(`${selector} never came`);
+    await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+  return performance.now() - begin;
+}
+
+/** Uses Math as a person does and tells what the rows show. */
+export async function math(steps: Step[]) {
+  const seen: unknown[] = [];
+  for (const step of steps) {
+    await pause(0);
+    if ("type" in step) {
+      for (const key of step.type) {
+        press(key);
+        if (step.pause) await pause(step.pause);
+      }
+    } else if ("press" in step) press(step.press, step.with);
+    else if ("click" in step) part(step.click, step.at).click();
+    else if ("leave" in step) part(".math-scroll").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    else if ("scroll" in step) part(".math-scroll").scrollTop = step.scroll;
+    else if ("enter" in step) part(".formula textarea", step.enter).focus();
+    else if ("drag" in step) await drag(part(step.drag, step.at), step.from ?? 0.5, step.by, step.hold);
+    else if ("wait" in step) await pause(step.wait);
+    else if ("until" in step && !("look" in step)) await until(step.until, step.count);
+    else if ("paste" in step) {
+      const data = new DataTransfer();
+      data.setData("text/plain", step.paste);
+      if (step.page) data.setData("text/html", step.page);
+      document.activeElement?.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    } else if ("value" in step) {
+      const field = part(step.into) as HTMLInputElement;
+      field.select();
+      document.execCommand("insertText", false, step.value);
+    } else if (step.look === "rows") seen.push(rows());
+    else if (step.look === "time") seen.push(await until(step.until));
+    else seen.push([...document.querySelectorAll<HTMLElement>(step.of)].map((one) => ({ text: text(one), ...one.dataset })));
+  }
+  return seen;
+}

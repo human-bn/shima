@@ -7,12 +7,12 @@ use std::{
 use block2::RcBlock;
 use objc2::{
     DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, rc::Retained,
-    runtime::AnyObject,
+    runtime::AnyObject, sel,
 };
 use objc2_app_kit::{
-    NSBackingStoreType, NSColor, NSEvent, NSEventMask, NSImage, NSPanel, NSStatusWindowLevel,
-    NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowOrderingMode,
-    NSWindowStyleMask,
+    NSApplication, NSBackingStoreType, NSColor, NSEvent, NSEventMask, NSEventModifierFlags,
+    NSImage, NSPanel, NSStatusWindowLevel, NSWindow, NSWindowAnimationBehavior,
+    NSWindowCollectionBehavior, NSWindowOrderingMode, NSWindowStyleMask,
 };
 use objc2_foundation::{NSError, NSRect, NSTimer};
 use objc2_quartz_core::CATransaction;
@@ -40,6 +40,13 @@ define_class!(
         fn can_become_key_window(&self) -> bool {
             self.ivars().get()
         }
+
+        /// The program has no menu bar, and with it the system would pass on these keys.
+        #[unsafe(method(performKeyEquivalent:))]
+        fn perform_key_equivalent(&self, event: &NSEvent) -> bool {
+            let handled: bool = unsafe { msg_send![super(self), performKeyEquivalent: event] };
+            handled || self.edit(event)
+        }
     }
 );
 
@@ -48,6 +55,29 @@ const STYLE: NSWindowStyleMask =
 const BUFFERED: NSBackingStoreType = NSBackingStoreType::Buffered;
 
 impl KeyPanel {
+    fn edit(&self, event: &NSEvent) -> bool {
+        let others = NSEventModifierFlags::Shift
+            | NSEventModifierFlags::Option
+            | NSEventModifierFlags::Control;
+        let flags = event.modifierFlags();
+        if !flags.contains(NSEventModifierFlags::Command) || flags.intersects(others) {
+            return false;
+        }
+        let action = match event
+            .charactersIgnoringModifiers()
+            .map(|key| key.to_string())
+            .as_deref()
+        {
+            Some("c") => sel!(copy:),
+            Some("v") => sel!(paste:),
+            Some("x") => sel!(cut:),
+            Some("a") => sel!(selectAll:),
+            _ => return false,
+        };
+        let program = NSApplication::sharedApplication(self.mtm());
+        unsafe { program.sendAction_to_from(action, None, Some(self)) }
+    }
+
     fn new(main: MainThreadMarker) -> Retained<Self> {
         let panel = Self::alloc(main).set_ivars(Cell::new(true));
         let place = NSRect::ZERO;

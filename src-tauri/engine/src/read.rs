@@ -239,6 +239,9 @@ pub struct Statement {
     pub defines: Option<(Name, Vec<Name>)>,
 }
 
+/// How deeply brackets, roots, functions and signs can stand inside each other.
+const DEEPEST: usize = 150;
+
 fn raised(sign: char) -> Option<char> {
     let place = "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁽⁾ⁿˣⁱ"
         .chars()
@@ -444,6 +447,9 @@ impl Scanner<'_> {
             }
             "text" | "mathrm" | "mathit" | "mathbf" | "mathsf" | "textit" | "textrm" => {
                 let inner = self.group()?;
+                if inner.contains('{') {
+                    return Err(Incomplete);
+                }
                 self.tokens.extend(scan(&inner, true)?);
             }
             _ if self.known_word(&word) => {}
@@ -636,10 +642,6 @@ impl Reader<'_> {
     }
 
     fn sum(&mut self) -> Read<Node> {
-        self.depth += 1;
-        if self.depth > 200 {
-            return Err(Incomplete);
-        }
         let mut parts = Vec::new();
         let mut minus = false;
         loop {
@@ -658,7 +660,6 @@ impl Reader<'_> {
                 break;
             }
         }
-        self.depth -= 1;
         Ok(match parts.len() {
             1 => {
                 let (minus, node) = parts.remove(0);
@@ -704,9 +705,16 @@ impl Reader<'_> {
                 }
                 _ => break,
             };
-            self.fraction |= self.look() == Some(&Token::Sign('/'));
+            let slash = self.look() == Some(&Token::Sign('/'));
+            self.fraction |= slash;
             self.at += 1;
+            let above = matches!(parts.last(), Some((_, Node::Number(..))));
             let factor = self.signed_factor()?;
+            let factor = if slash {
+                self.below(above, factor)?
+            } else {
+                factor
+            };
             parts.push((times, factor));
         }
         Ok(if parts.len() == 1 {
@@ -716,7 +724,32 @@ impl Reader<'_> {
         })
     }
 
+    /// In a written b/2a, both 2 and a stand below. In 1/2x, x stands beside the fraction.
+    fn below(&mut self, number_above: bool, first: Node) -> Read<Node> {
+        let numbers = number_above && matches!(first, Node::Number(..));
+        let mut parts = vec![(Times::Dot, first)];
+        while !self.finished_integral()
+            && match self.look() {
+                Some(Token::Letter('d')) => false,
+                Some(Token::Letter(letter)) => !numbers || *letter == 'π' || parts.len() > 1,
+                _ => false,
+            }
+        {
+            let factor = self.factor()?;
+            parts.push((Times::Beside, factor));
+        }
+        Ok(if parts.len() == 1 {
+            parts.remove(0).1
+        } else {
+            Node::Product(parts)
+        })
+    }
+
     fn signed_factor(&mut self) -> Read<Node> {
+        self.nested(Self::signed_factor_inside)
+    }
+
+    fn signed_factor_inside(&mut self) -> Read<Node> {
         if self.take(&Token::Sign('-')) {
             return Ok(Node::Negative(Box::new(self.signed_factor()?)));
         }
@@ -746,6 +779,21 @@ impl Reader<'_> {
 
     /// What stands above or below: a group, or one sign as in LaTeX.
     fn script(&mut self) -> Read<Node> {
+        self.nested(Self::script_inside)
+    }
+
+    /// Every way into itself leads through here, so no input can nest without an end.
+    fn nested(&mut self, read: impl FnOnce(&mut Self) -> Read<Node>) -> Read<Node> {
+        if self.depth >= DEEPEST {
+            return Err(Incomplete);
+        }
+        self.depth += 1;
+        let result = read(self);
+        self.depth -= 1;
+        result
+    }
+
+    fn script_inside(&mut self) -> Read<Node> {
         if self.take(&Token::Open('{')) {
             let node = self.sum()?;
             self.need(&Token::Close('}'))?;
@@ -821,6 +869,10 @@ impl Reader<'_> {
     }
 
     fn first(&mut self) -> Read<Node> {
+        self.nested(Self::first_inside)
+    }
+
+    fn first_inside(&mut self) -> Read<Node> {
         let token = self.look().cloned().ok_or(Incomplete)?;
         self.at += 1;
         match token {
@@ -1496,6 +1548,7 @@ fn pasted_line(line: &str) -> Option<String> {
         .trim_start_matches("\\[")
         .trim_end_matches("\\]");
     let line = line.trim_start_matches("\\(").trim_end_matches("\\)");
+    let line = without_end(line);
     let tokens = scan(line, true).ok()?;
     let found = definition(&tokens).map(|((name, _), _)| name);
     let statement = statement(&tokens, &|name| Some(name) == found.as_deref()).ok()??;
@@ -1521,12 +1574,185 @@ fn pasted_line(line: &str) -> Option<String> {
     Some(out)
 }
 
+/// Signs of other scripts and pages, as LaTeX writes them.
+const SIGNS: &[(char, &str)] = &[
+    ('−', "-"),
+    ('–', "-"),
+    ('—', "-"),
+    ('±', "\\pm "),
+    ('∓', "\\mp "),
+    ('·', "\\cdot "),
+    ('⋅', "\\cdot "),
+    ('∙', "\\cdot "),
+    ('*', "\\cdot "),
+    ('×', "\\times "),
+    ('÷', "\\div "),
+    ('≤', "\\le "),
+    ('≥', "\\ge "),
+    ('≠', "\\ne "),
+    ('≈', "\\approx "),
+    ('∈', "\\in "),
+    ('⇒', "\\Rightarrow "),
+    ('→', "\\to "),
+    ('∞', "\\infty "),
+    ('∑', "\\sum "),
+    ('∏', "\\prod "),
+    ('∫', "\\int "),
+    ('′', "'"),
+    ('″', "''"),
+    ('⁄', "/"),
+];
+
+/// Commands that change nothing in what a line shows.
+const SILENT: &[&str] = &[
+    "left",
+    "right",
+    "displaystyle",
+    "textstyle",
+    "operatorname",
+    "text",
+    "mathrm",
+    "mathit",
+    "mathbf",
+    "mathsf",
+    "mathbb",
+    "mathcal",
+    "textit",
+    "textrm",
+    "limits",
+    "nolimits",
+    "quad",
+    "qquad",
+    "big",
+    "Big",
+    "bigg",
+    "Bigg",
+];
+
+/// Commands that have no meaning for the engine, but a sign of their own.
+const SHOWN: &[&str] = &[
+    "ldots",
+    "cdots",
+    "dots",
+    "partial",
+    "nabla",
+    "forall",
+    "exists",
+    "cup",
+    "cap",
+    "subset",
+    "equiv",
+    "sim",
+    "cong",
+    "rightarrow",
+    "leftarrow",
+    "Leftrightarrow",
+    "circ",
+    "angle",
+    "lim",
+    "infin",
+];
+
+fn has_sign(word: &str) -> bool {
+    SHOWN.contains(&word)
+        || WORDS.iter().any(|(name, _)| *name == word)
+        || LETTERS.iter().any(|(name, _)| *name == word)
+        || SIGNS
+            .iter()
+            .any(|(_, latex)| latex.trim_start_matches('\\').trim_end() == word)
+}
+
+/// A line that cannot be calculated, shown with every sign that it has.
 fn signs(line: &str) -> String {
-    let known = |sign: &char| sign.is_ascii_alphanumeric() || "+-*/=<>()[]|.,!^_ ".contains(*sign);
-    line.chars()
-        .filter(known)
-        .collect::<String>()
-        .replace('*', "\\cdot ")
+    let mut out = String::new();
+    let mut rest = line.trim_matches('$').chars().peekable();
+    while let Some(sign) = rest.next() {
+        match sign {
+            '\\' => {
+                let mut word = String::new();
+                while let Some(letter) = rest.next_if(char::is_ascii_alphabetic) {
+                    word.push(letter);
+                }
+                match word.as_str() {
+                    "" => {
+                        if let Some(brace) = rest.next_if(|sign| matches!(sign, '{' | '}')) {
+                            out.push(if brace == '{' { '(' } else { ')' });
+                        } else {
+                            rest.next();
+                        }
+                    }
+                    "dfrac" | "tfrac" | "cfrac" => out.push_str("\\frac"),
+                    "neq" | "leq" | "geq" => {
+                        let _ = write!(out, "\\{} ", &word[..2]);
+                    }
+                    "frac" | "sqrt" => {
+                        let _ = write!(out, "\\{word}");
+                    }
+                    word if SILENT.contains(&word) || word.starts_with("math") => {}
+                    word if has_sign(word) => {
+                        let _ = write!(out, "\\{word} ");
+                    }
+                    word => out.push_str(word),
+                }
+            }
+            '√' => out.push_str(&root_of(&mut rest)),
+            '%' | '$' | '&' | '\u{2061}' | '\u{2062}' | '\u{2063}' => {}
+            _ => {
+                if let Some((_, latex)) = SIGNS.iter().find(|(known, _)| *known == sign) {
+                    out.push_str(latex);
+                } else if let Some(digit) = raised(sign) {
+                    let _ = write!(out, "^{{{digit}}}");
+                } else if let Some((name, _)) = LETTERS.iter().find(|(_, letter)| *letter == sign) {
+                    let _ = write!(out, "\\{name} ");
+                } else {
+                    out.push(sign);
+                }
+            }
+        }
+    }
+    let mut depth = 0i32;
+    let closed = out.chars().all(|sign| {
+        depth += i32::from(sign == '{') - i32::from(sign == '}');
+        depth >= 0
+    });
+    if closed && depth == 0 {
+        out
+    } else {
+        out.replace(['{', '}'], "")
+            .replace("\\frac", "")
+            .replace("\\sqrt", "")
+    }
+}
+
+/// The bracket or the number behind a root sign.
+fn root_of(rest: &mut std::iter::Peekable<std::str::Chars>) -> String {
+    let mut inside = String::new();
+    if rest.next_if(|sign| matches!(sign, '(' | '[')).is_some() {
+        let mut depth = 1;
+        for sign in rest.by_ref() {
+            depth += i32::from(matches!(sign, '(' | '[')) - i32::from(matches!(sign, ')' | ']'));
+            if depth == 0 {
+                break;
+            }
+            inside.push(sign);
+        }
+    } else {
+        while let Some(sign) = rest.next_if(|sign| sign.is_alphanumeric() || *sign == '.') {
+            inside.push(sign);
+        }
+    }
+    format!("\\sqrt{{{}}}", signs(&inside))
+}
+
+/// Without the comma or the point that ends a formula in a text.
+fn without_end(mut line: &str) -> &str {
+    while let Some(shorter) = line.strip_suffix([',', ';', '.', ' ']) {
+        if line.ends_with("..") {
+            break;
+        }
+        line = shorter.strip_suffix('\\').unwrap_or(shorter);
+    }
+    line
 }
 
 #[cfg(test)]
@@ -1546,7 +1772,20 @@ mod tests {
             ("2^10", "2^{10}"),
             ("sqrt(x+1) <= 3", "\\sqrt{x+1}\\le 3"),
             ("\\frac{1}{2}x^2", "\\frac{1}{2}x^{2}"),
-            ("$x=\\frac{-b\\pm 1}{2}$", "x=frac-bpm 12"),
+            ("$x=\\frac{-b\\pm 1}{2}$", "x=\\frac{-b\\pm  1}{2}"),
+            ("x² + x − 6 = 0 ,", "x^{2}+x-6=0"),
+            (
+                "x = (−b ± √(b² − 4ac))/2a.",
+                "x = (-b \\pm  \\sqrt{b^{2} - 4ac})/2a.",
+            ),
+            ("b/2a", "\\frac{b}{2a}"),
+            ("β⁴/α²β²", "\\frac{\\beta ^{4}}{\\alpha ^{2}\\beta ^{2}}"),
+            ("1/2x + 3/4y", "\\frac{1}{2}x+\\frac{3}{4}y"),
+            ("1/2π", "\\frac{1}{2\\pi }"),
+            (
+                "bx/a + (x+1)/2(y+1)",
+                "\\frac{bx}{a}+\\frac{x+1}{2}\\left(y+1\\right)",
+            ),
             ("(x+1)/(x-1)", "\\frac{x+1}{x-1}"),
             ("sin(2x)=½", "\\sin\\left(2x\\right)=\\frac{1}{2}"),
             ("f(x) = x^2 - 4", "f\\left(x\\right)=x^{2}-4"),
@@ -1581,6 +1820,43 @@ mod tests {
         ] {
             assert_eq!(read(text, &|_| false), Err(Incomplete), "{text}");
         }
+    }
+
+    #[test]
+    fn deeply_nested_input_is_refused_without_a_crash() {
+        for open in [
+            "\\left(",
+            "\\sqrt{",
+            "x^{",
+            "x^",
+            "-",
+            "+",
+            "\\sin ",
+            "\\left|",
+            "|",
+            "[",
+            "\\frac{1}{",
+            "\\log_{",
+            "\\text{",
+            "\\int_{",
+            "\\sum_{n=",
+            "\\frac{d}{dx}",
+            "!",
+            "1-",
+            "√",
+            "2/",
+        ] {
+            let text = open.repeat(5000);
+            assert_eq!(read(&text, &|_| false), Err(Incomplete), "{open}");
+            assert_eq!(
+                read(&format!("{text}x"), &|_| true).is_ok(),
+                matches!(open, "-" | "+" | "1-" | "2/"),
+                "{open}"
+            );
+            assert_eq!(paste(&text).len(), 1);
+        }
+        let deep = format!("{}x{}", "\\left(".repeat(40), "\\right)".repeat(40));
+        assert!(read(&deep, &|_| false).is_ok());
     }
 
     #[test]

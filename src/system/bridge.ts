@@ -18,3 +18,12 @@ export function followTrials<Order>(run: (order: Order) => Promise<unknown>) {
   });
   return invoke<void>("follow_trials", { orders });
 }
+
+export const followMath = <News, Row>(take: (news: News) => void) =>
+  invoke<Row[]>("follow_math", { news: new Channel<News>(take) });
+export const setRows = <Row>(rows: Row[], change: number) => invoke<number[]>("set_rows", { rows, change });
+export const readText = (text: string) => invoke<string[]>("read_text", { text });
+export const copy = (text: string) => {
+  if (import.meta.env.TAURI_ENV_PLATFORM === "windows") return navigator.clipboard.writeText(text);
+  return invoke<void>("copy", { text });
+};

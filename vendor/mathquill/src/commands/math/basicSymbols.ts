@@ -424,6 +424,7 @@ class Letter extends Variable {
   constructor(ch: string) {
     super(ch);
     this.letter = ch;
+    if (ch === 'e') this.domView = new DOMView(0, () => h('var', { class: 'mq-euler' }, [h.text(ch)]));
   }
   checkAutoCmds(cursor: Cursor) {
     //exit early if in simple subscript and disableAutoSubstitutionInSubscripts is set.
@@ -1439,6 +1440,12 @@ class Equality extends BinaryOperator {
         node.reflow();
         return undefined;
       });
+      return;
+    }
+    if (cursorL && cursorL.ctrlSeq === '!') {
+      cursor[L] = cursorL[L];
+      cursorL.remove();
+      (LatexCmds as LatexCmdsSingleCharBuilder)['≠']('≠').createLeftOf(cursor);
       return;
     }
     super.createLeftOf(cursor);

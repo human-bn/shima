@@ -1,10 +1,6 @@
 use crate::number::{Fraction, abs, int, is_zero, negative, power, whole_root};
-use crate::stop::{over, over_soon, was_cut};
+use crate::stop::{over_soon, was_cut};
 
-/// Very long numbers ask at every step, shorter ones only now and then.
-fn over_soon_or(p: u32) -> bool {
-    if p > 8000 { over() } else { over_soon() }
-}
 use num_bigint::BigInt;
 use std::cell::RefCell;
 use std::cmp::Ordering;
@@ -278,7 +274,7 @@ fn series(n: i64, w: i64, changing: bool) -> BigInt {
     let mut part = (int(1) << w) / n;
     let mut sum = part.clone();
     let mut k = 1i64;
-    while !is_zero(&part) && !(k % 32 == 1 && over()) {
+    while !is_zero(&part) && !over_soon() {
         part /= &square;
         k += 2;
         let next = &part / k;
@@ -351,14 +347,14 @@ fn exp_point(x: &Point, p: u32) -> Result<Interval> {
     let mut n = 1i64;
     loop {
         part = ((part * &rest) >> w) / n;
-        if part.bits() <= 1 || p > 1500 && over_soon_or(p) {
+        if part.bits() <= 1 || over_soon() {
             break;
         }
         sum += &part;
         n += 1;
     }
     for _ in 0..halvings {
-        if p > 1500 && over_soon_or(p) {
+        if over_soon() {
             break;
         }
         sum = (&sum * &sum) >> w;
@@ -378,7 +374,7 @@ fn ln_point(x: &Point, p: u32) -> Interval {
     let w = i64::from(p + error + 8);
     let mut y = m.fixed(w);
     for _ in 0..roots {
-        if p > 1500 && over_soon_or(p) {
+        if over_soon() {
             break;
         }
         y = (y << w).sqrt();
@@ -393,7 +389,7 @@ fn ln_point(x: &Point, p: u32) -> Interval {
         part = (part * &square) >> w;
         k += 2;
         let next = &part / k;
-        if next.bits() <= 1 || p > 1500 && over_soon_or(p) {
+        if next.bits() <= 1 || over_soon() {
             break;
         }
         sum += next;
@@ -422,7 +418,7 @@ fn sin_cos_point(x: &Point, p: u32) -> Result<(Interval, Interval)> {
     let (mut sin, mut cos) = (rest.clone(), one.clone());
     let (mut odd, mut even) = (rest, one);
     let mut n = 1i64;
-    while (even.bits() > 1 || odd.bits() > 1) && !(p > 1500 && over_soon_or(p)) {
+    while (even.bits() > 1 || odd.bits() > 1) && !over_soon() {
         even = -((even * &square) >> w) / ((2 * n - 1) * (2 * n));
         odd = -((odd * &square) >> w) / ((2 * n) * (2 * n + 1));
         cos += &even;
@@ -459,6 +455,9 @@ fn atan_point(x: &Point, p: u32) -> Interval {
         size.fixed(w)
     };
     for _ in 0..roots {
+        if over_soon() {
+            break;
+        }
         let length = ((&one + ((&y * &y) >> w)) << w).sqrt();
         y = (y << w) / (&one + length);
     }
@@ -470,7 +469,7 @@ fn atan_point(x: &Point, p: u32) -> Interval {
         part = -((part * &square) >> w);
         k += 2;
         let next = &part / k;
-        if next.bits() <= 1 || p > 1500 && over_soon_or(p) {
+        if next.bits() <= 1 || over_soon() {
             break;
         }
         sum += next;
@@ -651,7 +650,11 @@ impl Interval {
         }
     }
 
+    /// Every long calculation passes here or through the division, so both ask whether it is over.
     pub fn mul(&self, other: &Self, p: u32) -> Self {
+        if over_soon() {
+            return self.clone();
+        }
         let pairs = match (
             self.low.is_negative(),
             self.high.is_positive(),
@@ -707,6 +710,9 @@ impl Interval {
         }
         if other.has_zero() {
             return Err(Trouble::Unsure);
+        }
+        if over_soon() {
+            return Ok(self.clone());
         }
         let quotients = [
             (&self.low, &other.low),

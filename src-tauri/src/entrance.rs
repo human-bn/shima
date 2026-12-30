@@ -21,6 +21,10 @@ pub enum Request {
     Theme {
         light: bool,
     },
+    Clock {
+        days: f64,
+    },
+    Copied,
     Open {
         #[serde(default)]
         longer: u64,

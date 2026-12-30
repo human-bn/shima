@@ -95,7 +95,9 @@
 | moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 | https://crates.io/crates/moxcms/0.8.1 |
 | muda | 0.22.3 | Apache-2.0 OR MIT | https://crates.io/crates/muda/0.22.3 |
 | new_debug_unreachable | 1.0.6 | MIT | https://crates.io/crates/new_debug_unreachable/1.0.6 |
+| num-bigint | 0.5.1 | MIT OR Apache-2.0 | https://crates.io/crates/num-bigint/0.5.1 |
 | num-conv | 0.2.2 | MIT OR Apache-2.0 | https://crates.io/crates/num-conv/0.2.2 |
+| num-integer | 0.1.47 | MIT OR Apache-2.0 | https://crates.io/crates/num-integer/0.1.47 |
 | num-traits | 0.2.19 | MIT OR Apache-2.0 | https://crates.io/crates/num-traits/0.2.19 |
 | objc2 | 0.6.5 | MIT | https://crates.io/crates/objc2/0.6.5 |
 | objc2-app-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT | https://crates.io/crates/objc2-app-kit/0.3.2 |
@@ -319,8 +321,6 @@
 | magic-string | 1.5.1 | MIT | https://www.npmjs.com/package/magic-string/v/1.5.1 |
 | nanoid | 3.3.20 | MIT | https://www.npmjs.com/package/nanoid/v/3.3.20 |
 | napi-windows-process-start-time | 0.1.0 | MIT | https://www.npmjs.com/package/napi-windows-process-start-time/v/0.1.0 |
-| num-bigint | 0.5.1 | MIT OR Apache-2.0 | https://crates.io/crates/num-bigint/0.5.1 |
-| num-integer | 0.1.47 | MIT OR Apache-2.0 | https://crates.io/crates/num-integer/0.1.47 |
 | obug | 3.0.0 | MIT | https://www.npmjs.com/package/obug/v/3.0.0 |
 | phf_codegen | 0.14.0 | MIT | https://crates.io/crates/phf_codegen/0.14.0 |
 | phf_generator | 0.14.0 | MIT | https://crates.io/crates/phf_generator/0.14.0 |

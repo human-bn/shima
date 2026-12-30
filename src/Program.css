@@ -84,6 +84,28 @@ body {
   overflow: hidden;
 }
 
+.content {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.content[data-seen="true"] {
+  opacity: 1;
+  visibility: visible;
+}
+
+[data-open="true"] .content {
+  transition:
+    opacity var(--small) var(--curve),
+    visibility var(--small) step-end;
+}
+
+[data-open="true"] .content[data-seen="true"] {
+  transition: opacity var(--medium) var(--curve) var(--content);
+}
+
 [data-open="true"] .window {
   transition:
     left var(--large) var(--curve),

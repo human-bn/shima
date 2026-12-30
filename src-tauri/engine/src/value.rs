@@ -1,7 +1,7 @@
 use crate::float::{Digits, Interval, LARGEST, Point, Result, Trouble, digits};
 use crate::number::{Fraction, gcd, int, is_zero};
 use crate::read::{Fold, Name};
-use crate::stop::Stop;
+use crate::stop::{Stop, was_cut};
 use crate::tree::{E, Kind, Known, Op, Two, X, with_pi};
 use num_bigint::BigInt;
 
@@ -58,7 +58,11 @@ pub fn certain<T>(stop: &Stop, mut work: impl FnMut(&mut Attempt) -> Result<T>) 
             stop,
             letters: Vec::new(),
         };
-        match work(&mut attempt) {
+        let result = work(&mut attempt);
+        if was_cut() {
+            return Err(Trouble::Canceled);
+        }
+        match result {
             Err(Trouble::Unsure) => {}
             result => return result,
         }
@@ -252,6 +256,10 @@ impl<'a> Attempt<'a> {
                 Value::Near(near)
             }
         };
+        // Digits that were cut off must never reach the rows below.
+        if was_cut() {
+            return Err(Trouble::Canceled);
+        }
         let mut cache = known
             .cache
             .lock()

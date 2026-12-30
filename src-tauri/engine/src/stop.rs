@@ -34,7 +34,12 @@ impl Stop {
         }
     }
 
+    /// Reads the switch every time, but the clock, which costs more, only at times.
     pub fn check(&self) -> Result<()> {
+        seen();
+        if self.canceled.load(Ordering::Relaxed) {
+            return Err(Trouble::Canceled);
+        }
         let calls = self.calls.get().wrapping_add(1);
         self.calls.set(calls);
         if calls.is_multiple_of(16) {
@@ -44,6 +49,7 @@ impl Stop {
     }
 
     pub fn check_now(&self) -> Result<()> {
+        seen();
         if self.canceled.load(Ordering::Relaxed) {
             return Err(Trouble::Canceled);
         }
@@ -57,7 +63,6 @@ impl Stop {
 thread_local! {
     static CURRENT: RefCell<Option<Stop>> = const { RefCell::new(None) };
     static CUT: Cell<bool> = const { Cell::new(false) };
-    static CALLS: Cell<u32> = const { Cell::new(0) };
 }
 
 /// Runs a calculation whose inner loops can ask whether it is over. A loop that breaks off leaves a
@@ -75,13 +80,12 @@ pub fn guarded<T>(stop: &Stop, work: impl FnOnce() -> Result<T>) -> Result<T> {
     result
 }
 
-/// Whether an inner loop should break off.
-pub fn over() -> bool {
+fn cut_if(check: impl Fn(&Stop) -> Result<()>) -> bool {
     let over = CURRENT.with(|current| {
         current
             .borrow()
             .as_ref()
-            .is_some_and(|stop| stop.check_now().is_err())
+            .is_some_and(|stop| check(stop).is_err())
     });
     if over {
         CUT.with(|cut| cut.set(true));
@@ -89,13 +93,80 @@ pub fn over() -> bool {
     over
 }
 
-/// The same question for very short steps. Most of them do not look at the clock.
+/// Whether an inner loop should break off.
+pub fn over() -> bool {
+    cut_if(Stop::check_now)
+}
+
+/// The same question for very short steps.
 pub fn over_soon() -> bool {
-    let calls = CALLS.with(Cell::get).wrapping_add(1);
-    CALLS.with(|cell| cell.set(calls));
-    was_cut() || calls.is_multiple_of(64) && over()
+    was_cut() || cut_if(Stop::check)
 }
 
 pub fn was_cut() -> bool {
     CUT.with(Cell::get)
+}
+
+#[cfg(not(feature = "test-questions"))]
+fn seen() {}
+
+#[cfg(feature = "test-questions")]
+use questions::seen;
+
+/// Counts the questions of a calculation, for the tests that it can end at any of them.
+#[cfg(feature = "test-questions")]
+pub mod questions {
+    use super::Stop;
+    use std::cell::{Cell, RefCell};
+    use std::collections::BTreeMap;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::{Duration, Instant};
+
+    const WORTH_KEEPING: Duration = Duration::from_micros(500);
+
+    thread_local! {
+        static LAST: Cell<Option<(u64, Instant)>> = const { Cell::new(None) };
+        static LONG: RefCell<BTreeMap<u64, Duration>> = const { RefCell::new(BTreeMap::new()) };
+        static END: RefCell<Option<(u64, Arc<AtomicBool>)>> = const { RefCell::new(None) };
+        static CANCELED: Cell<Option<Instant>> = const { Cell::new(None) };
+    }
+
+    pub(super) fn seen() {
+        let Some((number, last)) = LAST.get() else {
+            return;
+        };
+        let time = last.elapsed();
+        if time >= WORTH_KEEPING {
+            LONG.with_borrow_mut(|long| long.insert(number, time));
+        }
+        END.with_borrow(|end| {
+            if let Some((at, switch)) = end
+                && *at == number
+            {
+                switch.store(true, Ordering::Relaxed);
+                CANCELED.set(Some(Instant::now()));
+            }
+        });
+        LAST.set(Some((number + 1, Instant::now())));
+    }
+
+    /// The number of questions, and the long stretches before them, each with its number.
+    pub fn count(work: impl FnOnce()) -> (u64, BTreeMap<u64, Duration>) {
+        LAST.set(Some((0, Instant::now())));
+        work();
+        seen();
+        let count = LAST.take().map_or(0, |(number, _)| number);
+        (count, LONG.take())
+    }
+
+    /// Cancels the calculation at the question with this number and tells how long it goes on.
+    pub fn cancel_at(number: u64, stop: &Stop, work: impl FnOnce()) -> Duration {
+        END.set(Some((number, stop.switch())));
+        count(work);
+        END.set(None);
+        CANCELED
+            .take()
+            .map_or(Duration::ZERO, |begin| begin.elapsed())
+    }
 }

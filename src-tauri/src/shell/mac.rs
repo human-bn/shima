@@ -60,3 +60,7 @@ pub fn change_view(_: &AppHandle, view: &str) {
 pub fn state(_: &AppHandle) -> (bool, bool) {
     panel::with(panel::Panel::state).unwrap_or_default()
 }
+
+pub fn copy(text: &str) {
+    crate::mac::clipboard::copy(text);
+}

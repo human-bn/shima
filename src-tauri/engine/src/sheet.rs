@@ -952,12 +952,12 @@ fn too_large(value: &Interval) -> bool {
 pub fn show(x: &X, fraction: bool, stop: &Stop) -> Result<Shown> {
     let (short, long, value): (Digits, Digits, Value) = certain(stop, |attempt| {
         let value = attempt.value(x)?;
+        if too_large(&value.interval(64)) {
+            return Err(Trouble::TooLarge);
+        }
         let long = attempt.digits(&value, 15)?;
         Ok((attempt.digits(&value, wanted(&long))?, long, value))
     })?;
-    if too_large(&value.interval(64)) {
-        return Err(Trouble::TooLarge);
-    }
     let whole = match &value {
         Value::Exact(value) if value.is_whole() => Some(value.clone()),
         _ => None,

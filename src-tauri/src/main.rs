@@ -7,10 +7,12 @@ mod keys;
 mod look;
 #[cfg(target_os = "macos")]
 mod mac;
+mod math;
 #[cfg_attr(windows, allow(dead_code))]
 mod place;
 mod shell;
 mod single;
+mod store;
 #[cfg(windows)]
 mod win;
 #[cfg(feature = "test-entrance")]

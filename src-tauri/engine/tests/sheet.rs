@@ -22,7 +22,7 @@ impl Sheet {
         }
     }
 
-    fn set(&mut self, rows: &[(u64, &str)]) {
+    fn set(&mut self, rows: &[(u64, &str)]) -> Vec<u64> {
         self.change += 1;
         let lines = rows
             .iter()
@@ -31,7 +31,7 @@ impl Sheet {
                 text: engine::paste(text).concat(),
             })
             .collect();
-        self.math.set(lines, false, self.change);
+        self.math.set(lines, false, self.change)
     }
 
     /// Waits until nothing new comes.
@@ -330,4 +330,47 @@ fn only_rows_that_use_a_change_are_calculated_again_mr29() {
     rows.insert(2, (300, "7 + 7".into()));
     set(&mut sheet, &rows);
     assert_eq!(sheet.math.calculated(), 200 + 1 + 5 + 1);
+}
+
+#[test]
+fn powers_beyond_all_counting_never_crash() {
+    for row in [
+        "2sin(x)^(99999999999999999999) = 3^(x-1)",
+        "(x+1)^(99999999999999999999) = 2",
+        "(x+1)^(200) = x",
+        "|x+1|^(10^30) = 7",
+        "(1+√2)^(10^40)",
+        "(x+y)^(10^25)",
+    ] {
+        assert!(!answers(&[row]).is_empty(), "{row}");
+    }
+}
+
+#[test]
+fn functions_inside_functions_never_crash() {
+    let mut rows = vec!["f(x) = sin(x) + 1".to_string()];
+    for name in ['g', 'h', 'k', 'm', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w'] {
+        let below = rows.last().and_then(|row| row.chars().next()).unwrap();
+        rows.push(format!("{name}(x) = {below}({below}({below}(x)))"));
+    }
+    rows.push("w(1)".into());
+    let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+    let found = answers(&rows);
+    assert_eq!(found.last().unwrap(), "TooLong");
+}
+
+#[test]
+fn every_open_row_is_reported_even_if_its_answer_stays_mr27() {
+    let mut sheet = Sheet::new();
+    sheet.set(&[(1, "k = 2"), (2, "3k")]);
+    sheet.settle();
+    for rows in [[(2, "3k"), (1, "k = 2")], [(1, "k = 2"), (2, "3k")]] {
+        sheet.known.clear();
+        let open = sheet.set(&rows);
+        sheet.settle();
+        assert!(!open.is_empty());
+        for id in open {
+            assert!(sheet.known.contains_key(&id), "row {id} was never reported");
+        }
+    }
 }

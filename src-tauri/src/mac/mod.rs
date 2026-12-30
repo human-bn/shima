@@ -1,3 +1,4 @@
+pub mod clipboard;
 pub mod icon;
 pub mod keys;
 #[cfg(feature = "test-entrance")]

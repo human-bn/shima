@@ -84,9 +84,49 @@
       "rgba(8, 10, 12, 0.34)"
     ],
     "accent-hover": "color-mix(in srgb, var(--accent) 86%, #000)",
+    "accent-pressed": "color-mix(in srgb, var(--accent) 86%, #fff)",
     "accent-tint": "color-mix(in srgb, var(--accent) 14%, transparent)",
     "red-tint": "color-mix(in srgb, var(--red-text) 14%, transparent)",
-    "knob": "#ffffff"
+    "knob": "#ffffff",
+    "graph": [
+      "rgba(0, 0, 0, 0.2)",
+      "rgba(0, 0, 0, 0.04)"
+    ],
+    "thumb": "#ffffff",
+    "thumb-border": "rgba(0, 0, 0, 0.18)",
+    "on-green": [
+      "#141413",
+      "#ffffff"
+    ],
+    "curve-2": [
+      "#3d8bf2",
+      "#2f7fe6"
+    ],
+    "curve-3": [
+      "#8b6cf0",
+      "#7a59e6"
+    ],
+    "curve-4": [
+      "#e5527a",
+      "#d63f66"
+    ],
+    "curve-5": [
+      "#1fa89b",
+      "#158579"
+    ],
+    "curve-6": [
+      "#cf9f12",
+      "#9c7600"
+    ],
+    "curve-7": [
+      "#a5673f",
+      "#8f5631"
+    ],
+    "curve-8": [
+      "#54b8e0",
+      "#1d86b3"
+    ],
+    "curve-1": "var(--accent)"
   },
   "shadows": {
     "button": {
@@ -112,6 +152,22 @@
         0.28,
         0.28
       ]
+    },
+    "tip": {
+      "down": 6,
+      "blur": 16,
+      "strength": [
+        0.28,
+        0.28
+      ]
+    },
+    "thumb": {
+      "down": 1,
+      "blur": 3,
+      "strength": [
+        0.35,
+        0.35
+      ]
     }
   },
   "times": {
@@ -120,7 +176,10 @@
     "large": 160,
     "settle": 1000,
     "dots": 1200,
-    "dots-apart": 160
+    "dots-apart": 160,
+    "copied": 200,
+    "follow": 50,
+    "content": 40
   },
   "curve": [
     0.2,
@@ -190,7 +249,46 @@
     "icon-check": 12,
     "icon-search": 16,
     "line-strong": 2.2,
-    "line-check": 3
+    "line-check": 3,
+    "bar": 48,
+    "number": 32,
+    "number-up": 2.5,
+    "answer": 34,
+    "answer-raised": 3,
+    "equals": 2,
+    "strip": 40,
+    "grid": 16,
+    "grid-shift": 2,
+    "graph-icon": 24,
+    "delete-edge": 6,
+    "track": 4,
+    "slider": 20,
+    "end-width": 40,
+    "end-height": 24,
+    "end-corner": 6,
+    "end-cursor": 2,
+    "end-cursor-height": 16,
+    "end-cursor-gap": 1,
+    "end-cursor-down": 3,
+    "offer-corner": 14,
+    "offer-letter": 16,
+    "offer-gap": 3,
+    "word-letter": 15,
+    "letter-gap": 4,
+    "fraction-sign": 14,
+    "list-width": 320,
+    "list-fade": 40,
+    "fade": 32,
+    "scrollbar-width": 4,
+    "scrollbar-edge": 2,
+    "scrollbar-end": 6,
+    "label": 24,
+    "label-corner": 6,
+    "label-right": 20,
+    "label-down": 21,
+    "label-in": 12,
+    "label-edge": 8,
+    "text-up": 0.5
   },
   "closed": {
     "fan": 0.55,
@@ -229,5 +327,43 @@
       "typing": false
     }
   },
-  "off": 0.4
+  "off": 0.4,
+  "formula": {
+    "formula-power": "0.68em",
+    "formula-power-gap": "0.08em",
+    "formula-fraction": "0.84em",
+    "formula-fraction-line": 1.15,
+    "formula-side": "2px",
+    "formula-line": "1px",
+    "formula-space": "0.25em",
+    "formula-cursor": "2px",
+    "formula-cursor-gap": "2px",
+    "formula-cursor-up": "-2px",
+    "formula-cursor-height": "1.0476em",
+    "formula-root-width": "0.565em",
+    "formula-root-height": "0.961em",
+    "formula-root-down": "-0.02em",
+    "formula-root-side": "1px",
+    "formula-over": "14px",
+    "formula-after-power": "0.3676em",
+    "formula-dots": "0.0445em",
+    "formula-limit": "0.68em",
+    "formula-tight": 1,
+    "formula-integral": "1.6em",
+    "formula-index-down": "-0.3em",
+    "formula-integral-down": "-0.75em",
+    "formula-integral-up": "1.2em",
+    "formula-integral-side": "0.12em",
+    "formula-sum-line": 0.8,
+    "formula-power-tall": "1.05em",
+    "fraction-sign-line": 1.05,
+    "answer-power": "0.8333em"
+  },
+  "waits": {
+    "label": 400,
+    "dots": 100,
+    "word": 1000,
+    "copied": 1000,
+    "load": 1000
+  }
 }

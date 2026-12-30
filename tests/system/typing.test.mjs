@@ -9,7 +9,7 @@ test("MathQuill takes every typed character (MR11)", async () => {
   const result = await program.ask({ do: "trial", order });
   expect(result.error).toBeUndefined();
   expect(result.times).toHaveLength(20);
-  expect(result.latex).toBe("x^{2+\\frac{3x}{4-\\left(a_{\\left(1+b\\right)\\cdot\\left|y\\right|}\\right)}}");
+  expect(result.latex).toBe("x^{2+\\frac{3x}{4-\\left(a_{\\left.1+b\\right)\\cdot\\left|y\\right|}\\right.}}");
   await program.ask({ do: "quit" });
   await program.ended;
 }, 30000);

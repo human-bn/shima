@@ -1,0 +1,704 @@
+[
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mstyle><mi>a</mi><msup><mi>x</mi><mrow><mn>2</mn></mrow></msup><mo>+</mo><mi>b</mi><mi>x</mi><mo>+</mo><mi>c</mi><mo>=</mo><mn>0</mn></mstyle></mstyle></mrow></math>",
+  "rows": [
+   "ax^{2}+bx+c=0"
+  ]
+ },
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-block\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mi>x</mi><mo>=</mo><mrow><mfrac><mrow><mrow><mo>−</mo><mi>b</mi><mo>±</mo><mrow><msqrt><mrow><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow></mrow></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>,</mo></mstyle></mrow></math>",
+  "rows": [
+   "x  = \\frac{ -  b  \\pm  \\sqrt{ b ^{ 2 } -  4  a  c }}{ 2  a } ,"
+  ]
+ },
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-block\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><msub><mi>x</mi><mrow><mn>1</mn></mrow></msub><mo>=</mo><mrow><mfrac><mrow><mrow><mo>−</mo><mi>b</mi><mo>+</mo><mrow><msqrt><mrow><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow></mrow></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>,</mo><mspace></mspace><msub><mi>x</mi><mrow><mn>2</mn></mrow></msub><mo>=</mo><mrow><mfrac><mrow><mrow><mo>−</mo><mi>b</mi><mo>−</mo><mrow><msqrt><mrow><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow></mrow></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>.</mo></mstyle></mrow></math>",
+  "rows": [
+   "x_{1}=\\frac{-b+\\sqrt{b^{2}-4ac}}{2a},x_{2}=\\frac{-b-\\sqrt{b^{2}-4ac}}{2a}"
+  ]
+ },
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mstyle><mi>Δ</mi><mo>=</mo><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mstyle></mstyle></mrow></math>",
+  "rows": [
+   "\\Delta =b^{2}-4ac"
+  ]
+ },
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mstyle><mi>y</mi><mo>=</mo><mi>a</mi><msup><mi>x</mi><mrow><mn>2</mn></mrow></msup><mo>+</mo><mi>b</mi><mi>x</mi><mo>+</mo><mi>c</mi></mstyle></mstyle></mrow></math>",
+  "rows": [
+   "y=ax^{2}+bx+c"
+  ]
+ },
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mstyle><mo>(</mo><mi>x</mi><mo>+</mo><mi>k</mi><msup><mo>)</mo><mrow><mn>2</mn></mrow></msup><mo>=</mo><mi>s</mi></mstyle></mstyle></mrow></math>",
+  "rows": [
+   "\\left(x+k\\right)^{2}=s"
+  ]
+ },
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mstyle><msup><mi>x</mi><mrow><mn>2</mn></mrow></msup><mo>+</mo><mn>2</mn><mi>k</mi><mi>x</mi><mo>+</mo><msup><mi>k</mi><mrow><mn>2</mn></mrow></msup><mo>=</mo><mrow></mrow></mstyle></mstyle></mrow></math>",
+  "rows": [
+   "x ^{ 2 } +  2  k  x  +  k ^{ 2 } ="
+  ]
+ },
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-block\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mtable class=\"mwe-math-columnspacing-0em-2em\"><mtr><mtd class=\"mwe-math-columnalign-r\"><msup><mi>x</mi><mrow><mn>2</mn></mrow></msup><mo>+</mo><mn>2</mn><mrow><mo>(</mo><mrow><mfrac><mrow><mi>b</mi></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>)</mo></mrow><mi>x</mi><mo>+</mo><msup><mrow><mo>(</mo><mrow><mfrac><mrow><mi>b</mi></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>)</mo></mrow><mrow><mn>2</mn></mrow></msup></mtd><mtd class=\"mwe-math-columnalign-l\"><mrow></mrow><mo>=</mo><mo>−</mo><mrow><mfrac><mrow><mi>c</mi></mrow><mrow><mi>a</mi></mrow></mfrac></mrow><mo>+</mo><msup><mrow><mo>(</mo><mrow><mfrac><mrow><mi>b</mi></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>)</mo></mrow><mrow><mn>2</mn></mrow></msup></mtd></mtr><mtr><mtd class=\"mwe-math-columnalign-r\"><msup><mrow><mo>(</mo><mi>x</mi><mo>+</mo><mrow><mfrac><mrow><mi>b</mi></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>)</mo></mrow><mrow><mn>2</mn></mrow></msup></mtd><mtd class=\"mwe-math-columnalign-l\"><mrow></mrow><mo>=</mo><mrow><mfrac><mrow><mrow><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></mrow><mrow><mrow><mn>4</mn><msup><mi>a</mi><mrow><mn>2</mn></mrow></msup></mrow></mrow></mfrac></mrow><mo>.</mo></mtd></mtr></mtable></mstyle></mrow></math>",
+  "rows": [
+   "x^{2}+2\\left(\\frac{b}{2a}\\right)x+\\left(\\frac{b}{2a}\\right)^{2}=-\\frac{c}{a}+\\left(\\frac{b}{2a}\\right)^{2}",
+   "\\left(x+\\frac{b}{2a}\\right)^{2}=\\frac{b^{2}-4ac}{4a^{2}}"
+  ]
+ },
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-block\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mi>x</mi><mo>+</mo><mrow><mfrac><mrow><mi>b</mi></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>=</mo><mo>±</mo><mrow><mfrac><mrow><mrow><msqrt><mrow><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>.</mo></mstyle></mrow></math>",
+  "rows": [
+   "x  + \\frac{ b }{ 2  a } =  \\pm  \\frac{\\sqrt{ b ^{ 2 } -  4  a  c }}{ 2  a } ."
+  ]
+ },
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-block\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mi>x</mi><mo>=</mo><mrow><mfrac><mrow><mrow><mo>−</mo><mi>b</mi><mo>±</mo><mrow><msqrt><mrow><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow></mrow></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>.</mo></mstyle></mrow></math>",
+  "rows": [
+   "x  = \\frac{ -  b  \\pm  \\sqrt{ b ^{ 2 } -  4  a  c }}{ 2  a } ."
+  ]
+ },
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-block\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mi>x</mi><mo>=</mo><mo>−</mo><mrow><mfrac><mrow><mi>b</mi></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>±</mo><mrow><msqrt><mrow><msup><mrow><mo>(</mo><mrow><mfrac><mrow><mi>b</mi></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>)</mo></mrow><mrow><mn>2</mn></mrow></msup><mo>−</mo><mrow><mfrac><mrow><mi>c</mi></mrow><mrow><mi>a</mi></mrow></mfrac></mrow></mrow></msqrt></mrow><mo>,</mo></mstyle></mrow></math>",
+  "rows": [
+   "x  =  - \\frac{ b }{ 2  a } \\pm  \\sqrt{ ( \\frac{ b }{ 2  a } ) ^{ 2 } - \\frac{ c }{ a }} ,"
+  ]
+ },
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mstyle><mrow><mstyle><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac></mrow></mstyle></mrow><msup><mi>x</mi><mrow><mn>2</mn></mrow></msup><mo>+</mo><mrow><mstyle><mrow><mfrac><mrow><mi>b</mi></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow></mstyle></mrow><mi>x</mi><mo>+</mo><mrow><mstyle><mrow><mfrac><mrow><mi>c</mi></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow></mstyle></mrow><mo>=</mo><mn>0</mn></mstyle></mstyle></mrow></math>",
+  "rows": [
+   "\\frac{1}{2}x^{2}+\\frac{b}{2a}x+\\frac{c}{2a}=0"
+  ]
+ },
+ {
+  "site": "en.wikipedia.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-block\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mi>x</mi><mo>=</mo><mrow><mfrac><mrow><mrow><mn>2</mn><mi>c</mi></mrow></mrow><mrow><mrow><mo>−</mo><mi>b</mi><mo>∓</mo><mrow><msqrt><mrow><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow></mrow></mrow></mfrac></mrow><mo>.</mo></mstyle></mrow></math>",
+  "rows": [
+   "x  = \\frac{ 2  c }{ -  b  \\mp  \\sqrt{ b ^{ 2 } -  4  a  c }} ."
+  ]
+ },
+ {
+  "site": "mathsisfun.com",
+  "html": "<p class=\"center larger\"><span>x <span class=\"eq\">=</span> </span><span class=\"f\"><u>−b <span class=\"hilite\">+</span> √(b<sup>2 </sup>− 4ac)</u><em>2a</em></span></p>",
+  "rows": [
+   "x=\\frac{-b+\\sqrt{b^{2}-4ac}}{2a}"
+  ]
+ },
+ {
+  "site": "mathsisfun.com",
+  "html": "<p class=\"center larger\"><span>x <span class=\"eq\">=</span> </span><span class=\"f\"><u>−b <span class=\"hilite\">−</span> √(b<sup>2 </sup>− 4ac)</u><em>2a</em></span></p>",
+  "rows": [
+   "x=\\frac{-b-\\sqrt{b^{2}-4ac}}{2a}"
+  ]
+ },
+ {
+  "site": "mathsisfun.com",
+  "html": "<p class=\"center large\"><span>x <span class=\"eq\">=</span> </span><span class=\"f\"><u>−b ± √(b<sup>2 </sup>− 4ac)</u><em>2a</em></span></p>",
+  "rows": [
+   "x = (-b \\pm  \\sqrt{b^{2}- 4ac})/(2a)"
+  ]
+ },
+ {
+  "site": "proofwiki.org",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mstyle><mjx-mfrac><mjx-frac><mjx-num><mjx-nstrut></mjx-nstrut><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D44F\">𝑏</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-cB1\">±</mjx-c></mjx-mo><mjx-msqrt><mjx-sqrt><mjx-surd><mjx-mo><mjx-c class=\"mjx-c221A\">√</mjx-c></mjx-mo></mjx-surd><mjx-box><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D44F\">𝑏</mjx-c></mjx-mi><mjx-script><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-script></mjx-msup><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c34\">4</mjx-c></mjx-mn><mjx-mi><mjx-c class=\"mjx-c1D44E\">𝑎</mjx-c></mjx-mi><mjx-mi><mjx-c class=\"mjx-c1D450\">𝑐</mjx-c></mjx-mi></mjx-box></mjx-sqrt></mjx-msqrt></mjx-mrow></mjx-num><mjx-dbox><mjx-dtable><mjx-line></mjx-line><mjx-row><mjx-den><mjx-dstrut></mjx-dstrut><mjx-mrow><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn><mjx-mi><mjx-c class=\"mjx-c1D44E\">𝑎</mjx-c></mjx-mi></mjx-mrow></mjx-den></mjx-row></mjx-dtable></mjx-dbox></mjx-frac></mjx-mfrac></mjx-mstyle></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>x</mi><mo>=</mo><mstyle><mfrac><mrow><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></mstyle></math></mjx-assistive-mml></mjx-container>",
+  "rows": [
+   "x  = \\frac{ -  b  \\pm  \\sqrt{ b ^{ 2 } -  4  a  c }}{ 2  a }"
+  ]
+ },
+ {
+  "site": "proofwiki.org",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D44F\">𝑏</mjx-c></mjx-mi><mjx-script><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-script></mjx-msup><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c34\">4</mjx-c></mjx-mn><mjx-mi><mjx-c class=\"mjx-c1D44E\">𝑎</mjx-c></mjx-mi><mjx-mi><mjx-c class=\"mjx-c1D450\">𝑐</mjx-c></mjx-mi><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3E\">&gt;</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi><mo>&gt;</mo><mn>0</mn></math></mjx-assistive-mml></mjx-container>",
+  "rows": [
+   "b^{2}-4ac>0"
+  ]
+ },
+ {
+  "site": "proofwiki.org",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D44F\">𝑏</mjx-c></mjx-mi><mjx-script><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-script></mjx-msup><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c34\">4</mjx-c></mjx-mn><mjx-mi><mjx-c class=\"mjx-c1D44E\">𝑎</mjx-c></mjx-mi><mjx-mi><mjx-c class=\"mjx-c1D450\">𝑐</mjx-c></mjx-mi><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi><mo>=</mo><mn>0</mn></math></mjx-assistive-mml></mjx-container>",
+  "rows": [
+   "b^{2}-4ac=0"
+  ]
+ },
+ {
+  "site": "proofwiki.org",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D44F\">𝑏</mjx-c></mjx-mi><mjx-script><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-script></mjx-msup><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c34\">4</mjx-c></mjx-mn><mjx-mi><mjx-c class=\"mjx-c1D44E\">𝑎</mjx-c></mjx-mi><mjx-mi><mjx-c class=\"mjx-c1D450\">𝑐</mjx-c></mjx-mi><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3C\">&lt;</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi><mo>&lt;</mo><mn>0</mn></math></mjx-assistive-mml></mjx-container>",
+  "rows": [
+   "b^{2}-4ac<0"
+  ]
+ },
+ {
+  "site": "planetmath.org",
+  "html": "<math class=\"ltx_Math\" xmlns=\"http://www.w3.org/1998/Math/MathML\" alttext=\"ax^{2}+bx+c=0\\qquad{a,b,c\\in\\mathbbmss{R},a\\ne 0}\"><mrow><mrow><mrow><mrow><mi>a</mi><mo>⁢</mo><msup><mi>x</mi><mn>2</mn></msup></mrow><mo>+</mo><mrow><mi>b</mi><mo>⁢</mo><mi>x</mi></mrow><mo>+</mo><mi>c</mi></mrow><mo>=</mo><mrow><mn>0</mn><mo>  </mo><mi>a</mi><mo>,</mo><mi>b</mi></mrow></mrow><mo>,</mo><mrow><mrow><mi>c</mi><mo>∈</mo><mi>ℝ</mi></mrow><mo>,</mo><mrow><mi>a</mi><mo>≠</mo><mn>0</mn></mrow></mrow></mrow></math>",
+  "rows": [
+   "ax^{2}+bx+c=0{a,b,c\\in {R},a\\ne  0}"
+  ]
+ },
+ {
+  "site": "planetmath.org",
+  "html": "<math class=\"ltx_Math\" xmlns=\"http://www.w3.org/1998/Math/MathML\" alttext=\"x=\\frac{-b\\pm\\sqrt{b^{2}-4ac}}{2a}.\"><mrow><mrow><mi>x</mi><mo>=</mo><mfrac><mrow><mrow><mo>-</mo><mi>b</mi></mrow><mo>±</mo><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup><mo>-</mo><mrow><mn>4</mn><mo>⁢</mo><mi>a</mi><mo>⁢</mo><mi>c</mi></mrow></mrow></msqrt></mrow><mrow><mn>2</mn><mo>⁢</mo><mi>a</mi></mrow></mfrac></mrow><mo>.</mo></mrow></math>",
+  "rows": [
+   "x=\\frac{-b\\pm \\sqrt{b^{2}-4ac}}{2a}."
+  ]
+ },
+ {
+  "site": "planetmath.org",
+  "html": "<math class=\"ltx_Math\" xmlns=\"http://www.w3.org/1998/Math/MathML\" alttext=\"2x^{2}-14x+24=0\"><mrow><mrow><mrow><mrow><mn>2</mn><mo>⁢</mo><msup><mi>x</mi><mn>2</mn></msup></mrow><mo>-</mo><mrow><mn>14</mn><mo>⁢</mo><mi>x</mi></mrow></mrow><mo>+</mo><mn>24</mn></mrow><mo>=</mo><mn>0</mn></mrow></math>",
+  "rows": [
+   "2x^{2}-14x+24=0"
+  ]
+ },
+ {
+  "site": "planetmath.org",
+  "html": "<math class=\"ltx_Math\" xmlns=\"http://www.w3.org/1998/Math/MathML\" alttext=\"b=-14\"><mrow><mi>b</mi><mo>=</mo><mrow><mo>-</mo><mn>14</mn></mrow></mrow></math>",
+  "rows": [
+   "b=-14"
+  ]
+ },
+ {
+  "site": "planetmath.org",
+  "html": "<math class=\"ltx_Math\" xmlns=\"http://www.w3.org/1998/Math/MathML\" alttext=\"x=\\frac{14\\pm\\sqrt{(-14)^{2}-4\\cdot 2\\cdot 24}}{2\\cdot 2}=\\frac{14\\pm\\sqrt{4}}% {4}=\\frac{14\\pm 2}{4}=\\frac{7\\pm 1}{2}.\"><mrow><mrow><mi>x</mi><mo>=</mo><mfrac><mrow><mn>14</mn><mo>±</mo><msqrt><mrow><msup><mrow><mo>(</mo><mrow><mo>-</mo><mn>14</mn></mrow><mo>)</mo></mrow><mn>2</mn></msup><mo>-</mo><mrow><mn>4</mn><mo>⋅</mo><mn>2</mn><mo>⋅</mo><mn>24</mn></mrow></mrow></msqrt></mrow><mrow><mn>2</mn><mo>⋅</mo><mn>2</mn></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>14</mn><mo>±</mo><msqrt><mn>4</mn></msqrt></mrow><mn>4</mn></mfrac><mo>=</mo><mfrac><mrow><mn>14</mn><mo>±</mo><mn>2</mn></mrow><mn>4</mn></mfrac><mo>=</mo><mfrac><mrow><mn>7</mn><mo>±</mo><mn>1</mn></mrow><mn>2</mn></mfrac></mrow><mo>.</mo></mrow></math>",
+  "rows": [
+   "x=\\frac{14\\pm \\sqrt{(-14)^{2}-4\\cdot  2\\cdot  24}}{2\\cdot  2}=\\frac{14\\pm \\sqrt{4}} {4}=\\frac{14\\pm  2}{4}=\\frac{7\\pm  1}{2}."
+  ]
+ },
+ {
+  "site": "planetmath.org",
+  "html": "<math class=\"ltx_Math\" xmlns=\"http://www.w3.org/1998/Math/MathML\" alttext=\"x=\\frac{8}{2}=4\"><mrow><mi>x</mi><mo>=</mo><mfrac><mn>8</mn><mn>2</mn></mfrac><mo>=</mo><mn>4</mn></mrow></math>",
+  "rows": [
+   "x=\\frac{8}{2}=4"
+  ]
+ },
+ {
+  "site": "planetmath.org",
+  "html": "<math class=\"ltx_Math\" xmlns=\"http://www.w3.org/1998/Math/MathML\" alttext=\"x=\\frac{6}{2}=3\"><mrow><mi>x</mi><mo>=</mo><mfrac><mn>6</mn><mn>2</mn></mfrac><mo>=</mo><mn>3</mn></mrow></math>",
+  "rows": [
+   "x=\\frac{6}{2}=3"
+  ]
+ },
+ {
+  "site": "planetmath.org",
+  "html": "<math class=\"ltx_Math\" xmlns=\"http://www.w3.org/1998/Math/MathML\" alttext=\"x^{2}-x-1=0\"><mrow><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>-</mo><mi>x</mi><mo>-</mo><mn>1</mn></mrow><mo>=</mo><mn>0</mn></mrow></math>",
+  "rows": [
+   "x^{2}-x-1=0"
+  ]
+ },
+ {
+  "site": "planetmath.org",
+  "html": "<math class=\"ltx_Math\" xmlns=\"http://www.w3.org/1998/Math/MathML\" alttext=\"x=\\frac{1\\pm\\sqrt{(-1)^{2}-4(1)(-1)}}{2}=\\frac{1\\pm{\\sqrt{5}}}{2},\"><mrow><mrow><mi>x</mi><mo>=</mo><mfrac><mrow><mn>1</mn><mo>±</mo><msqrt><mrow><msup><mrow><mo>(</mo><mrow><mo>-</mo><mn>1</mn></mrow><mo>)</mo></mrow><mn>2</mn></msup><mo>-</mo><mrow><mn>4</mn><mo>⁢</mo><mrow><mo>(</mo><mn>1</mn><mo>)</mo></mrow><mo>⁢</mo><mrow><mo>(</mo><mrow><mo>-</mo><mn>1</mn></mrow><mo>)</mo></mrow></mrow></mrow></msqrt></mrow><mn>2</mn></mfrac><mo>=</mo><mfrac><mrow><mn>1</mn><mo>±</mo><msqrt><mn>5</mn></msqrt></mrow><mn>2</mn></mfrac></mrow><mo>,</mo></mrow></math>",
+  "rows": [
+   "x=\\frac{1\\pm \\sqrt{(-1)^{2}-4(1)(-1)}}{2}=\\frac{1\\pm {\\sqrt{5}}}{2},"
+  ]
+ },
+ {
+  "site": "planetmath.org",
+  "html": "<math class=\"ltx_Math\" xmlns=\"http://www.w3.org/1998/Math/MathML\" alttext=\"x=\\frac{1+\\sqrt{5}}{2}\"><mrow><mi>x</mi><mo>=</mo><mfrac><mrow><mn>1</mn><mo>+</mo><msqrt><mn>5</mn></msqrt></mrow><mn>2</mn></mfrac></mrow></math>",
+  "rows": [
+   "x=\\frac{1+\\sqrt{5}}{2}"
+  ]
+ },
+ {
+  "site": "planetmath.org",
+  "html": "<math class=\"ltx_Math\" xmlns=\"http://www.w3.org/1998/Math/MathML\" alttext=\"x=\\frac{1-\\sqrt{5}}{2}\"><mrow><mi>x</mi><mo>=</mo><mfrac><mrow><mn>1</mn><mo>-</mo><msqrt><mn>5</mn></msqrt></mrow><mn>2</mn></mfrac></mrow></math>",
+  "rows": [
+   "x=\\frac{1-\\sqrt{5}}{2}"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D453\">𝑓</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mrow><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D44E\">𝑎</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-msup><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c210E\">ℎ</mjx-c></mjx-mi></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow><mjx-script><mjx-texatom><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-texatom></mjx-script></mjx-msup></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D458\">𝑘</mjx-c></mjx-mi></mjx-mrow></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mi>f</mi><mo>⁡</mo><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mrow><mo>=</mo><mrow><mrow><mi>a</mi><mo>⁢</mo><msup><mrow><mo>(</mo><mrow><mi>x</mi><mo>−</mo><mi>h</mi></mrow><mo>)</mo></mrow><mrow><mn>2</mn></mrow></msup></mrow><mo>+</mo><mi>k</mi></mrow></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "f\\left(x\\right)=a\\left(x-h\\right)^{2}+k"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D453\">𝑓</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-msup><mjx-texatom><mjx-mi><mjx-c class=\"mjx-c1D41E\">𝐞</mjx-c></mjx-mi></mjx-texatom><mjx-script><mjx-texatom><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi></mjx-texatom></mjx-script></mjx-msup></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mi>f</mi><mo>⁡</mo><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mrow><mo>=</mo><msup><mrow><mi>e</mi></mrow><mrow><mi>x</mi></mrow></msup></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "f\\left(x\\right)=e^{x}"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-mrow><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-script><mjx-mo><mjx-c class=\"mjx-c2032 NCM-V\">′</mjx-c></mjx-mo></mjx-script></mjx-msup><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mrow><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D45D\">𝑝</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D461\">𝑡</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi></mjx-mrow></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D454\">𝑔</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D461\">𝑡</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow></mjx-mrow></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><msup><mi>y</mi><mo>′</mo></msup><mo>+</mo><mrow><mrow><mi>p</mi><mo>⁡</mo><mrow><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mrow><mo>⁢</mo><mi>y</mi></mrow></mrow><mo>=</mo><mrow><mi>g</mi><mo>⁡</mo><mrow><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mrow></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "y ^{ ' } +  p    (  t  )    y  =  g    (  t  )"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-mrow><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D441\">𝑁</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-script><mjx-mo><mjx-c class=\"mjx-c2032 NCM-V\">′</mjx-c></mjx-mo></mjx-script></mjx-msup></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D440\">𝑀</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow></mjx-mrow></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mrow><mi>N</mi><mo>⁡</mo><mrow><mo>(</mo><mi>y</mi><mo>)</mo></mrow></mrow><mo>⁢</mo><msup><mi>y</mi><mo>′</mo></msup></mrow><mo>=</mo><mrow><mi>M</mi><mo>⁡</mo><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mrow></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "N    (  y  )    y ^{ ' } =  M    (  x  )"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-mrow><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-script><mjx-mo><mjx-c class=\"mjx-c2032 NCM-V\">′</mjx-c></mjx-mo></mjx-script></mjx-msup><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mrow><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D45D\">𝑝</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D461\">𝑡</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi></mjx-mrow></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-script><mjx-texatom><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi></mjx-texatom></mjx-script></mjx-msup></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><msup><mi>y</mi><mo>′</mo></msup><mo>+</mo><mrow><mrow><mi>p</mi><mo>⁡</mo><mrow><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mrow><mo>⁢</mo><mi>y</mi></mrow></mrow><mo>=</mo><msup><mi>y</mi><mrow><mi>n</mi></mrow></msup></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "y ^{ ' } +  p    (  t  )    y  =  y ^{ n }"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-script><mjx-mo><mjx-c class=\"mjx-c2032 NCM-V\">′</mjx-c></mjx-mo></mjx-script></mjx-msup><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D439\">𝐹</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mfrac><mjx-frac><mjx-num><mjx-nstrut></mjx-nstrut><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi></mjx-num><mjx-dbox><mjx-dtable><mjx-line></mjx-line><mjx-row><mjx-den><mjx-dstrut></mjx-dstrut><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi></mjx-den></mjx-row></mjx-dtable></mjx-dbox></mjx-frac></mjx-mfrac><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow></mjx-mrow></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><mi>y</mi><mo>′</mo></msup><mo>=</mo><mrow><mi>F</mi><mo>⁡</mo><mrow><mo>(</mo><mfrac><mi>y</mi><mi>x</mi></mfrac><mo>)</mo></mrow></mrow></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "y ^{ ' } =  F    ( \\frac{ y }{ x } )"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-script><mjx-mo><mjx-c class=\"mjx-c2032 NCM-V\">′</mjx-c></mjx-mo></mjx-script></mjx-msup><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D43A\">𝐺</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mrow><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D44E\">𝑎</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D44F\">𝑏</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi></mjx-mrow></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow></mjx-mrow></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><mi>y</mi><mo>′</mo></msup><mo>=</mo><mrow><mi>G</mi><mo>⁡</mo><mrow><mo>(</mo><mrow><mrow><mi>a</mi><mo>⁢</mo><mi>x</mi></mrow><mo>+</mo><mrow><mi>b</mi><mo>⁢</mo><mi>y</mi></mrow></mrow><mo>)</mo></mrow></mrow></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "y ^{ ' } =  G    (  a    x  +  b    y  )"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-script><mjx-mo><mjx-c class=\"mjx-c2032 NCM-V\">′</mjx-c></mjx-mo></mjx-script></mjx-msup><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D453\">𝑓</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow></mjx-mrow></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><mi>y</mi><mo>′</mo></msup><mo>=</mo><mrow><mi>f</mi><mo>⁡</mo><mrow><mo>(</mo><mi>y</mi><mo>)</mo></mrow></mrow></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "y ^{ ' } =  f    (  y  )"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-mrow><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D44E\">𝑎</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-script><mjx-mo><mjx-c class=\"mjx-c2033 NCM-V\">″</mjx-c></mjx-mo></mjx-script></mjx-msup></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D44F\">𝑏</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-script><mjx-mo><mjx-c class=\"mjx-c2032 NCM-V\">′</mjx-c></mjx-mo></mjx-script></mjx-msup></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D450\">𝑐</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi></mjx-mrow></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mrow><mi>a</mi><mo>⁢</mo><msup><mi>y</mi><mo>″</mo></msup></mrow><mo>+</mo><mrow><mi>b</mi><mo>⁢</mo><msup><mi>y</mi><mo>′</mo></msup></mrow><mo>+</mo><mrow><mi>c</mi><mo>⁢</mo><mi>y</mi></mrow></mrow><mo>=</mo><mn>0</mn></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "a    y ^{ '' } +  b    y ^{ ' } +  c    y  =  0"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-mrow><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D44E\">𝑎</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D45F\">𝑟</mjx-c></mjx-mi><mjx-script><mjx-texatom><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-texatom></mjx-script></mjx-msup></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D44F\">𝑏</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D45F\">𝑟</mjx-c></mjx-mi></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D450\">𝑐</mjx-c></mjx-mi></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mrow><mi>a</mi><mo>⁢</mo><msup><mi>r</mi><mrow><mn>2</mn></mrow></msup></mrow><mo>+</mo><mrow><mi>b</mi><mo>⁢</mo><mi>r</mi></mrow><mo>+</mo><mi>c</mi></mrow><mo>=</mo><mn>0</mn></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "ar^{2}+br+c=0"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-mrow><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D44E\">𝑎</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-script><mjx-texatom><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-texatom></mjx-script></mjx-msup><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-script><mjx-mo><mjx-c class=\"mjx-c2033 NCM-V\">″</mjx-c></mjx-mo></mjx-script></mjx-msup></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D44F\">𝑏</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi><mjx-script><mjx-mo><mjx-c class=\"mjx-c2032 NCM-V\">′</mjx-c></mjx-mo></mjx-script></mjx-msup></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D450\">𝑐</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D466\">𝑦</mjx-c></mjx-mi></mjx-mrow></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mrow><mi>a</mi><mo>⁢</mo><msup><mi>x</mi><mrow><mn>2</mn></mrow></msup><mo>⁢</mo><msup><mi>y</mi><mo>″</mo></msup></mrow><mo>+</mo><mrow><mi>b</mi><mo>⁢</mo><mi>x</mi><mo>⁢</mo><msup><mi>y</mi><mo>′</mo></msup></mrow><mo>+</mo><mrow><mi>c</mi><mo>⁢</mo><mi>y</mi></mrow></mrow><mo>=</mo><mn>0</mn></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "a    x ^{ 2 }   y ^{ '' } +  b    x    y ^{ ' } +  c    y  =  0"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-munderover><mjx-over><mjx-mi><mjx-c class=\"mjx-c221E\">∞</mjx-c></mjx-mi></mjx-over><mjx-box><mjx-munder><mjx-row><mjx-base><mjx-mo><mjx-c class=\"mjx-c2211\">∑</mjx-c></mjx-mo></mjx-base></mjx-row><mjx-row><mjx-under><mjx-texatom><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c31\">1</mjx-c></mjx-mn></mjx-texatom></mjx-under></mjx-row></mjx-munder></mjx-box></mjx-munderover><mjx-texatom><mjx-texatom><mjx-msub><mjx-mi><mjx-c class=\"mjx-c1D435\">𝐵</mjx-c></mjx-mi><mjx-script><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi></mjx-script></mjx-msub></mjx-texatom><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c73\">s</mjx-c><mjx-c class=\"mjx-c69\">i</mjx-c><mjx-c class=\"mjx-c6E\">n</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-texatom><mjx-mo><mjx-c class=\"mjx-c28 NCM-SO\">(</mjx-c></mjx-mo><mjx-texatom><mjx-mfrac><mjx-frac><mjx-num><mjx-nstrut></mjx-nstrut><mjx-texatom><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D70B\">𝜋</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi></mjx-texatom></mjx-num><mjx-dbox><mjx-dtable><mjx-line></mjx-line><mjx-row><mjx-den><mjx-dstrut></mjx-dstrut><mjx-mi><mjx-c class=\"mjx-c1D43F\">𝐿</mjx-c></mjx-mi></mjx-den></mjx-row></mjx-dtable></mjx-dbox></mjx-frac></mjx-mfrac></mjx-texatom><mjx-mo><mjx-c class=\"mjx-c29 NCM-SO\">)</mjx-c></mjx-mo></mjx-texatom></mjx-mrow></mjx-texatom></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mi>∞</mi></munderover><mrow><mrow><msub><mi>B</mi><mi>n</mi></msub></mrow><mo>⁢</mo><mrow><mi>sin</mi><mo>⁡</mo><mrow><mo>(</mo><mrow><mfrac><mrow><mi>n</mi><mo>⁢</mo><mi>π</mi><mo>⁢</mo><mi>x</mi></mrow><mi>L</mi></mfrac></mrow><mo>)</mo></mrow></mrow></mrow></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "\\sum_{n=1}^{\\infty }B_{n}\\sin\\left(\\frac{n\\pi x}{L}\\right)"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-munderover><mjx-over><mjx-mi><mjx-c class=\"mjx-c221E\">∞</mjx-c></mjx-mi></mjx-over><mjx-box><mjx-munder><mjx-row><mjx-base><mjx-mo><mjx-c class=\"mjx-c2211\">∑</mjx-c></mjx-mo></mjx-base></mjx-row><mjx-row><mjx-under><mjx-texatom><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-texatom></mjx-under></mjx-row></mjx-munder></mjx-box></mjx-munderover><mjx-texatom><mjx-texatom><mjx-msub><mjx-mi><mjx-c class=\"mjx-c1D434\">𝐴</mjx-c></mjx-mi><mjx-script><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi></mjx-script></mjx-msub></mjx-texatom><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c63\">c</mjx-c><mjx-c class=\"mjx-c6F\">o</mjx-c><mjx-c class=\"mjx-c73\">s</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-texatom><mjx-mo><mjx-c class=\"mjx-c28 NCM-SO\">(</mjx-c></mjx-mo><mjx-texatom><mjx-mfrac><mjx-frac><mjx-num><mjx-nstrut></mjx-nstrut><mjx-texatom><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D70B\">𝜋</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi></mjx-texatom></mjx-num><mjx-dbox><mjx-dtable><mjx-line></mjx-line><mjx-row><mjx-den><mjx-dstrut></mjx-dstrut><mjx-mi><mjx-c class=\"mjx-c1D43F\">𝐿</mjx-c></mjx-mi></mjx-den></mjx-row></mjx-dtable></mjx-dbox></mjx-frac></mjx-mfrac></mjx-texatom><mjx-mo><mjx-c class=\"mjx-c29 NCM-SO\">)</mjx-c></mjx-mo></mjx-texatom></mjx-mrow></mjx-texatom></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><mi>∞</mi></munderover><mrow><mrow><msub><mi>A</mi><mi>n</mi></msub></mrow><mo>⁢</mo><mrow><mi>cos</mi><mo>⁡</mo><mrow><mo>(</mo><mrow><mfrac><mrow><mi>n</mi><mo>⁢</mo><mi>π</mi><mo>⁢</mo><mi>x</mi></mrow><mi>L</mi></mfrac></mrow><mo>)</mo></mrow></mrow></mrow></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "\\sum_{n=0}^{\\infty }A_{n}\\cos\\left(\\frac{n\\pi x}{L}\\right)"
+  ]
+ },
+ {
+  "site": "tutorial.math.lamar.edu",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-mrow><mjx-munderover><mjx-over><mjx-mi><mjx-c class=\"mjx-c221E\">∞</mjx-c></mjx-mi></mjx-over><mjx-box><mjx-munder><mjx-row><mjx-base><mjx-mo><mjx-c class=\"mjx-c2211\">∑</mjx-c></mjx-mo></mjx-base></mjx-row><mjx-row><mjx-under><mjx-texatom><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-texatom></mjx-under></mjx-row></mjx-munder></mjx-box></mjx-munderover><mjx-texatom><mjx-texatom><mjx-msub><mjx-mi><mjx-c class=\"mjx-c1D434\">𝐴</mjx-c></mjx-mi><mjx-script><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi></mjx-script></mjx-msub></mjx-texatom><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c63\">c</mjx-c><mjx-c class=\"mjx-c6F\">o</mjx-c><mjx-c class=\"mjx-c73\">s</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-texatom><mjx-mo><mjx-c class=\"mjx-c28 NCM-SO\">(</mjx-c></mjx-mo><mjx-texatom><mjx-mfrac><mjx-frac><mjx-num><mjx-nstrut></mjx-nstrut><mjx-texatom><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D70B\">𝜋</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi></mjx-texatom></mjx-num><mjx-dbox><mjx-dtable><mjx-line></mjx-line><mjx-row><mjx-den><mjx-dstrut></mjx-dstrut><mjx-mi><mjx-c class=\"mjx-c1D43F\">𝐿</mjx-c></mjx-mi></mjx-den></mjx-row></mjx-dtable></mjx-dbox></mjx-frac></mjx-mfrac></mjx-texatom><mjx-mo><mjx-c class=\"mjx-c29 NCM-SO\">)</mjx-c></mjx-mo></mjx-texatom></mjx-mrow></mjx-texatom></mjx-mrow><mjx-break> </mjx-break><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mrow><mjx-munderover><mjx-over><mjx-mi><mjx-c class=\"mjx-c221E\">∞</mjx-c></mjx-mi></mjx-over><mjx-box><mjx-munder><mjx-row><mjx-base><mjx-mo><mjx-c class=\"mjx-c2211\">∑</mjx-c></mjx-mo></mjx-base></mjx-row><mjx-row><mjx-under><mjx-texatom><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c31\">1</mjx-c></mjx-mn></mjx-texatom></mjx-under></mjx-row></mjx-munder></mjx-box></mjx-munderover><mjx-texatom><mjx-texatom><mjx-msub><mjx-mi><mjx-c class=\"mjx-c1D435\">𝐵</mjx-c></mjx-mi><mjx-script><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi></mjx-script></mjx-msub></mjx-texatom><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c73\">s</mjx-c><mjx-c class=\"mjx-c69\">i</mjx-c><mjx-c class=\"mjx-c6E\">n</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2061\">⁡</mjx-c></mjx-mo><mjx-texatom><mjx-mo><mjx-c class=\"mjx-c28 NCM-SO\">(</mjx-c></mjx-mo><mjx-texatom><mjx-mfrac><mjx-frac><mjx-num><mjx-nstrut></mjx-nstrut><mjx-texatom><mjx-mi><mjx-c class=\"mjx-c1D45B\">𝑛</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D70B\">𝜋</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi></mjx-texatom></mjx-num><mjx-dbox><mjx-dtable><mjx-line></mjx-line><mjx-row><mjx-den><mjx-dstrut></mjx-dstrut><mjx-mi><mjx-c class=\"mjx-c1D43F\">𝐿</mjx-c></mjx-mi></mjx-den></mjx-row></mjx-dtable></mjx-dbox></mjx-frac></mjx-mfrac></mjx-texatom><mjx-mo><mjx-c class=\"mjx-c29 NCM-SO\">)</mjx-c></mjx-mo></mjx-texatom></mjx-mrow></mjx-texatom></mjx-mrow></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><mi>∞</mi></munderover><mrow><mrow><msub><mi>A</mi><mi>n</mi></msub></mrow><mo>⁢</mo><mrow><mi>cos</mi><mo>⁡</mo><mrow><mo>(</mo><mrow><mfrac><mrow><mi>n</mi><mo>⁢</mo><mi>π</mi><mo>⁢</mo><mi>x</mi></mrow><mi>L</mi></mfrac></mrow><mo>)</mo></mrow></mrow></mrow></mrow><mo>+</mo><mrow><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><mi>∞</mi></munderover><mrow><mrow><msub><mi>B</mi><mi>n</mi></msub></mrow><mo>⁢</mo><mrow><mi>sin</mi><mo>⁡</mo><mrow><mo>(</mo><mrow><mfrac><mrow><mi>n</mi><mo>⁢</mo><mi>π</mi><mo>⁢</mo><mi>x</mi></mrow><mi>L</mi></mfrac></mrow><mo>)</mo></mrow></mrow></mrow></mrow></math></mjx-assistive-mml><mjx-speech></mjx-speech></mjx-container>",
+  "rows": [
+   "\\sum_{n=0}^{\\infty }A_{n}\\cos\\left(\\frac{n\\pi x}{L}\\right)+\\sum_{n=1}^{\\infty }B_{n}\\sin\\left(\\frac{n\\pi x}{L}\\right)"
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"\\nu=\\tfrac{1}{4}\\pi\"><mrow><mi>ν</mi><mo>=</mo><mrow><mfrac><mn>1</mn><mn>4</mn></mfrac><mo>⁢</mo><mi>π</mi></mrow></mrow></math>",
+  "rows": [
+   "\\nu =\\frac{1}{4}\\pi "
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"\\sin u\\pm\\cos u=\\sqrt{2}\\sin\\left(u\\pm\\tfrac{1}{4}\\pi\\right)=\\pm\\sqrt{2}\\cos%\n\\left(u\\mp\\tfrac{1}{4}\\pi\\right).\"><mrow><mrow><mrow><mrow><mi>sin</mi><mo>⁡</mo><mi>u</mi></mrow><mo>±</mo><mrow><mi>cos</mi><mo>⁡</mo><mi>u</mi></mrow></mrow><mo>=</mo><mrow><msqrt><mn>2</mn></msqrt><mo>⁢</mo><mrow><mi>sin</mi><mo>⁡</mo><mrow><mo>(</mo><mrow><mi>u</mi><mo>±</mo><mrow><mstyle><mfrac><mn>1</mn><mn>4</mn></mfrac></mstyle><mo>⁢</mo><mi>π</mi></mrow></mrow><mo>)</mo></mrow></mrow></mrow><mo>=</mo><mrow><mo>±</mo><mrow><msqrt><mn>2</mn></msqrt><mo>⁢</mo><mrow><mi>cos</mi><mo>⁡</mo><mrow><mo>(</mo><mrow><mi>u</mi><mo>∓</mo><mrow><mstyle><mfrac><mn>1</mn><mn>4</mn></mfrac></mstyle><mo>⁢</mo><mi>π</mi></mrow></mrow><mo>)</mo></mrow></mrow></mrow></mrow></mrow><mo>.</mo></mrow></math>",
+  "rows": [
+   "\\sin  u\\pm \\cos  u=\\sqrt{2}\\sin (u\\pm \\frac{1}{4}\\pi )=\\pm \\sqrt{2}\\cos (u\\mp \\frac{1}{4}\\pi )."
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"A\\cos u+B\\sin u=\\sqrt{A^{2}+B^{2}}\\cos\\left(u-\\operatorname{ph}\\left(A+B%\n\\mathrm{i}\\right)\\right),\"><mrow><mrow><mrow><mrow><mi>A</mi><mo>⁢</mo><mrow><mi>cos</mi><mo>⁡</mo><mi>u</mi></mrow></mrow><mo>+</mo><mrow><mi>B</mi><mo>⁢</mo><mrow><mi>sin</mi><mo>⁡</mo><mi>u</mi></mrow></mrow></mrow><mo>=</mo><mrow><msqrt><mrow><msup><mi>A</mi><mn>2</mn></msup><mo>+</mo><msup><mi>B</mi><mn>2</mn></msup></mrow></msqrt><mo>⁢</mo><mrow><mi>cos</mi><mo>⁡</mo><mrow><mo>(</mo><mrow><mi>u</mi><mo>−</mo><mrow><mi>ph</mi><mo>⁡</mo><mrow><mo>(</mo><mrow><mi>A</mi><mo>+</mo><mrow><mi>B</mi><mo>⁢</mo><mi>i</mi></mrow></mrow><mo>)</mo></mrow></mrow></mrow><mo>)</mo></mrow></mrow></mrow></mrow><mo>,</mo></mrow></math>",
+  "rows": [
+   "A\\cos  u+B\\sin  u=\\sqrt{A^{2}+B^{2}}\\cos (u-{ph}(A+B{i})),"
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"\\displaystyle=\\sin u\\cos v\\pm\\cos u\\sin v,\"><mrow><mrow><mi></mi><mo>=</mo><mrow><mrow><mrow><mi>sin</mi><mo>⁡</mo><mi>u</mi></mrow><mo>⁢</mo><mrow><mi>cos</mi><mo>⁡</mo><mi>v</mi></mrow></mrow><mo>±</mo><mrow><mrow><mi>cos</mi><mo>⁡</mo><mi>u</mi></mrow><mo>⁢</mo><mrow><mi>sin</mi><mo>⁡</mo><mi>v</mi></mrow></mrow></mrow></mrow><mo>,</mo></mrow></math>",
+  "rows": [
+   "=\\sin  u\\cos  v\\pm \\cos  u\\sin  v,"
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"\\displaystyle=\\cos u\\cos v\\mp\\sin u\\sin v,\"><mrow><mrow><mi></mi><mo>=</mo><mrow><mrow><mrow><mi>cos</mi><mo>⁡</mo><mi>u</mi></mrow><mo>⁢</mo><mrow><mi>cos</mi><mo>⁡</mo><mi>v</mi></mrow></mrow><mo>∓</mo><mrow><mrow><mi>sin</mi><mo>⁡</mo><mi>u</mi></mrow><mo>⁢</mo><mrow><mi>sin</mi><mo>⁡</mo><mi>v</mi></mrow></mrow></mrow></mrow><mo>,</mo></mrow></math>",
+  "rows": [
+   "=\\cos  u\\cos  v\\mp \\sin  u\\sin  v,"
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"\\displaystyle=\\frac{\\tan u\\pm\\tan v}{1\\mp\\tan u\\tan v},\"><mrow><mrow><mi></mi><mo>=</mo><mstyle><mfrac><mrow><mrow><mi>tan</mi><mo>⁡</mo><mi>u</mi></mrow><mo>±</mo><mrow><mi>tan</mi><mo>⁡</mo><mi>v</mi></mrow></mrow><mrow><mn>1</mn><mo>∓</mo><mrow><mrow><mi>tan</mi><mo>⁡</mo><mi>u</mi></mrow><mo>⁢</mo><mrow><mi>tan</mi><mo>⁡</mo><mi>v</mi></mrow></mrow></mrow></mfrac></mstyle></mrow><mo>,</mo></mrow></math>",
+  "rows": [
+   "=\\frac{\\tan  u\\pm \\tan  v}{1\\mp \\tan  u\\tan  v},"
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"\\displaystyle=\\frac{\\pm\\cot u\\cot v-1}{\\cot u\\pm\\cot v}.\"><mrow><mrow><mi></mi><mo>=</mo><mstyle><mfrac><mrow><mrow><mo>±</mo><mrow><mrow><mi>cot</mi><mo>⁡</mo><mi>u</mi></mrow><mo>⁢</mo><mrow><mi>cot</mi><mo>⁡</mo><mi>v</mi></mrow></mrow></mrow><mo>−</mo><mn>1</mn></mrow><mrow><mrow><mi>cot</mi><mo>⁡</mo><mi>u</mi></mrow><mo>±</mo><mrow><mi>cot</mi><mo>⁡</mo><mi>v</mi></mrow></mrow></mfrac></mstyle></mrow><mo>.</mo></mrow></math>",
+  "rows": [
+   "=\\frac{\\pm \\cot  u\\cot  v-1}{\\cot  u\\pm \\cot  v}."
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"\\displaystyle=2\\sin\\left(\\frac{u+v}{2}\\right)\\cos\\left(\\frac{u-v}{2}\\right),\"><mrow><mrow><mi></mi><mo>=</mo><mrow><mn>2</mn><mo>⁢</mo><mrow><mi>sin</mi><mo>⁡</mo><mrow><mo>(</mo><mstyle><mfrac><mrow><mi>u</mi><mo>+</mo><mi>v</mi></mrow><mn>2</mn></mfrac></mstyle><mo>)</mo></mrow></mrow><mo>⁢</mo><mrow><mi>cos</mi><mo>⁡</mo><mrow><mo>(</mo><mstyle><mfrac><mrow><mi>u</mi><mo>−</mo><mi>v</mi></mrow><mn>2</mn></mfrac></mstyle><mo>)</mo></mrow></mrow></mrow></mrow><mo>,</mo></mrow></math>",
+  "rows": [
+   "=2\\sin (\\frac{u+v}{2})\\cos (\\frac{u-v}{2}),"
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"\\displaystyle=2\\cos\\left(\\frac{u+v}{2}\\right)\\sin\\left(\\frac{u-v}{2}\\right),\"><mrow><mrow><mi></mi><mo>=</mo><mrow><mn>2</mn><mo>⁢</mo><mrow><mi>cos</mi><mo>⁡</mo><mrow><mo>(</mo><mstyle><mfrac><mrow><mi>u</mi><mo>+</mo><mi>v</mi></mrow><mn>2</mn></mfrac></mstyle><mo>)</mo></mrow></mrow><mo>⁢</mo><mrow><mi>sin</mi><mo>⁡</mo><mrow><mo>(</mo><mstyle><mfrac><mrow><mi>u</mi><mo>−</mo><mi>v</mi></mrow><mn>2</mn></mfrac></mstyle><mo>)</mo></mrow></mrow></mrow></mrow><mo>,</mo></mrow></math>",
+  "rows": [
+   "=2\\cos (\\frac{u+v}{2})\\sin (\\frac{u-v}{2}),"
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"\\displaystyle=2\\cos\\left(\\frac{u+v}{2}\\right)\\cos\\left(\\frac{u-v}{2}\\right),\"><mrow><mrow><mi></mi><mo>=</mo><mrow><mn>2</mn><mo>⁢</mo><mrow><mi>cos</mi><mo>⁡</mo><mrow><mo>(</mo><mstyle><mfrac><mrow><mi>u</mi><mo>+</mo><mi>v</mi></mrow><mn>2</mn></mfrac></mstyle><mo>)</mo></mrow></mrow><mo>⁢</mo><mrow><mi>cos</mi><mo>⁡</mo><mrow><mo>(</mo><mstyle><mfrac><mrow><mi>u</mi><mo>−</mo><mi>v</mi></mrow><mn>2</mn></mfrac></mstyle><mo>)</mo></mrow></mrow></mrow></mrow><mo>,</mo></mrow></math>",
+  "rows": [
+   "=2\\cos (\\frac{u+v}{2})\\cos (\\frac{u-v}{2}),"
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"\\displaystyle=-2\\sin\\left(\\frac{u+v}{2}\\right)\\sin\\left(\\frac{u-v}{2}\\right).\"><mrow><mrow><mi></mi><mo>=</mo><mrow><mo>−</mo><mrow><mn>2</mn><mo>⁢</mo><mrow><mi>sin</mi><mo>⁡</mo><mrow><mo>(</mo><mstyle><mfrac><mrow><mi>u</mi><mo>+</mo><mi>v</mi></mrow><mn>2</mn></mfrac></mstyle><mo>)</mo></mrow></mrow><mo>⁢</mo><mrow><mi>sin</mi><mo>⁡</mo><mrow><mo>(</mo><mstyle><mfrac><mrow><mi>u</mi><mo>−</mo><mi>v</mi></mrow><mn>2</mn></mfrac></mstyle><mo>)</mo></mrow></mrow></mrow></mrow></mrow><mo>.</mo></mrow></math>",
+  "rows": [
+   "=-2\\sin (\\frac{u+v}{2})\\sin (\\frac{u-v}{2})."
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"\\displaystyle=\\frac{\\sin\\left(u\\pm v\\right)}{\\cos u\\cos v},\"><mrow><mrow><mi></mi><mo>=</mo><mstyle><mfrac><mrow><mi>sin</mi><mo>⁡</mo><mrow><mo>(</mo><mrow><mi>u</mi><mo>±</mo><mi>v</mi></mrow><mo>)</mo></mrow></mrow><mrow><mrow><mi>cos</mi><mo>⁡</mo><mi>u</mi></mrow><mo>⁢</mo><mrow><mi>cos</mi><mo>⁡</mo><mi>v</mi></mrow></mrow></mfrac></mstyle></mrow><mo>,</mo></mrow></math>",
+  "rows": [
+   "=\\frac{\\sin (u\\pm  v)}{\\cos  u\\cos  v},"
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"\\displaystyle=\\frac{\\sin\\left(v\\pm u\\right)}{\\sin u\\sin v}.\"><mrow><mrow><mi></mi><mo>=</mo><mstyle><mfrac><mrow><mi>sin</mi><mo>⁡</mo><mrow><mo>(</mo><mrow><mi>v</mi><mo>±</mo><mi>u</mi></mrow><mo>)</mo></mrow></mrow><mrow><mrow><mi>sin</mi><mo>⁡</mo><mi>u</mi></mrow><mo>⁢</mo><mrow><mi>sin</mi><mo>⁡</mo><mi>v</mi></mrow></mrow></mfrac></mstyle></mrow><mo>.</mo></mrow></math>",
+  "rows": [
+   "=\\frac{\\sin (v\\pm  u)}{\\sin  u\\sin  v}."
+  ]
+ },
+ {
+  "site": "dlmf.nist.gov",
+  "html": "<math class=\"ltx_Math\" alttext=\"{\\sin}^{2}z+{\\cos}^{2}z=1,\"><mrow><mrow><mrow><mrow><msup><mi>sin</mi><mn>2</mn></msup><mo>⁡</mo><mi>z</mi></mrow><mo>+</mo><mrow><msup><mi>cos</mi><mn>2</mn></msup><mo>⁡</mo><mi>z</mi></mrow></mrow><mo>=</mo><mn>1</mn></mrow><mo>,</mo></mrow></math>",
+  "rows": [
+   "{\\sin }^{2}z+{\\cos }^{2}z=1,"
+  ]
+ },
+ {
+  "site": "openstax.org",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-semantics><mjx-mrow><mjx-mrow><mjx-mrow><mjx-mrow><mjx-mrow><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-script><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-script></mjx-msup></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mrow><mjx-mn><mjx-c class=\"mjx-c33\">3</mjx-c></mjx-mn><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi></mjx-mrow></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c31\">1</mjx-c></mjx-mn></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-mrow></mjx-mrow></mjx-semantics></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mrow><mrow><mrow><mrow><mn>2</mn><mo>⁢</mo><msup><mi>x</mi><mn>2</mn></msup></mrow><mo>+</mo><mrow><mn>3</mn><mo>⁢</mo><mi>x</mi></mrow></mrow><mo>−</mo><mn>1</mn></mrow><mo>=</mo><mn>0</mn></mrow></mrow><annotation-xml encoding=\"MathML-Content\"><mrow xmlns=\"http://www.w3.org/1998/Math/MathML\"><mn>2</mn><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>3</mn><mi>x</mi><mo>−</mo><mn>1</mn><mo>=</mo><mn>0</mn></mrow></annotation-xml></semantics></math></mjx-assistive-mml></mjx-container>",
+  "rows": [
+   "2x^{2}+3x-1=0"
+  ]
+ },
+ {
+  "site": "openstax.org",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-semantics><mjx-mrow><mjx-mrow><mjx-mrow><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-script><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-script></mjx-msup><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c34\">4</mjx-c></mjx-mn></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-mrow></mjx-mrow></mjx-semantics></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mrow><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn></mrow><mo>=</mo><mn>0</mn></mrow></mrow><annotation-xml encoding=\"MathML-Content\"><mrow xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><mi>x</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mo>=</mo><mn>0</mn></mrow></annotation-xml></semantics></math></mjx-assistive-mml></mjx-container>",
+  "rows": [
+   "x^{2}-4=0"
+  ]
+ },
+ {
+  "site": "openstax.org",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-semantics><mjx-mrow><mjx-mrow><mjx-mrow><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D44E\">𝑎</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c22C5\">⋅</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D44F\">𝑏</mjx-c></mjx-mi></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2C\">,</mjx-c></mjx-mo></mjx-mrow></mjx-mrow></mjx-semantics></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mrow><mrow><mrow><mi>a</mi><mo>⋅</mo><mi>b</mi></mrow><mo>=</mo><mn>0</mn></mrow><mo>,</mo></mrow></mrow><annotation-xml encoding=\"MathML-Content\"><mrow xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>a</mi><mo>⋅</mo><mi>b</mi><mo>=</mo><mn>0</mn><mo>,</mo></mrow></annotation-xml></semantics></math></mjx-assistive-mml></mjx-container>",
+  "rows": [
+   "a\\cdot b=0"
+  ]
+ },
+ {
+  "site": "openstax.org",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-semantics><mjx-mrow><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D44E\">𝑎</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-mrow></mjx-mrow></mjx-semantics></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mrow><mi>a</mi><mo>=</mo><mn>0</mn></mrow></mrow><annotation-xml encoding=\"MathML-Content\"><mrow xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>a</mi><mo>=</mo><mn>0</mn></mrow></annotation-xml></semantics></math></mjx-assistive-mml></mjx-container>",
+  "rows": [
+   "a=0"
+  ]
+ },
+ {
+  "site": "openstax.org",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-semantics><mjx-mrow><mjx-mrow><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D44F\">𝑏</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2C\">,</mjx-c></mjx-mo></mjx-mrow></mjx-mrow></mjx-semantics></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mrow><mrow><mi>b</mi><mo>=</mo><mn>0</mn></mrow><mo>,</mo></mrow></mrow><annotation-xml encoding=\"MathML-Content\"><mrow xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>b</mi><mo>=</mo><mn>0</mn><mo>,</mo></mrow></annotation-xml></semantics></math></mjx-assistive-mml></mjx-container>",
+  "rows": [
+   "b=0"
+  ]
+ },
+ {
+  "site": "openstax.org",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-semantics><mjx-mrow><mjx-mrow><mjx-mtable><mjx-table><mjx-itable><mjx-mtr><mjx-mtd><mjx-mrow><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c33\">3</mjx-c></mjx-mn></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow></mjx-mrow><mjx-tstrut></mjx-tstrut></mjx-mtd><mjx-mtd><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-tstrut></mjx-tstrut></mjx-mtd><mjx-mtd><mjx-mrow><mjx-mrow><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-script><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-script></mjx-msup><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mrow><mjx-mn><mjx-c class=\"mjx-c33\">3</mjx-c></mjx-mn><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi></mjx-mrow></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mrow><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c36\">6</mjx-c></mjx-mn></mjx-mrow><mjx-tstrut></mjx-tstrut></mjx-mtd></mjx-mtr><mjx-mtr><mjx-mtd><mjx-tstrut></mjx-tstrut></mjx-mtd><mjx-mtd><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-tstrut></mjx-tstrut></mjx-mtd><mjx-mtd><mjx-mrow><mjx-mrow><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-script><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-script></mjx-msup><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c36\">6</mjx-c></mjx-mn></mjx-mrow><mjx-tstrut></mjx-tstrut></mjx-mtd></mjx-mtr></mjx-itable></mjx-table></mjx-mtable></mjx-mrow></mjx-mrow></mjx-semantics></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mrow><mtable><mtr><mtd><mrow><mrow><mo>(</mo><mrow><mi>x</mi><mo>−</mo><mn>2</mn></mrow><mo>)</mo></mrow><mo>⁢</mo><mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mn>3</mn></mrow><mo>)</mo></mrow></mrow></mtd><mtd><mo>=</mo></mtd><mtd><mrow><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mrow><mn>3</mn><mo>⁢</mo><mi>x</mi></mrow></mrow><mo>−</mo><mrow><mn>2</mn><mo>⁢</mo><mi>x</mi></mrow><mo>−</mo><mn>6</mn></mrow></mtd></mtr><mtr><mtd></mtd><mtd><mo>=</mo></mtd><mtd><mrow><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>x</mi></mrow><mo>−</mo><mn>6</mn></mrow></mtd></mtr></mtable></mrow></mrow><annotation-xml encoding=\"MathML-Content\"><mrow xmlns=\"http://www.w3.org/1998/Math/MathML\"><mtable><mtr><mtd><mrow><mrow><mo>(</mo><mrow><mi>x</mi><mo>−</mo><mn>2</mn></mrow><mo>)</mo></mrow><mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mn>3</mn></mrow><mo>)</mo></mrow></mrow></mtd><mtd><mo>=</mo></mtd><mtd><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>3</mn><mi>x</mi><mo>−</mo><mn>2</mn><mi>x</mi><mo>−</mo><mn>6</mn></mrow></mtd></mtr><mtr><mtd></mtd><mtd><mo>=</mo></mtd><mtd><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>x</mi><mo>−</mo><mn>6</mn></mrow></mtd></mtr></mtable></mrow></annotation-xml></semantics></math></mjx-assistive-mml></mjx-container>",
+  "rows": [
+   "\\left(x-2\\right)\\left(x+3\\right)=x^{2}+3x-2x-6",
+   "=  x ^{ 2 } +  x  -  6"
+  ]
+ },
+ {
+  "site": "openstax.org",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-semantics><mjx-mrow><mjx-mrow><mjx-mrow><mjx-mrow><mjx-msup><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-script><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-script></mjx-msup><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c36\">6</mjx-c></mjx-mn></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-mrow></mjx-mrow></mjx-semantics></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mrow><mrow><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>x</mi></mrow><mo>−</mo><mn>6</mn></mrow><mo>=</mo><mn>0</mn></mrow></mrow><annotation-xml encoding=\"MathML-Content\"><mrow xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>x</mi><mo>−</mo><mn>6</mn><mo>=</mo><mn>0</mn></mrow></annotation-xml></semantics></math></mjx-assistive-mml></mjx-container>",
+  "rows": [
+   "x^{2}+x-6=0"
+  ]
+ },
+ {
+  "site": "openstax.org",
+  "html": "<mjx-container class=\"MathJax CtxtMenu_Attached_0\"><mjx-math class=\"NCM-N\"><mjx-semantics><mjx-mrow><mjx-mrow><mjx-mrow><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2212\">−</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c32\">2</mjx-c></mjx-mn></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c2062\">⁢</mjx-c></mjx-mo><mjx-mrow><mjx-mo><mjx-c class=\"mjx-c28\">(</mjx-c></mjx-mo><mjx-mrow><mjx-mi><mjx-c class=\"mjx-c1D465\">𝑥</mjx-c></mjx-mi><mjx-mo><mjx-c class=\"mjx-c2B\">+</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c33\">3</mjx-c></mjx-mn></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c29\">)</mjx-c></mjx-mo></mjx-mrow></mjx-mrow><mjx-mo><mjx-c class=\"mjx-c3D\">=</mjx-c></mjx-mo><mjx-mn><mjx-c class=\"mjx-c30\">0</mjx-c></mjx-mn></mjx-mrow></mjx-mrow></mjx-semantics></mjx-math><mjx-assistive-mml><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><mrow><mrow><mrow><mo>(</mo><mrow><mi>x</mi><mo>−</mo><mn>2</mn></mrow><mo>)</mo></mrow><mo>⁢</mo><mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mn>3</mn></mrow><mo>)</mo></mrow></mrow><mo>=</mo><mn>0</mn></mrow></mrow><annotation-xml encoding=\"MathML-Content\"><mrow xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mo>(</mo><mrow><mi>x</mi><mo>−</mo><mn>2</mn></mrow><mo>)</mo></mrow><mrow><mo>(</mo><mrow><mi>x</mi><mo>+</mo><mn>3</mn></mrow><mo>)</mo></mrow><mo>=</mo><mn>0</mn></mrow></annotation-xml></semantics></math></mjx-assistive-mml></mjx-container>",
+  "rows": [
+   "\\left(x-2\\right)\\left(x+3\\right)=0"
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mi>a</mi><msup><mi>x</mi><mrow><mn>2</mn></mrow></msup><mo>+</mo><mi>b</mi><mi>x</mi><mo>+</mo><mi>c</mi><mo>=</mo><mn>0</mn><mo>,</mo><mspace></mspace><mi>a</mi><mo>≠</mo><mn>0.</mn></mstyle></mrow></math>",
+  "rows": [
+   "ax^{2}+bx+c=0,a\\ne 0"
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><msub><mi>x</mi><mrow><mrow><mn>1</mn><mo>,</mo><mn>2</mn></mrow></mrow></msub><mo>=</mo><mrow><mfrac><mrow><mrow><mo>−</mo><mi>b</mi><mo>±</mo><mrow><msqrt><mrow><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow></mrow></mrow><mrow><mrow><mn>2</mn><mi>a</mi></mrow></mrow></mfrac></mrow><mo>.</mo></mstyle></mrow></math>",
+  "rows": [
+   "x _{ 1  ,  2 } = \\frac{ -  b  \\pm  \\sqrt{ b ^{ 2 } -  4  a  c }}{ 2  a } ."
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>&gt;</mo><mn>4</mn><mi>a</mi><mi>c</mi></mstyle></mrow></math>",
+  "rows": [
+   "b^{2}>4ac"
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>&lt;</mo><mn>4</mn><mi>a</mi><mi>c</mi></mstyle></mrow></math>",
+  "rows": [
+   "b^{2}<4ac"
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>=</mo><mn>4</mn><mi>a</mi><mi>c</mi></mstyle></mrow></math>",
+  "rows": [
+   "b^{2}=4ac"
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><msub><mi>x</mi><mrow><mn>1</mn></mrow></msub><mo>=</mo><msub><mi>x</mi><mrow><mn>2</mn></mrow></msub><mo>=</mo><mo>−</mo><mi>b</mi><mo>/</mo><mn>2</mn><mi>a</mi></mstyle></mrow></math>",
+  "rows": [
+   "x_{1}=x_{2}=-\\frac{b}{2a}"
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><msup><mi>x</mi><mrow><mn>2</mn></mrow></msup><mo>+</mo><mi>p</mi><mi>x</mi><mo>+</mo><mi>q</mi><mo>=</mo><mn>0</mn></mstyle></mrow></math>",
+  "rows": [
+   "x^{2}+px+q=0"
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><msub><mi>x</mi><mrow><mrow><mn>1</mn><mo>,</mo><mn>2</mn></mrow></mrow></msub><mo>=</mo><mo>−</mo><mrow><mfrac><mrow><mi>p</mi></mrow><mrow><mn>2</mn></mrow></mfrac></mrow><mo>±</mo><mrow><msqrt><mrow><mrow><mfrac><mrow><msup><mi>p</mi><mrow><mn>2</mn></mrow></msup></mrow><mrow><mn>4</mn></mrow></mfrac></mrow><mo>−</mo><mi>q</mi></mrow></msqrt></mrow><mo>.</mo></mstyle></mrow></math>",
+  "rows": [
+   "x _{ 1  ,  2 } =  - \\frac{ p }{ 2 } \\pm  \\sqrt{\\frac{ p ^{ 2 }}{ 4 } -  q } ."
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><msub><mi>x</mi><mrow><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>x</mi><mrow><mn>2</mn></mrow></msub><mo>=</mo><mo>−</mo><mrow><mfrac><mrow><mi>b</mi></mrow><mrow><mi>a</mi></mrow></mfrac></mrow><mo>,</mo><mspace></mspace><msub><mi>x</mi><mrow><mn>1</mn></mrow></msub><msub><mi>x</mi><mrow><mn>2</mn></mrow></msub><mo>=</mo><mrow><mfrac><mrow><mi>c</mi></mrow><mrow><mi>a</mi></mrow></mfrac></mrow><mo>.</mo></mstyle></mrow></math>",
+  "rows": [
+   "x_{1}+x_{2}=-\\frac{b}{a},x_{1}x_{2}=\\frac{c}{a}"
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><msup><mi>b</mi><mrow><mn>2</mn></mrow></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi><mo>=</mo><mo>(</mo><msub><mi>x</mi><mrow><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>x</mi><mrow><mn>2</mn></mrow></msub><msup><mo>)</mo><mrow><mn>2</mn></mrow></msup></mstyle></mrow></math>",
+  "rows": [
+   "b^{2}-4ac=\\left(x_{1}-x_{2}\\right)^{2}"
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-block mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><msup><mi>X</mi><mrow><mn>2</mn></mrow></msup><mo>+</mo><mi>c</mi><mo>=</mo><mn>0</mn></mstyle></mrow></math>",
+  "rows": [
+   "X^{2}+c=0"
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-block mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><msup><mi>X</mi><mrow><mn>2</mn></mrow></msup><mo>+</mo><mi>X</mi><mo>+</mo><mi>c</mi><mo>=</mo><mn>0</mn><mtext>&nbsp;</mtext><mo>.</mo></mstyle></mrow></math>",
+  "rows": [
+   "X^{2}+X+c=0"
+  ]
+ },
+ {
+  "site": "encyclopediaofmath.org",
+  "html": "<math class=\"mwe-math-element mwe-math-element-inline mathjax_ignore\" xmlns=\"http://www.w3.org/1998/Math/MathML\"><mrow><mstyle><mi>A</mi><mo>(</mo><mi>X</mi><mo>+</mo><mn>1</mn><mo>)</mo><mo>=</mo><mi>A</mi><mo>(</mo><mi>X</mi><mo>)</mo></mstyle></mrow></math>",
+  "rows": [
+   "A\\left(X+1\\right)=A\\left(X\\right)"
+  ]
+ },
+ {
+  "site": "purplemath.com",
+  "html": "<span class=\"math\"><em>x</em><sup>2</sup> + 3<em>x</em> − 4 = 0</span>",
+  "rows": [
+   "x^{2}+3x-4=0"
+  ]
+ },
+ {
+  "site": "purplemath.com",
+  "html": "<span class=\"math\"><em>ax</em><sup>2</sup> + <em>bx</em> + <em>c</em> = <em>y</em></span>",
+  "rows": [
+   "ax^{2}+bx+c=y"
+  ]
+ },
+ {
+  "site": "purplemath.com",
+  "html": "<span class=\"math\">2<em>x</em><sup>2</sup> − 4<em>x</em> − 3 = 0</span>",
+  "rows": [
+   "2x^{2}-4x-3=0"
+  ]
+ },
+ {
+  "site": "byjus.com",
+  "html": "<p>x = (α, β) = [-b ± √(b<sup>2</sup> – 4ac)]/2a</p>",
+  "rows": [
+   "x = (\\alpha , \\beta ) = [-b \\pm  \\sqrt{b^{2} - 4ac}]/2a"
+  ]
+ },
+ {
+  "site": "byjus.com",
+  "html": "<p>D = b<sup>2</sup>&nbsp;– 4ac = 100 + k<sup>2</sup> + 20k – 40k = k<sup>2</sup>&nbsp;– 20k + 96 = (k – 10)<sup>2</sup>&nbsp;– 4</p>",
+  "rows": [
+   "D=b^{2}-4ac=100+k^{2}+20k-40k=k^{2}-20k+96=\\left(k-10\\right)^{2}-4"
+  ]
+ },
+ {
+  "site": "byjus.com",
+  "html": "<p>r<sup>2</sup>(p – q)<sup>2</sup>&nbsp;– r<sup>2</sup>k(2p + 2q – k) = 0</p>",
+  "rows": [
+   "r^{2}\\left(p-q\\right)^{2}-r^{2}k\\left(2p+2q-k\\right)=0"
+  ]
+ },
+ {
+  "site": "byjus.com",
+  "html": "<li>α<sup>2</sup>β + β<sup>2</sup>α = αβ (α + β) = – bc/a<sup>2</sup></li>",
+  "rows": [
+   "\\alpha ^{2}\\beta +\\beta ^{2}\\alpha =\\alpha \\beta \\left(\\alpha +\\beta \\right)=-\\frac{bc}{a^{2}}"
+  ]
+ },
+ {
+  "site": "byjus.com",
+  "html": "<li>α<sup>2</sup> + αβ + β<sup>2</sup> = (α + β)<sup>2</sup>&nbsp;– αβ = (b<sup>2</sup>&nbsp;– ac)/a<sup>2</sup></li>",
+  "rows": [
+   "\\alpha ^{2}+\\alpha \\beta +\\beta ^{2}=\\left(\\alpha +\\beta \\right)^{2}-\\alpha \\beta =\\frac{b^{2}-ac}{a^{2}}"
+  ]
+ },
+ {
+  "site": "byjus.com",
+  "html": "<li>α<sup>2</sup>&nbsp;+ β<sup>2</sup> = (α – β)<sup>2</sup> – 2αβ</li>",
+  "rows": [
+   "\\alpha ^{2}+\\beta ^{2}=\\left(\\alpha -\\beta \\right)^{2}-2\\alpha \\beta "
+  ]
+ },
+ {
+  "site": "byjus.com",
+  "html": "<li>α<sup>2</sup>&nbsp;– β<sup>2</sup> = (α + β) (α – β)</li>",
+  "rows": [
+   "\\alpha ^{2}-\\beta ^{2}=\\left(\\alpha +\\beta \\right)\\left(\\alpha -\\beta \\right)"
+  ]
+ },
+ {
+  "site": "byjus.com",
+  "html": "<li>α<sup>3</sup>&nbsp;+ β<sup>3</sup> = (α + β)<sup>3</sup>&nbsp;– 3αβ(α + β)</li>",
+  "rows": [
+   "\\alpha ^{3}+\\beta ^{3}=\\left(\\alpha +\\beta \\right)^{3}-3\\alpha \\beta \\left(\\alpha +\\beta \\right)"
+  ]
+ },
+ {
+  "site": "byjus.com",
+  "html": "<li>α<sup>3</sup>&nbsp;– β<sup>3</sup> = (α – β)<sup>3</sup> + 3αβ(α – β)</li>",
+  "rows": [
+   "\\alpha ^{3}-\\beta ^{3}=\\left(\\alpha -\\beta \\right)^{3}+3\\alpha \\beta \\left(\\alpha -\\beta \\right)"
+  ]
+ },
+ {
+  "site": "byjus.com",
+  "html": "<li>(α/β)<sup>2</sup> + (β/α)<sup>2</sup> = α<sup>4</sup> + β<sup>4</sup>/α<sup>2</sup>β<sup>2</sup></li>",
+  "rows": [
+   "\\left(\\frac{\\alpha }{\\beta }\\right)^{2}+\\left(\\frac{\\beta }{\\alpha }\\right)^{2}=\\alpha ^{4}+\\frac{\\beta ^{4}}{\\alpha ^{2}\\beta ^{2}}"
+  ]
+ },
+ {
+  "site": "byjus.com",
+  "html": "<p>x<sup>2</sup> + 13x + 30 = 0</p>",
+  "rows": [
+   "x^{2}+13x+30=0"
+  ]
+ },
+ {
+  "site": "cuemath.com",
+  "html": "<p>ax<sup>2</sup> + bx = -c ⇒ x<sup>2</sup> + bx/a = -c/a</p>",
+  "rows": [
+   "ax^{2} + bx = -c \\Rightarrow  x^{2} + bx/a = -c/a"
+  ]
+ },
+ {
+  "site": "cuemath.com",
+  "html": "<p>x<sup>2</sup>+ bx/a + (b/2a)<sup>2</sup> = -c/a + (b/2a)<sup>2</sup></p>",
+  "rows": [
+   "x^{2}+\\frac{bx}{a}+\\left(\\frac{b}{2a}\\right)^{2}=-\\frac{c}{a}+\\left(\\frac{b}{2a}\\right)^{2}"
+  ]
+ },
+ {
+  "site": "cuemath.com",
+  "html": "<p>(x + b/2a)<sup>2</sup> = -c/a + b<sup>2</sup>/4a<sup>2</sup> ⇒ (x + b/2a)<sup>2</sup> = (b<sup>2</sup> - 4ac)/4a<sup>2</sup></p>",
+  "rows": [
+   "(x + b/2a)^{2} = -c/a + b^{2}/4a^{2} \\Rightarrow  (x + b/2a)^{2} = (b^{2} - 4ac)/4a^{2}"
+  ]
+ },
+ {
+  "site": "cuemath.com",
+  "html": "<p>x + b/2a = ±√(b<sup>2</sup> - 4ac)/2a</p>",
+  "rows": [
+   "x + b/2a = \\pm \\sqrt{b^{2} - 4ac}/2a"
+  ]
+ },
+ {
+  "site": "cuemath.com",
+  "html": "<p>x = (-b ± √(b<sup>2</sup> - 4ac))/2a</p>",
+  "rows": [
+   "x = (-b \\pm  \\sqrt{b^{2} - 4ac})/2a"
+  ]
+ },
+ {
+  "site": "cuemath.com",
+  "html": "<p><strong>x<sup>2</sup> - (α + β)x + αβ = 0</strong></p>",
+  "rows": [
+   "x^{2}-\\left(\\alpha +\\beta \\right)x+\\alpha \\beta =0"
+  ]
+ }
+]

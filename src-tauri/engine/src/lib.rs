@@ -24,3 +24,5 @@ pub use sheet::{
     Above, Answer, Effect, Group, Outcome, Part, Row, Shown, Stretch, Word, same_number,
 };
 pub use stop::Stop;
+#[cfg(feature = "test-questions")]
+pub use stop::questions;

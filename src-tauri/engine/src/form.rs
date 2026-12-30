@@ -9,6 +9,8 @@ use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 const MOST_TERMS: usize = 1200;
+/// The most parts of a form, with everything inside. A part takes about a kilobyte.
+const MOST_PARTS: usize = 8000;
 const MOST_TURNS: i64 = 48;
 
 /// A formula as a sum of products in one fixed order. Two formulas with the same form are equal
@@ -353,8 +355,25 @@ impl Form {
         self.scaled(&Fraction::whole(-1))
     }
 
+    /// The number of parts with everything inside, up to a limit.
+    fn parts(&self, limit: usize) -> usize {
+        let mut count = 0;
+        for term in self.0.keys() {
+            if count >= limit {
+                break;
+            }
+            count += term.parts(limit - count);
+        }
+        count
+    }
+
     pub fn mul(&self, other: &Self) -> Made<Self> {
         if self.0.len() * other.0.len() > 4 * MOST_TERMS {
+            return Err(Long::Long);
+        }
+        // The result holds each side as often as the other one has terms.
+        let parts = self.parts(MOST_PARTS) * other.0.len() + other.parts(MOST_PARTS) * self.0.len();
+        if parts >= MOST_PARTS {
             return Err(Long::Long);
         }
         let mut result = Self::default();
@@ -425,6 +444,9 @@ impl Form {
                 result = result.mul(self)?;
             }
             return Ok(result);
+        }
+        if exponent.is_positive() && exponent.is_whole() {
+            return Err(Long::Long);
         }
         let content = self.content();
         let turn = exponent.is_whole() && self.starts_negative();
@@ -946,6 +968,23 @@ fn part_of_prime(atom: &Atom) -> Form {
 }
 
 impl Term {
+    fn parts(&self, limit: usize) -> usize {
+        let mut count = 1;
+        for atom in self.0.keys() {
+            if count >= limit {
+                break;
+            }
+            let rest = limit - count;
+            count += 1 + match atom {
+                Atom::Sum(inner) | Atom::Call(_, inner) => inner.parts(rest),
+                Atom::Exp(inner) | Atom::Base(_, inner) => inner.parts(rest),
+                Atom::Power(base, exponent) => base.parts(rest) + exponent.parts(rest),
+                _ => 0,
+            };
+        }
+        count
+    }
+
     /// The only factor, if it has the exponent one.
     pub fn only(&self) -> Option<&Atom> {
         let (atom, exponent) = self.0.iter().next()?;

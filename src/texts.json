@@ -3,5 +3,30 @@
   "math": "Math",
   "converter": "File Converter",
   "settings": "Settings",
-  "close": "Close app"
+  "close": "Close app",
+  "new-row": "New row",
+  "undo": "Undo",
+  "redo": "Redo",
+  "clear-all": "Clear all",
+  "delete": "Delete",
+  "copy": "Copy",
+  "show-in-graph": "Show in graph",
+  "show-as-fraction": "Show as fraction",
+  "expand-graph": "Expand graph",
+  "working": "Working",
+  "slider-for": "Slider for",
+  "or": "or",
+  "more": "…",
+  "undefined-value": "undefined",
+  "words": {
+    "incomplete": "Incomplete",
+    "undefined": "Undefined",
+    "too-large": "Too large",
+    "too-long": "Took too long",
+    "no-solution": "No real solution",
+    "every-number": "True for every",
+    "never-true": "Never true",
+    "endless": "Endless roots",
+    "graph": "Roots in graph"
+  }
 }

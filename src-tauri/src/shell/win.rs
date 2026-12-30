@@ -142,3 +142,6 @@ pub fn state(app: &AppHandle) -> (bool, bool) {
         })
         .unwrap_or_default()
 }
+
+/// The page itself writes to the clipboard on Windows.
+pub fn copy(_: &str) {}

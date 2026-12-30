@@ -8,6 +8,7 @@ use std::{
 };
 
 use serde::Serialize;
+use serde_json::{Value, json};
 use tauri::{
     App, AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder, generate_context,
     generate_handler, ipc::Channel, utils::config::BackgroundThrottlingPolicy,
@@ -15,6 +16,7 @@ use tauri::{
 
 use crate::{
     keys::{FIRST, Shortcut, hold},
+    math::{self, Row, Rows},
     place::{self, Layout},
     single,
 };
@@ -66,6 +68,7 @@ struct Program {
     view: Mutex<String>,
     layout: Mutex<Option<Layout>>,
     orders: Mutex<Option<Channel<Order>>>,
+    math: Mutex<Option<Channel<Value>>>,
 }
 
 fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -83,6 +86,7 @@ impl Default for Program {
             apps: Mutex::new(apps.into()),
             layout: Mutex::default(),
             orders: Mutex::default(),
+            math: Mutex::default(),
         }
     }
 }
@@ -141,6 +145,32 @@ fn rested(app: AppHandle, program: State<Program>, run: u64) {
     }
 }
 
+/// Tells the page every answer of the engine, and gives it the saved rows.
+#[tauri::command]
+fn follow_math(program: State<Program>, rows: State<Rows>, news: Channel<Value>) -> Vec<Row> {
+    let channel = news.clone();
+    *held(&program.math) = Some(news);
+    rows.follow(move |reports| {
+        let _ = channel.send(json!({ "reports": reports }));
+    });
+    rows.saved()
+}
+
+#[tauri::command]
+fn set_rows(state: State<Rows>, rows: Vec<Row>, change: u64) -> Vec<u64> {
+    state.set(rows, change)
+}
+
+#[tauri::command]
+fn read_text(text: &str) -> Vec<String> {
+    math::read(text)
+}
+
+#[tauri::command]
+fn copy(app: AppHandle, text: String) {
+    on_main(&app, move |_| system::copy(&text));
+}
+
 #[tauri::command]
 fn quit(app: AppHandle) {
     app.exit(0);
@@ -159,6 +189,11 @@ fn epoch() -> f64 {
 
 fn enter(app: &AppHandle) {
     let program = app.state::<Program>();
+    if app.state::<Rows>().forget_old()
+        && let Some(math) = &*held(&program.math)
+    {
+        let _ = math.send(json!({ "cleared": true }));
+    }
     let Some(display) = system::display(app) else {
         return;
     };
@@ -290,6 +325,10 @@ pub fn run() {
             closed,
             rested,
             quit,
+            follow_math,
+            set_rows,
+            read_text,
+            copy,
             #[cfg(feature = "test-entrance")]
             trials::follow_trials,
             #[cfg(feature = "test-entrance")]
@@ -301,6 +340,7 @@ pub fn run() {
                 Some(only) => app.manage(only),
                 None => std::process::exit(0),
             };
+            app.manage(Rows::new(&folder(app)?));
             build(app)?;
             #[cfg(feature = "test-entrance")]
             trials::open_entrance(app.handle().clone());
@@ -310,10 +350,13 @@ pub fn run() {
         .expect("the program could not start");
     #[cfg(target_os = "macos")]
     app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-    app.run(|_app, _event| {
+    app.run(|app, event| {
+        if let tauri::RunEvent::Exit = event {
+            app.state::<Rows>().finish();
+        }
         #[cfg(target_os = "macos")]
-        if let tauri::RunEvent::Reopen { .. } = _event {
-            open_again(_app);
+        if let tauri::RunEvent::Reopen { .. } = event {
+            open_again(app);
         }
     });
 }

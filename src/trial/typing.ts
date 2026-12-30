@@ -1,22 +1,31 @@
 import { formula } from "../math/formula";
+import { press } from "./press";
 
 const text = "x^2+3x/4-(a_1+b)*|y|";
 const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
 
-function press(key: string) {
-  const target = document.activeElement;
-  const settings = { key, bubbles: true, cancelable: true };
-  target?.dispatchEvent(new KeyboardEvent("keydown", settings));
-  target?.dispatchEvent(new KeyboardEvent("keypress", settings));
-  document.execCommand("insertText", false, key);
-  target?.dispatchEvent(new KeyboardEvent("keyup", settings));
+interface Order {
+  count: number;
+  rate?: number;
+  /** Types into the row in use of Math instead of a field of its own. */
+  inside?: boolean;
 }
 
-export async function typing({ count, rate }: { count: number; rate?: number }) {
-  const place = document.body.appendChild(document.createElement("span"));
-  await Promise.all([...document.fonts].map((font) => font.load()));
-  const field = formula(place, () => {});
+function own() {
+  const frame = document.body.appendChild(document.createElement("div"));
+  frame.className = "content";
+  frame.dataset.seen = "true";
+  const place = frame.appendChild(document.createElement("div"));
+  const field = formula(place, "", { onChange() {} });
   field.focus();
+  return { place, latex: field.latex, end: () => [field, frame].forEach((part) => part.remove()) };
+}
+
+const row = () => ({ place: document.querySelector<HTMLElement>(".math") ?? document.body, latex: () => "", end() {} });
+
+export async function typing({ count, rate, inside }: Order) {
+  await Promise.all([...document.fonts].map((font) => font.load()));
+  const { place, latex: read, end } = inside ? row() : own();
   const times: number[] = [];
   const begin = performance.now();
   for (let index = 0; index < count; index++) {
@@ -26,8 +35,7 @@ export async function typing({ count, rate }: { count: number; rate?: number }) 
     place.getBoundingClientRect();
     times.push(performance.now() - start);
   }
-  const latex = field.latex();
-  field.remove();
-  place.remove();
+  const latex = read();
+  end();
   return { times, latex, focused: document.hasFocus(), length: latex.length };
 }

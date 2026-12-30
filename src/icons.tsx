@@ -31,6 +31,31 @@ const drawings = {
   add: <path d="M12 5v14M5 12h14" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   down: <path d="m6 9 6 6 6-6" />,
+  right: <path d="m9 6 6 6-6 6" />,
+  undo: (
+    <>
+      <path d="M8.5 12.75 4 8.25l4.5-4.5" />
+      <path d="M4 8.25h9.5a6 6 0 0 1 0 12H11" />
+    </>
+  ),
+  redo: (
+    <>
+      <path d="M15.5 12.75 20 8.25l-4.5-4.5" />
+      <path d="M20 8.25h-9.5a6 6 0 0 0 0 12H13" />
+    </>
+  ),
+  graph: (
+    <>
+      <path d="M4 4v16h16" />
+      <path d="M6.5 16.5c4.5 0 5-9.5 12-10.5" />
+    </>
+  ),
+  warning: (
+    <>
+      <path d="M12 4.2 21 19.5H3Z" />
+      <path d="M12 10v4.4M12 17v.01" />
+    </>
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="6.5" />

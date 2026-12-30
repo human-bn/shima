@@ -1,3 +1,4 @@
+use crate::stop::over_soon;
 use num_bigint::{BigInt, Sign};
 use std::cmp::Ordering;
 use std::ops::{Add, Div, Mul, Neg, Sub};
@@ -78,6 +79,7 @@ pub fn gcd(one: &BigInt, two: &BigInt) -> BigInt {
     }
 }
 
+/// It never breaks off, because limits that are kept for good rest on it.
 pub fn power(base: &BigInt, exponent: u64) -> BigInt {
     let mut result = int(1);
     let mut square = base.clone();
@@ -226,10 +228,11 @@ impl Fraction {
             self.clone()
         };
         let exponent = exponent.unsigned_abs();
-        Some(Self {
+        let result = Self {
             top: power(&base.top, exponent),
             bottom: power(&base.bottom, exponent),
-        })
+        };
+        (!over_soon()).then_some(result)
     }
 
     pub fn floor(&self) -> BigInt {

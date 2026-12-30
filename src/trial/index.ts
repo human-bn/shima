@@ -1,8 +1,10 @@
 import { frames } from "./frames";
+import type { Step } from "./math";
 import { ticks } from "./ticks";
 
 export type Order =
-  | { trial: "typing"; count: number; rate?: number }
+  | { trial: "typing"; count: number; rate?: number; inside?: boolean }
+  | { trial: "math"; steps: Step[] }
   | { trial: "ticks"; begin: boolean }
   | { trial: "frames"; time: number }
   | { trial: "places" }
@@ -25,6 +27,7 @@ async function places() {
 
 export async function run(order: Order): Promise<unknown> {
   if (order.trial === "typing") return (await import("./typing")).typing(order);
+  if (order.trial === "math") return (await import("./math")).math(order.steps);
   if (order.trial === "ticks") return ticks(order.begin);
   if (order.trial === "frames") return frames(order.time);
   if (order.trial === "view") {

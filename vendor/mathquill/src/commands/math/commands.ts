@@ -5,67 +5,94 @@ var SVG_SYMBOLS = {
   sqrt: {
     width: '',
     html: () =>
-      h('svg', { preserveAspectRatio: 'none', viewBox: '0 0 32 54' }, [
+      h('svg', { preserveAspectRatio: 'none', viewBox: '0 0 565 792' }, [
         h('path', {
-          d: 'M0 33 L7 27 L12.5 47 L13 47 L30 0 L32 0 L13 54 L11 54 L4.5 31 L0 33'
+          d: 'M488 39 308 772 270 792 130 551 66 577 53 549Q81 535 111 516Q141 497 166 478L288 689L453 5V0H566V39Z'
         })
       ])
   },
   '|': {
-    width: '.4em',
+    width: '',
     html: () =>
-      h('svg', { preserveAspectRatio: 'none', viewBox: '0 0 10 54' }, [
-        h('path', { d: 'M4.4 0 L4.4 54 L5.6 54 L5.6 0' })
+      h('span', { class: 'mq-delimiter' }, [
+        h('span', {}, [h.text('|')]),
+        h('svg', { style: 'width:0.205em', preserveAspectRatio: 'none', viewBox: '0 0 205 930' }, [
+          h('path', {
+            d: 'M125 930H81V0H125Z'
+          })
+        ])
       ])
   },
   '[': {
-    width: '.55em',
+    width: '',
     html: () =>
-      h('svg', { preserveAspectRatio: 'none', viewBox: '0 0 11 24' }, [
-        h('path', { d: 'M8 0 L3 0 L3 24 L8 24 L8 23 L4 23 L4 1 L8 1' })
+      h('span', { class: 'mq-delimiter' }, [
+        h('span', {}, [h.text('[')]),
+        h('svg', { style: 'width:0.356em', preserveAspectRatio: 'none', viewBox: '0 0 356 896' }, [
+          h('path', {
+            d: 'M108 896V0H320Q325 4 325 14Q325 25 320 30Q269 34 240 40Q210 46 196 58Q182 69 178 89Q175 109 175 142V753Q175 786 178 806Q182 826 196 838Q209 850 238 856Q268 862 320 866Q325 870 325 880Q325 891 320 896Z'
+          })
+        ])
       ])
   },
   ']': {
-    width: '.55em',
+    width: '',
     html: () =>
-      h('svg', { preserveAspectRatio: 'none', viewBox: '0 0 11 24' }, [
-        h('path', { d: 'M3 0 L8 0 L8 24 L3 24 L3 23 L7 23 L7 1 L3 1' })
+      h('span', { class: 'mq-delimiter' }, [
+        h('span', {}, [h.text(']')]),
+        h('svg', { style: 'width:0.356em', preserveAspectRatio: 'none', viewBox: '0 0 356 896' }, [
+          h('path', {
+            d: 'M248 0V896H36Q32 891 32 880Q32 870 36 866Q87 862 116 856Q146 850 160 838Q174 827 178 807Q181 787 181 754V143Q181 110 178 90Q174 70 160 58Q147 46 118 40Q88 34 36 30Q32 25 32 14Q32 4 36 0Z'
+          })
+        ])
       ])
   },
   '(': {
-    width: '.55em',
+    width: '',
     html: () =>
-      h('svg', { preserveAspectRatio: 'none', viewBox: '3 0 106 186' }, [
-        h('path', {
-          d: 'M85 0 A61 101 0 0 0 85 186 L75 186 A75 101 0 0 1 75 0'
-        })
+      h('span', { class: 'mq-delimiter' }, [
+        h('span', {}, [h.text('(')]),
+        h('svg', { style: 'width:0.298em', preserveAspectRatio: 'none', viewBox: '0 0 298 911' }, [
+          h('path', {
+            d: 'M44 455Q44 362 72 277Q100 192 148 122Q197 51 256 0Q271 1 277 18Q265 31 240 64Q216 98 190 152Q164 205 146 280Q127 356 127 455Q127 554 146 630Q164 705 190 759Q216 813 240 846Q265 880 277 894Q272 908 256 911Q194 857 154 799Q114 741 92 686Q69 630 59 583Q49 536 46 502Q44 468 44 455Z'
+          })
+        ])
       ])
   },
   ')': {
-    width: '.55em',
+    width: '',
     html: () =>
-      h('svg', { preserveAspectRatio: 'none', viewBox: '3 0 106 186' }, [
-        h('path', {
-          d: 'M24 0 A61 101 0 0 1 24 186 L34 186 A75 101 0 0 0 34 0'
-        })
+      h('span', { class: 'mq-delimiter' }, [
+        h('span', {}, [h.text(')')]),
+        h('svg', { style: 'width:0.298em', preserveAspectRatio: 'none', viewBox: '0 0 298 911' }, [
+          h('path', {
+            d: 'M254 456Q254 549 226 634Q198 718 150 789Q102 860 42 911Q27 910 21 893Q33 879 58 846Q82 813 108 760Q134 706 152 630Q171 555 171 456Q171 357 152 282Q134 206 108 152Q82 98 58 64Q33 31 21 17Q26 3 42 0Q104 54 144 112Q184 170 206 226Q229 281 239 328Q249 375 252 408Q254 442 254 456Z'
+          })
+        ])
       ])
   },
   '{': {
-    width: '.7em',
+    width: '',
     html: () =>
-      h('svg', { preserveAspectRatio: 'none', viewBox: '10 0 210 350' }, [
-        h('path', {
-          d: 'M170 0 L170 6 A47 52 0 0 0 123 60 L123 127 A35 48 0 0 1 88 175 A35 48 0 0 1 123 223 L123 290 A47 52 0 0 0 170 344 L170 350 L160 350 A58 49 0 0 1 102 301 L103 220 A45 40 0 0 0 58 180 L58 170 A45 40 0 0 0 103 130 L103 49 A58 49 0 0 1 161 0'
-        })
+      h('span', { class: 'mq-delimiter' }, [
+        h('span', {}, [h.text('{')]),
+        h('svg', { style: 'width:0.277em', preserveAspectRatio: 'none', viewBox: '0 0 277 919' }, [
+          h('path', {
+            d: 'M178 155 186 321Q188 365 176 392Q163 419 139 434Q115 448 81 458V462Q132 483 160 516Q189 550 186 612L178 761Q175 824 200 860Q225 895 258 895Q263 899 263 906Q263 914 258 919Q208 919 173 906Q138 892 121 856Q104 821 106 756L112 586Q114 540 92 510Q69 479 14 472Q2 460 14 448Q51 444 72 427Q94 410 103 386Q112 362 112 337L106 153Q104 96 124 62Q143 29 178 14Q213 0 258 0Q263 4 263 12Q263 19 258 24Q239 29 220 40Q200 51 188 78Q176 104 178 155Z'
+          })
+        ])
       ])
   },
   '}': {
-    width: '.7em',
+    width: '',
     html: () =>
-      h('svg', { preserveAspectRatio: 'none', viewBox: '10 0 210 350' }, [
-        h('path', {
-          d: 'M60 0 L60 6 A47 52 0 0 1 107 60 L107 127 A35 48 0 0 0 142 175 A35 48 0 0 0 107 223 L107 290 A47 52 0 0 1 60 344 L60 350 L70 350 A58 49 0 0 0 128 301 L127 220 A45 40 0 0 1 172 180 L172 170 A45 40 0 0 1 127 130 L127 49 A58 49 0 0 0 70 0'
-        })
+      h('span', { class: 'mq-delimiter' }, [
+        h('span', {}, [h.text('}')]),
+        h('svg', { style: 'width:0.277em', preserveAspectRatio: 'none', viewBox: '0 0 277 919' }, [
+          h('path', {
+            d: 'M95 764 87 598Q85 553 98 526Q110 500 134 486Q158 471 192 461V457Q141 436 112 402Q84 369 87 307L95 158Q98 95 73 60Q48 24 15 24Q11 19 11 12Q11 4 15 0Q66 0 100 14Q135 27 152 62Q170 98 167 163L161 333Q160 379 182 410Q204 440 259 447Q271 459 259 471Q222 474 200 492Q179 509 170 533Q161 557 161 582L167 766Q169 822 150 856Q130 890 95 904Q60 919 15 919Q11 914 11 906Q11 899 15 895Q34 889 54 878Q73 868 86 842Q98 815 95 764Z'
+          })
+        ])
       ])
   },
   '&#8741;': {
@@ -1325,6 +1352,8 @@ class Bracket extends DelimsNode {
     [L]: { ch: string; ctrlSeq: string };
     [R]: { ch: string; ctrlSeq: string };
   };
+  /** Typed as abs( and closed by a round bracket. */
+  fromName = false;
   constructor(
     side: BracketSide,
     open: string,
@@ -1397,9 +1426,11 @@ class Bracket extends DelimsNode {
   latexRecursive(ctx: LatexContext) {
     this.checkCursorContextOpen(ctx);
 
-    ctx.uncleanedLatex += '\\left' + this.sides[L].ctrlSeq;
+    ctx.uncleanedLatex +=
+      '\\left' + (this.side === R ? '.' : this.sides[L].ctrlSeq);
     this.getEnd(L).latexRecursive(ctx);
-    ctx.uncleanedLatex += '\\right' + this.sides[R].ctrlSeq;
+    ctx.uncleanedLatex +=
+      '\\right' + (this.side === L ? '.' : this.sides[R].ctrlSeq);
 
     this.checkCursorContextClose(ctx);
   }
@@ -1438,6 +1469,7 @@ class Bracket extends DelimsNode {
       node.side &&
       node.side !== -expectedSide &&
       (!opts.restrictMismatchedBrackets ||
+        (node.fromName && this.sides[R].ch === ')') ||
         OPP_BRACKS[
           this.sides[this.side as Direction].ch as keyof typeof BRACKET_NAMES
         ] === node.sides[node.side].ch ||
@@ -1449,14 +1481,36 @@ class Bracket extends DelimsNode {
   }
   closeOpposing(brack: Bracket) {
     brack.side = 0;
-    brack.sides[this.side as Direction] = this.sides[this.side as Direction]; // copy over my info (may be
+    if (!brack.fromName)
+      brack.sides[this.side as Direction] = this.sides[this.side as Direction]; // copy over my info (may be
     const brackFrag = brack.delimFrags[this.side === L ? L : R] // mismatched, like [a, b))
       .removeClass('mq-ghost');
     this.replaceBracket(brackFrag, this.side);
   }
+  /** Turns abs( into two lines. */
+  takeName(cursor: Cursor) {
+    const s = cursor[L];
+    const b = s && s[L];
+    const a = b && b[L];
+    if (
+      this.side !== L ||
+      this.sides[L].ch !== '(' ||
+      !(a instanceof Letter && b instanceof Letter && s instanceof Letter) ||
+      a.letter + b.letter + s.letter !== 'abs'
+    )
+      return;
+    cursor[L] = a[L];
+    new Fragment(a, s).remove();
+    this.sides = {
+      [L]: { ch: '|', ctrlSeq: '|' },
+      [R]: { ch: '|', ctrlSeq: '|' }
+    };
+    this.fromName = true;
+  }
   createLeftOf(cursor: Cursor) {
+    this.takeName(cursor);
     var brack;
-    if (!this.replacedFragment) {
+    if (!this.replacedFragment && !this.fromName) {
       // unless wrapping seln in brackets,
       // check if next to or inside an opposing one-sided bracket
       var opts = cursor.options;
@@ -1631,16 +1685,14 @@ class Bracket extends DelimsNode {
     this.getEnd(L).deleteOutOf = function (dir: Direction, cursor: Cursor) {
       (this.parent as Bracket).deleteSide(dir, true, cursor);
     };
-    // FIXME HACK: after initial creation/insertion, finalizeTree would only be
-    // called if the paren is selected and replaced, e.g. by LiveFraction
-    this.finalizeTree = this.intentionalBlur = function () {
-      this.delimFrags[this.side === L ? R : L].removeClass('mq-ghost');
-      this.side = 0;
-    };
+  }
+  solidify() {
+    this.delimFrags[this.side === L ? R : L].removeClass('mq-ghost');
+    this.side = 0;
   }
   siblingCreated(_opts: CursorOptions, dir: Direction) {
     // if something typed between ghost and far
-    if (dir === -this.side) this.finalizeTree(); // end of its block, solidify
+    if (dir === -this.side) this.solidify(); // end of its block, solidify
   }
 }
 
@@ -1711,7 +1763,9 @@ LatexCmds.left = class extends MathCommand {
     var optWhitespace = Parser.optWhitespace;
 
     return optWhitespace
-      .then(regex(/^(?:[([|]|\\\{|\\langle(?![a-zA-Z])|\\lVert(?![a-zA-Z]))/))
+      .then(
+        regex(/^(?:[([|.]|\\\{|\\langle(?![a-zA-Z])|\\lVert(?![a-zA-Z]))/)
+      )
       .then(function (ctrlSeq) {
         var open = ctrlSeq.replace(/^\\/, '');
         if (ctrlSeq == '\\langle') {
@@ -1726,7 +1780,7 @@ LatexCmds.left = class extends MathCommand {
           return string('\\right')
             .skip(optWhitespace)
             .then(
-              regex(/^(?:[\])|]|\\\}|\\rangle(?![a-zA-Z])|\\rVert(?![a-zA-Z]))/)
+              regex(/^(?:[\])|.]|\\\}|\\rangle(?![a-zA-Z])|\\rVert(?![a-zA-Z]))/)
             )
             .map(function (end) {
               var close = end.replace(/^\\/, '');
@@ -1738,7 +1792,17 @@ LatexCmds.left = class extends MathCommand {
                 close = '&#8741;';
                 end = end + ' ';
               }
-              var cmd = new Bracket(0, open, close, ctrlSeq, end);
+              var side: BracketSide = 0;
+              if (end === '.' && open !== '.') {
+                side = L;
+                close = OPP_BRACKS[open as keyof typeof OPP_BRACKS];
+                end = OPP_BRACKS[ctrlSeq as keyof typeof OPP_BRACKS];
+              } else if (open === '.' && end !== '.') {
+                side = R;
+                open = OPP_BRACKS[close as keyof typeof OPP_BRACKS];
+                ctrlSeq = OPP_BRACKS[end as keyof typeof OPP_BRACKS];
+              }
+              var cmd = new Bracket(side, open, close, ctrlSeq, end);
               cmd.blocks = [block];
               block.adopt(cmd, 0, 0);
               return cmd;

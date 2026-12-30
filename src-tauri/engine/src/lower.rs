@@ -12,6 +12,7 @@ use std::sync::Arc;
 
 const LONGEST_LIST: i64 = 10_000;
 const LARGEST_FORMULA: usize = 60_000;
+const DEEPEST: usize = 2_000;
 
 /// What a letter stands for.
 #[derive(Clone, Debug)]
@@ -133,7 +134,9 @@ impl<'a> Lower<'a> {
 
     pub fn one(&mut self, node: &Node) -> Result<X> {
         match self.node(node)? {
-            Out::One(x) if x.size(LARGEST_FORMULA) >= LARGEST_FORMULA => Err(Trouble::TooLong),
+            Out::One(x) if x.size(LARGEST_FORMULA) >= LARGEST_FORMULA || x.deeper_than(DEEPEST) => {
+                Err(Trouble::TooLong)
+            }
             Out::One(x) => Ok(x),
             Out::Many(_) => Err(Trouble::Undefined),
         }
@@ -302,7 +305,13 @@ impl<'a> Lower<'a> {
                 let outside = std::mem::replace(&mut self.scope, Arc::new(scope));
                 let result = self.node(&definition.body);
                 self.scope = outside;
-                result?
+                let result = result?;
+                if let Out::One(x) = &result
+                    && x.deeper_than(DEEPEST)
+                {
+                    return Err(Trouble::TooLong);
+                }
+                result
             }
             Node::Fold {
                 kind,
@@ -506,7 +515,7 @@ impl<'a> Lower<'a> {
             };
         }
         let mean = |items: &[X]| over(&sum(items.to_vec()), &whole(count));
-        let free = items.iter().any(|x| {
+        let free = items.iter().take_while(|_| !over_soon()).any(|x| {
             let mut letters = BTreeSet::new();
             x.letters(&mut letters);
             !letters.is_empty()
@@ -522,6 +531,7 @@ impl<'a> Lower<'a> {
                 let middle = if free { mean(&items) } else { middle };
                 let squares = items
                     .iter()
+                    .take_while(|_| !over_soon())
                     .map(|x| to_the(&minus(x, &middle), 2))
                     .collect();
                 root(&over(&sum(squares), &whole(count - 1)), 2)

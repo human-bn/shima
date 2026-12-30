@@ -19,3 +19,255 @@
 :root {
   --formula-font: "Libertinus Serif", "Libertinus Math";
 }
+
+.formula {
+  font-family: var(--formula-font);
+  font-size: var(--text-math);
+  line-height: var(--line-math);
+  white-space: nowrap;
+}
+
+.formula.mq-math-mode.mq-editable-field {
+  display: block;
+  border: 0;
+  box-shadow: none;
+  font-size: var(--text-math);
+  line-height: var(--line-math);
+  color: inherit;
+}
+
+.formula.mq-math-mode .mq-root-block {
+  display: block;
+  box-sizing: border-box;
+  margin: calc(var(--formula-over) * -1) 0;
+  padding: var(--formula-over) 0;
+}
+
+.formula.mq-math-mode * {
+  border-color: currentColor;
+}
+
+.formula.mq-math-mode :is(var, .mq-operator-name, .mq-nonSymbola, .mq-text-mode) {
+  line-height: inherit;
+}
+
+.formula.mq-math-mode .mq-root-block .mq-digit,
+.formula.mq-math-mode var.mq-f {
+  display: inline;
+  margin: 0;
+}
+
+.formula.mq-math-mode var.mq-euler {
+  font-style: normal;
+}
+
+.formula.mq-math-mode .mq-binary-operator,
+.formula.mq-math-mode .mq-supsub .mq-binary-operator {
+  display: inline;
+  padding: 0 var(--formula-space);
+}
+
+.formula.mq-math-mode .mq-comma {
+  padding-right: var(--formula-space);
+}
+
+.formula.mq-math-mode var.mq-operator-name.mq-first {
+  padding-left: var(--formula-space);
+}
+
+.formula.mq-math-mode var.mq-operator-name.mq-last {
+  padding-right: var(--formula-space);
+}
+
+.formula.mq-math-mode .mq-supsub.mq-after-operator-name {
+  padding-right: var(--formula-after-power);
+}
+
+.formula.mq-math-mode .mq-root-block.mq-show-grouping .mq-digit,
+.formula.mq-math-mode .mq-root-block .mq-digit.mq-ellipsis-end {
+  margin: 0;
+}
+
+.formula.mq-math-mode :is(.mq-ellipsis-start, .mq-ellipsis-middle) {
+  padding-right: var(--formula-dots);
+}
+
+.formula.mq-math-mode .mq-supsub.mq-sup-only {
+  display: inline;
+  margin-left: var(--formula-power-gap);
+  font-size: var(--formula-power);
+  line-height: 0;
+  vertical-align: super;
+}
+
+.formula.mq-math-mode .mq-supsub.mq-sup-only > .mq-sup {
+  display: inline;
+  vertical-align: baseline;
+}
+
+.formula.mq-math-mode .mq-empty:not(.mq-root-block) {
+  background: var(--control-color);
+}
+
+.formula.mq-math-mode .mq-supsub:not(.mq-sup-only) {
+  font-size: var(--formula-power);
+  line-height: var(--formula-tight);
+  vertical-align: var(--formula-index-down);
+}
+
+.formula.mq-math-mode .mq-large-operator {
+  line-height: var(--formula-tight);
+}
+
+.formula.mq-math-mode .mq-large-operator > big {
+  line-height: var(--formula-sum-line);
+}
+
+.formula.mq-math-mode :is(.mq-from, .mq-to) {
+  font-size: var(--formula-limit);
+}
+
+.formula.mq-math-mode .mq-int {
+  > big {
+    font-size: var(--formula-integral);
+    line-height: var(--formula-tight);
+    transform: none;
+  }
+
+  > .mq-supsub {
+    font-size: var(--formula-limit);
+    line-height: var(--formula-tight);
+    vertical-align: var(--formula-integral-down);
+    padding-right: var(--formula-integral-side);
+  }
+
+  > .mq-supsub > .mq-sup > .mq-sup-inner {
+    vertical-align: var(--formula-integral-up);
+  }
+}
+
+.formula.mq-math-mode .mq-fraction,
+.formula.mq-math-mode .mq-supsub .mq-fraction {
+  display: inline-flex;
+  flex-direction: column;
+  margin: 0 var(--formula-side);
+  padding: 0;
+  font-size: var(--formula-fraction);
+  line-height: var(--formula-fraction-line);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.formula.mq-math-mode :is(.mq-numerator, .mq-denominator) {
+  float: none;
+  width: auto;
+  border: 0;
+  padding: 0 var(--formula-side);
+}
+
+.formula.mq-math-mode .mq-numerator {
+  border-bottom: var(--formula-line) solid;
+  padding-bottom: var(--formula-line);
+}
+
+.formula.mq-math-mode .mq-fraction > :last-child {
+  position: absolute;
+}
+
+.formula.mq-math-mode .mq-bracket-container,
+.formula.mq-math-mode .mq-bracket-container > span {
+  position: static;
+  display: inline;
+  margin: 0;
+}
+
+.formula.mq-math-mode .mq-bracket-container > .mq-ghost {
+  display: none;
+}
+
+.formula.mq-math-mode .mq-delimiter {
+  position: relative;
+}
+
+.formula.mq-math-mode .mq-delimiter svg {
+  display: none;
+}
+
+.formula.mq-math-mode .mq-sqrt-container {
+  position: relative;
+  display: inline;
+}
+
+.formula.mq-math-mode .mq-sqrt-prefix {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  display: inline-block;
+  width: var(--formula-root-width);
+  height: var(--formula-root-height);
+  vertical-align: var(--formula-root-down);
+}
+
+.formula.mq-math-mode .mq-sqrt-stem {
+  display: inline;
+  margin: 0;
+  border-top: var(--formula-line) solid;
+  padding: 0 var(--formula-root-side);
+}
+
+.formula.mq-math-mode :is(.mq-bracket-container, .mq-sqrt-container):has(.mq-fraction, .mq-large-operator, .mq-int) {
+  position: relative;
+  display: inline-block;
+}
+
+.formula.mq-math-mode .mq-bracket-container:has(.mq-fraction, .mq-large-operator, .mq-int) > .mq-paren > .mq-delimiter {
+  position: static;
+
+  > span {
+    visibility: hidden;
+  }
+
+  > svg {
+    display: block;
+  }
+}
+
+.formula.mq-math-mode .mq-bracket-container:has(.mq-fraction, .mq-large-operator, .mq-int) + .mq-supsub.mq-sup-only {
+  vertical-align: var(--formula-power-tall);
+}
+
+.formula.mq-math-mode .mq-bracket-r > .mq-delimiter > svg {
+  right: 0;
+  left: auto;
+}
+
+.formula.mq-math-mode .mq-sqrt-container:has(.mq-fraction, .mq-large-operator, .mq-int) {
+  > .mq-sqrt-prefix {
+    position: absolute;
+    top: 0;
+    height: 100%;
+  }
+
+  > .mq-sqrt-stem {
+    display: inline-block;
+    margin-left: var(--formula-root-width);
+  }
+}
+
+.formula.mq-editable-field .mq-cursor {
+  top: var(--formula-cursor-up);
+  width: var(--formula-cursor);
+  height: var(--formula-cursor-height);
+  margin: 0 calc(var(--formula-cursor) / -2);
+  border: 0;
+  background: var(--accent);
+  vertical-align: middle;
+}
+
+.formula.mq-editable-field .mq-root-block > .mq-cursor:last-child {
+  margin: 0 0 0 var(--formula-cursor-gap);
+}
+
+.formula.mq-editable-field .mq-root-block > .mq-cursor:only-child {
+  margin: 0;
+}
