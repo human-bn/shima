@@ -8,6 +8,8 @@ struct Sheet {
     news: Receiver<Vec<Report>>,
     known: HashMap<u64, Outcome>,
     change: u64,
+    /// The rows whose answer is still to come.
+    open: Vec<u64>,
 }
 
 impl Sheet {
@@ -19,6 +21,7 @@ impl Sheet {
             news,
             known: HashMap::new(),
             change: 0,
+            open: Vec::new(),
         }
     }
 
@@ -31,14 +34,28 @@ impl Sheet {
                 text: engine::paste(text).concat(),
             })
             .collect();
-        self.math.set(lines, false, self.change)
+        self.open = self.math.set(lines, false, self.change);
+        self.open.clone()
     }
 
-    /// Waits until nothing new comes.
+    /// Waits for every open row, and then until nothing new comes.
     fn settle(&mut self) {
-        while let Ok(reports) = self.news.recv_timeout(Duration::from_millis(150)) {
-            for report in reports {
-                self.known.insert(report.id, report.outcome);
+        let end = Instant::now() + Duration::from_secs(15);
+        loop {
+            let wait = if self.open.is_empty() || Instant::now() > end {
+                Duration::from_millis(40)
+            } else {
+                Duration::from_secs(1)
+            };
+            match self.news.recv_timeout(wait) {
+                Ok(reports) => {
+                    for report in reports {
+                        self.open.retain(|id| *id != report.id);
+                        self.known.insert(report.id, report.outcome);
+                    }
+                }
+                Err(_) if self.open.is_empty() || Instant::now() > end => return,
+                Err(_) => {}
             }
         }
     }
@@ -396,4 +413,29 @@ fn choices_are_right_for_small_and_large_numbers() {
         answers(&["nCr(10^(15), 30000)", "nPr(10^(15), 39000)"]),
         ["TooLarge", "TooLarge"]
     );
+}
+
+#[test]
+fn inequalities_know_every_family_of_endless_roots() {
+    for (row, wanted) in [
+        ("cosh(√(6)·sin(x)) < 4", "Endless"),
+        ("cosh(2·sin(x)) < 3", "Endless"),
+        ("cosh(2·sin(x)) > 3", "Endless"),
+        ("e^(2sin(x)) + e^(-2sin(x)) < 6", "Endless"),
+        ("cosh(2·sin(x)) < 1/2", "NoSolution"),
+        ("cosh(2·sin(x)) < 9", "EveryNumber"),
+        ("(sin(2x) - 1/2)(sin(3x) - 1/3) < 0", "Endless"),
+        ("(sin(x) - 1/2)(sin(x) + 1/3) < 0", "Endless"),
+        ("(x - 1)^2 (sin(x) - 2) < 0", "x!=1"),
+    ] {
+        let found = answers(&[row]).remove(0).trim_end_matches('~').to_string();
+        if wanted == "x!=1" {
+            assert!(
+                !["NoSolution", "EveryNumber", "Endless"].contains(&found.as_str()),
+                "{row}: {found}"
+            );
+        } else {
+            assert_eq!(found, wanted, "{row}");
+        }
+    }
 }

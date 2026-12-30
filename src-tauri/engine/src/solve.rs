@@ -27,6 +27,8 @@ pub enum Zeros {
     Endless {
         first: Vec<X>,
         period: X,
+        /// Whether these are all zeros. Families whose periods do not fit each other cannot be joined.
+        all: bool,
     },
     /// The search has ended without a proof, or there are too many.
     Open,
@@ -39,7 +41,7 @@ impl Zeros {
         Self::Some(Vec::new())
     }
 
-    fn join(self, other: Self) -> Self {
+    fn join(self, other: Self, stop: &Stop) -> Self {
         match (self, other) {
             (Every, _) | (_, Every) => Every,
             (Open, _) | (_, Open) => Open,
@@ -47,9 +49,66 @@ impl Zeros {
                 one.extend(two);
                 Self::Some(one)
             }
-            (Self::Some(_), endless) => endless,
-            (endless, _) => endless,
+            (Self::Some(more), Endless { first, period, all })
+            | (Endless { first, period, all }, Self::Some(more)) => Endless {
+                first,
+                period,
+                all: all && more.is_empty(),
+            },
+            (one @ Endless { .. }, two @ Endless { .. }) => both(one, two, stop),
         }
+    }
+}
+
+/// Two endless families as one, over the shortest stretch in which both repeat.
+fn both(one: Zeros, two: Zeros, stop: &Stop) -> Zeros {
+    let (
+        Endless { first, period, all },
+        Endless {
+            first: others,
+            period: other,
+            all: whole_other,
+        },
+    ) = (one, two)
+    else {
+        return Open;
+    };
+    let turns = over_exact(&other, &period, stop).and_then(|ratio| {
+        let turns = |value: &num_bigint::BigInt| crate::number::to_i64(&crate::number::abs(value));
+        let (own, others) = (turns(ratio.top())?, turns(ratio.bottom())?);
+        (own <= 60 && others <= 60).then_some((own, others))
+    });
+    let Some((own, more)) = turns else {
+        return Endless {
+            first,
+            period,
+            all: false,
+        };
+    };
+    let spread = |first: &[X], period: &X, turns: i64| -> Vec<X> {
+        let shift = |x: &X, turn| sum(vec![x.clone(), product(vec![whole(turn), period.clone()])]);
+        first
+            .iter()
+            .flat_map(|x| (0..turns).map(move |turn| (x, turn)))
+            .map(|(x, turn)| {
+                if turn == 0 {
+                    x.clone()
+                } else {
+                    known(&shift(x, turn))
+                }
+            })
+            .collect()
+    };
+    let mut joined = spread(&first, &period, own);
+    joined.extend(spread(&others, &other, more));
+    Endless {
+        first: joined,
+        period: if own == 1 {
+            period
+        } else {
+            known(&product(vec![whole(own), period]))
+        },
+        all: all && whole_other,
     }
 }
 
@@ -93,7 +152,7 @@ impl Solver<'_> {
         }
         let mut zeros = Zeros::none();
         for part in parts.iter().filter(|part| part.has(self.name)) {
-            zeros = zeros.join(self.zeros(part)?);
+            zeros = zeros.join(self.zeros(part)?, self.stop);
         }
         if parts.iter().all(|part| !part.has(self.name)) {
             zeros = self.zeros(&all)?;
@@ -136,7 +195,11 @@ impl Solver<'_> {
                     Zeros::Some(fitting)
                 })
             }
-            Endless { first, period } => {
+            Endless {
+                first,
+                period,
+                all: complete,
+            } => {
                 let repeats = self.repeats(all);
                 let steady = repeats || self.sure_far_out(all);
                 let mut fitting = Vec::new();
@@ -158,8 +221,9 @@ impl Solver<'_> {
                     (true, false) => Endless {
                         first: fitting,
                         period,
+                        all: complete,
                     },
-                    (true, true) if repeats => Zeros::none(),
+                    (true, true) if repeats && complete => Zeros::none(),
                     _ => Open,
                 })
             }
@@ -310,7 +374,8 @@ impl Solver<'_> {
             }
             match self.zeros(&part)? {
                 Zeros::Some(zeros) => found.extend(zeros),
-                Endless { first, period } => {
+                Endless { all: false, .. } => return Ok(None),
+                Endless { first, period, .. } => {
                     for x in first {
                         let turns = |edge: &X| {
                             near(&over(&minus(edge, &x), &period), 60, self.stop)
@@ -374,9 +439,9 @@ impl Solver<'_> {
         if !common.is_one() {
             let mut zeros = Zeros::none();
             for atom in common.0.keys() {
-                zeros = zeros.join(self.of_atom(atom, &whole(0), depth + 1)?);
+                zeros = zeros.join(self.of_atom(atom, &whole(0), depth + 1)?, self.stop);
             }
-            return Ok(zeros.join(self.of_form(&form.without(&common)?, depth + 1)?));
+            return Ok(zeros.join(self.of_form(&form.without(&common)?, depth + 1)?, self.stop));
         }
         let mut atoms: Vec<&Atom> = Vec::new();
         for atom in form.0.keys().flat_map(|term| term.0.keys()) {
@@ -430,7 +495,7 @@ impl Solver<'_> {
             Atom::Call(Op::Abs, inner) => match how(value)? {
                 -1 => Ok(Zeros::none()),
                 0 => equal(inner, value),
-                _ => Ok(equal(inner, value)?.join(equal(inner, &neg(value))?)),
+                _ => Ok(equal(inner, value)?.join(equal(inner, &neg(value))?, self.stop)),
             },
             Atom::Call(op @ (Op::Asin | Op::Atan), inner) => {
                 let half = product(vec![number(Fraction::of(1, 2)), pi()]);
@@ -486,7 +551,7 @@ impl Solver<'_> {
             } else {
                 to_the(&value, n)
             };
-            zeros = zeros.join(self.of_atom(atom, &value, depth)?);
+            zeros = zeros.join(self.of_atom(atom, &value, depth)?, self.stop);
         }
         Ok(Some(zeros))
     }
@@ -692,10 +757,11 @@ impl Solver<'_> {
         let mut zeros = Zeros::none();
         for sign in [1, -1] {
             let case = replaced(form, atom, &inner.scaled(&Fraction::whole(sign)))?;
-            zeros = zeros.join(match self.of_form(&case.cleared()?, depth + 1)? {
+            let more = match self.of_form(&case.cleared()?, depth + 1)? {
                 Every => Open,
                 other => other,
-            });
+            };
+            zeros = zeros.join(more, self.stop);
         }
         Ok(Some(zeros))
     }
@@ -844,6 +910,7 @@ impl Solver<'_> {
         Ok(Some(Endless {
             first,
             period: known(&over(&product(vec![whole(2), pi()]), &a)),
+            all: true,
         }))
     }
 
@@ -1035,7 +1102,11 @@ impl Solver<'_> {
         let found = self.between(&x, start, start + high)?;
         Ok(Some(match found {
             Some(first) if first.is_empty() => Zeros::none(),
-            Some(first) => Endless { first, period },
+            Some(first) => Endless {
+                first,
+                period,
+                all: true,
+            },
             None => Open,
         }))
     }

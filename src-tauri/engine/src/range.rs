@@ -19,6 +19,34 @@ pub enum Ranges {
     Open,
 }
 
+/// Numbers of every size on both sides of zero.
+const TRIED: [(i64, i64); 24] = [
+    (0, 1),
+    (1, 7),
+    (-2, 9),
+    (3, 7),
+    (-4, 5),
+    (1, 1),
+    (-1, 1),
+    (13, 9),
+    (-17, 11),
+    (9, 4),
+    (-20, 9),
+    (29, 9),
+    (-31, 9),
+    (44, 9),
+    (-50, 9),
+    (71, 9),
+    (-80, 9),
+    (101, 9),
+    (-143, 9),
+    (250, 9),
+    (-333, 9),
+    (1000, 9),
+    (-2000, 9),
+    (12_345, 9),
+];
+
 fn holds(relation: Relation, sign: i32) -> bool {
     match relation {
         Relation::Less => sign < 0,
@@ -54,8 +82,50 @@ impl Solver<'_> {
         Err(Trouble::TooLong)
     }
 
-    /// The numbers that fulfil all conditions. Each condition compares a formula with zero.
+    /// The numbers that fulfil all conditions. Each condition compares a formula with zero. A result
+    /// that a single number contradicts is never shown.
     pub fn ranges(&self, conditions: &[(X, Relation)]) -> Result<Ranges> {
+        let found = self.found_ranges(conditions)?;
+        let spans = match &found {
+            Ranges::Every => &[Span {
+                low: None,
+                high: None,
+            }][..],
+            Ranges::Some(spans) => &spans[..],
+            Ranges::Endless | Ranges::Open => return Ok(found),
+        };
+        for (top, bottom) in TRIED {
+            let x = number(Fraction::of(top, bottom));
+            let fine = match self.holds_at(conditions, &x) {
+                Ok(fine) => fine,
+                Err(trouble @ Trouble::Canceled) => return Err(trouble),
+                Err(_) => continue,
+            };
+            let mut inside = false;
+            for span in spans {
+                inside = inside || self.is_in(span, &x)?;
+            }
+            if fine != inside {
+                return Ok(Ranges::Open);
+            }
+        }
+        Ok(found)
+    }
+
+    fn is_in(&self, span: &Span, x: &X) -> Result<bool> {
+        let beyond = |end: &Option<(X, bool)>, way: i32| -> Result<bool> {
+            Ok(match end {
+                None => true,
+                Some((end, own)) => match way * sign(&minus(x, end), self.stop)? {
+                    0 => *own,
+                    side => side > 0,
+                },
+            })
+        };
+        Ok(beyond(&span.low, 1)? && beyond(&span.high, -1)?)
+    }
+
+    fn found_ranges(&self, conditions: &[(X, Relation)]) -> Result<Ranges> {
         let mut places: Vec<X> = Vec::new();
         let mut endless: Option<(Vec<X>, X)> = None;
         for (formula, _) in conditions {
@@ -63,9 +133,11 @@ impl Solver<'_> {
             match self.equation(formula, &whole(0))? {
                 Zeros::Some(zeros) => places.extend(zeros),
                 Zeros::Every => {}
-                Zeros::Endless { first, period }
-                    if conditions.len() == 1 && self.repeats(formula) =>
-                {
+                Zeros::Endless {
+                    first,
+                    period,
+                    all: true,
+                } if conditions.len() == 1 && self.repeats(formula) => {
                     endless = Some((first, period));
                 }
                 _ => return Ok(Ranges::Open),
