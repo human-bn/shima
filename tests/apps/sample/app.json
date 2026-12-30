@@ -9,5 +9,5 @@
   "extras": false,
   "typesOnOpen": false,
   "access": ["data", "details"],
-  "settings": [{ "key": "Size", "choices": ["Small", "Large"] }]
+  "settings": [{ "key": "Size", "choices": ["Small", "Large", "Broken"] }]
 }

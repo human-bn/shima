@@ -563,8 +563,8 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
             let folder = folder(app)?;
-            std::fs::create_dir_all(&folder)?;
-            match single::claim(&folder, move || on_main(&handle, open_again))? {
+            let _ = std::fs::create_dir_all(&folder);
+            match single::claim(&folder, move || on_main(&handle, open_again)) {
                 Some(only) => app.manage(Mutex::new(Some(only))),
                 None => std::process::exit(0),
             };

@@ -96,7 +96,12 @@ export function formula(place: HTMLElement, start: string, news: News): Formula 
   );
   const set = (latex: string) => {
     quiet = true;
-    field.latex(latex);
+    try {
+      field.latex(latex);
+    } catch {
+      // A formula with thousands of levels needs more memory than a page has. Its row stays empty.
+      field.latex("");
+    }
     quiet = false;
     sides.soon();
   };

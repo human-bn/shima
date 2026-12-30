@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::Path,
     sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, mpsc},
     thread,
@@ -163,7 +163,14 @@ impl Rows {
         let folder = folder.join("apps").join(APP);
         let _ = std::fs::create_dir_all(&folder);
         let store = Store::new(&folder, "rows", FORM);
-        let saved: Saved = store.load(|_, _| None).unwrap_or_default();
+        let mut saved: Saved = store.load(|_, _| None).unwrap_or_default();
+        // A changed file can hold a number twice. Every row needs its own.
+        let numbers: HashSet<u64> = saved.rows.iter().map(|row| row.id).collect();
+        if numbers.len() < saved.rows.len() {
+            for (id, row) in (1..).zip(&mut saved.rows) {
+                row.id = id;
+            }
+        }
         let held = Held {
             saved,
             boot,

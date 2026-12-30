@@ -9,6 +9,7 @@ import { layers } from "./layers";
 import { curvesFor } from "./curves";
 import look from "./look.json";
 import { Prompt } from "./parts";
+import { Shield } from "./parts/Shield";
 import { Label } from "./parts/Label";
 import { Settings } from "./settings/Settings";
 import { type Action, type Area, appsOf, commandFor, next, type Order, type State, start, viewOf } from "./state";
@@ -350,7 +351,7 @@ function Content({ app, seen, open, children }: { app: string; seen: boolean; op
   const rests = useRest(seen, open);
   return (
     <div className="content" data-app={app} data-seen={seen} hidden={rests}>
-      {children}
+      <Shield>{children}</Shield>
     </div>
   );
 }

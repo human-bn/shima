@@ -209,7 +209,8 @@ describe("two hundred quick presses", () => {
     await one.until(async () => (({ open, tray }) => ({ open, tray }))(await one.program.state()), { open: false, tray: false });
     await one.open();
     await one.use(...Array.from({ length: 200 }, (_, index) => ({ press: ["1", "2", "3", "Tab", "Enter", ","][index % 6] })));
-    await one.close();
+    // Return can also press × and close the program.
+    if ((await one.program.state()).open) await one.close();
     await works(one);
   }, 120000);
 });

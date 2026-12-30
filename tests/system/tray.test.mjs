@@ -304,6 +304,22 @@ describe("the app interface", () => {
     await program.ask({ do: "right-click" });
     await until(() => words(".tray-row .tray-text"), ["Ready"]);
   }, 60000);
+
+  test("a fault inside one app leaves the others alone", async () => {
+    const { use, words, open, until, settings, choose } = await begin({ TEST_APP: "1" });
+    await open();
+    await use({ press: "4" });
+    await until(() => words('[data-app="sample"] .setting-name'), ["Small"]);
+    await settings("Sample");
+    await choose("Size", "Broken");
+    await until(() => words('[data-app="sample"] .setting-name'), []);
+    await use({ click: '.app[aria-label="Math"]' }, { until: ".math .formula" }, { wait: 300 }, { type: "2+3" }, { wait: 300 });
+    expect(await words(".math .answer-text")).toEqual(["5"]);
+    await settings("Sample");
+    await choose("Size", "Large");
+    await use({ click: '.app[aria-label="Sample"]' });
+    await until(() => words('[data-app="sample"] .setting-name'), ["Large"]);
+  }, 60000);
 });
 
 describe("failures", () => {
