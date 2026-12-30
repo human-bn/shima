@@ -57,5 +57,6 @@ test("the public version has no test entrance", async () => {
   expect(await Promise.race([program.next(), program.ended, pause(3000, silent)])).toBe(silent);
   program.child.kill();
   await program.ended;
-  rmSync(home, { recursive: true, force: true });
+  // The web part of Windows ends a moment after the program and holds its files until then.
+  rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
 }, 30000);
