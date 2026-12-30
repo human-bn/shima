@@ -116,13 +116,16 @@ pub fn letter(name: &Name) -> X {
     Arc::new(E::Letter(name.clone()))
 }
 
+/// A list whose memory is given back in the background if it is long.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Many<T: Send + 'static>(Vec<T>);
+
 /// The parts of a sum, a product or a list.
-#[derive(Clone, Debug, Default)]
-pub struct Parts(Vec<X>);
+pub type Parts = Many<X>;
 
 const MANY: usize = 256;
 
-impl Drop for Parts {
+impl<T: Send + 'static> Drop for Many<T> {
     fn drop(&mut self) {
         if self.0.len() > MANY {
             crate::stop::give_back(std::mem::take(&mut self.0));
@@ -130,44 +133,50 @@ impl Drop for Parts {
     }
 }
 
-impl std::ops::Deref for Parts {
-    type Target = Vec<X>;
-    fn deref(&self) -> &Vec<X> {
+impl<T: Send + 'static> Default for Many<T> {
+    fn default() -> Self {
+        Self(Vec::new())
+    }
+}
+
+impl<T: Send + 'static> std::ops::Deref for Many<T> {
+    type Target = Vec<T>;
+    fn deref(&self) -> &Vec<T> {
         &self.0
     }
 }
 
-impl std::ops::DerefMut for Parts {
-    fn deref_mut(&mut self) -> &mut Vec<X> {
+impl<T: Send + 'static> std::ops::DerefMut for Many<T> {
+    fn deref_mut(&mut self) -> &mut Vec<T> {
         &mut self.0
     }
 }
 
-impl From<Vec<X>> for Parts {
-    fn from(parts: Vec<X>) -> Self {
+impl<T: Send + 'static> From<Vec<T>> for Many<T> {
+    fn from(parts: Vec<T>) -> Self {
         Self(parts)
     }
 }
 
-impl FromIterator<X> for Parts {
-    fn from_iter<Source: IntoIterator<Item = X>>(source: Source) -> Self {
+impl<T: Send + 'static> FromIterator<T> for Many<T> {
+    fn from_iter<Source: IntoIterator<Item = T>>(source: Source) -> Self {
         let mut parts = Self::default();
         parts.0.extend(source);
         parts
     }
 }
 
-impl IntoIterator for Parts {
-    type Item = X;
-    type IntoIter = std::vec::IntoIter<X>;
+impl<T: Send + 'static> IntoIterator for Many<T> {
+    type Item = T;
+    type IntoIter = std::vec::IntoIter<T>;
     fn into_iter(mut self) -> Self::IntoIter {
         std::mem::take(&mut self.0).into_iter()
     }
 }
 
-impl<'a> IntoIterator for &'a Parts {
-    type Item = &'a X;
-    type IntoIter = std::slice::Iter<'a, X>;
+impl<'a, T: Send + 'static> IntoIterator for &'a Many<T> {
+    type Item = &'a T;
+    type IntoIter = std::slice::Iter<'a, T>;
     fn into_iter(self) -> Self::IntoIter {
         self.0.iter()
     }

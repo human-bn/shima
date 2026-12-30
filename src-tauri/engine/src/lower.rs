@@ -277,7 +277,7 @@ impl<'a> Lower<'a> {
                 let inner = self.node(inner)?;
                 self.each(vec![inner], |x| apply(Op::Factorial, &x[0]))
             }
-            Node::List(nodes) => Out::Many(self.list(nodes)?.into()),
+            Node::List(nodes) => Out::Many(self.list(nodes)?),
             Node::Call {
                 function,
                 base,
@@ -398,8 +398,8 @@ impl<'a> Lower<'a> {
         }
     }
 
-    fn list(&mut self, nodes: &[Node]) -> Result<Vec<X>> {
-        let mut found: Vec<X> = Vec::new();
+    fn list(&mut self, nodes: &[Node]) -> Result<Parts> {
+        let mut found = Parts::default();
         for (place, node) in nodes.iter().enumerate() {
             if *node != Node::Dots {
                 match self.node(node)? {
@@ -428,6 +428,7 @@ impl<'a> Lower<'a> {
             }
             let mut value = last;
             for _ in 0..count {
+                self.stop.check()?;
                 value = &value + &step;
                 if value != end {
                     found.push(number(value.clone()));

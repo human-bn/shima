@@ -8,7 +8,7 @@ use crate::show::{plain, shown, wanted};
 use crate::solve::{Solver, Zeros, in_order};
 use crate::stop::{Stop, guarded};
 use crate::system::{self, Solved};
-use crate::tree::{X, minus};
+use crate::tree::{Many, Parts, X, known, minus};
 use crate::value::{Value, certain};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -63,7 +63,7 @@ pub enum Answer {
     Nothing,
     Word(Word),
     Values(Vec<Group>),
-    List(Vec<Shown>),
+    List(Many<Shown>),
     Ranges {
         name: String,
         stretches: Vec<Stretch>,
@@ -345,21 +345,16 @@ impl Row<'_> {
             let out = self.lower(&scope).node(node);
             let x = match out {
                 Ok(Out::Many(list)) if single => {
-                    let mut shown = Vec::with_capacity(list.len());
+                    let mut shown = Many::default();
+                    let mut values = Parts::default();
                     for x in &list {
-                        match show(x, false, self.stop) {
-                            Ok(value) => shown.push(value),
-                            Err(trouble) => {
-                                crate::stop::give_back(shown);
-                                return Err(trouble);
-                            }
-                        }
+                        shown.push(show(x, false, self.stop)?);
+                        values.push(known(x));
                     }
-                    let list = list.iter().map(crate::tree::known).collect();
-                    return Ok((Answer::List(shown), Some(Meaning::List(list))));
+                    return Ok((Answer::List(shown), Some(Meaning::List(values))));
                 }
                 Ok(Out::Many(_)) => return Err(Trouble::Undefined),
-                Ok(Out::One(x)) => Ok(crate::tree::known(&x)),
+                Ok(Out::One(x)) => Ok(known(&x)),
                 Err(trouble) => Err(trouble),
             };
             let (part, x) = self.part(x, fraction)?;

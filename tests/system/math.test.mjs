@@ -196,12 +196,10 @@ test("at most three boxes, then the dots of a longer list of roots (MR25, MR26)"
 }, 60000);
 
 test("dots after a tenth of a second, and a word after ten seconds (MR27)", async () => {
-  const { use, answers } = await math(["\\sum_{n=1}^{9999999}\\sin\\left(n^{2}\\right)+\\sum_{n=1}^{9999999}\\cos\\left(n^{2}+1\\right)"]);
-  await use({ press: "End" }, { type: "+1" });
-  const [dots] = await use({ look: "time", until: ".dots" });
+  const { use, answers } = await math(["\\sum_{n=1}^{9999999}\\sin\\left(n^{2}\\right)+\\sum_{n=1}^{9999999}\\cos\\left(n^{2}+1\\right)+"]);
+  const [dots] = await use({ press: "End" }, { type: "1" }, { look: "time", until: ".dots" });
   expect(dots).toBeGreaterThan(40);
-  await use({ until: ".word" });
-  expect(await answers()).toEqual(["Took too long"]);
+  await expect.poll(answers, { timeout: 15000 }).toEqual(["Took too long"]);
 }, 60000);
 
 test("an unfinished row says so one second after the last key or as soon as it is left (MR37)", async () => {
