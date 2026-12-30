@@ -1,7 +1,7 @@
 use crate::float::Point;
 use crate::number::{Fraction, to_i64};
 use crate::read::Name;
-use crate::stop::Stop;
+use crate::stop::{Stop, over_soon};
 use crate::tree::{E, Op, X};
 use crate::value::Attempt;
 use std::collections::HashMap;
@@ -294,6 +294,9 @@ impl Builder<'_> {
     }
 
     fn put(&mut self, x: &X) -> Option<usize> {
+        if over_soon() {
+            return None;
+        }
         if let Some(place) = self.known.get(&Arc::as_ptr(x)) {
             return Some(*place);
         }
@@ -589,8 +592,16 @@ impl Quick {
         (builder.steps.len() < 4000).then_some(Self(builder.steps))
     }
 
+    /// The number of steps, which tells how much memory it needs.
+    pub fn length(&self) -> usize {
+        self.0.len()
+    }
+
     /// The value on a whole stretch, or nothing if the formula has no value anywhere there.
     pub fn on(&self, x: Range) -> Option<Jet> {
+        if over_soon() {
+            return None;
+        }
         let mut jets: Vec<Jet> = Vec::with_capacity(self.0.len());
         for step in &self.0 {
             let jet = match step {

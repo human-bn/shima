@@ -245,17 +245,46 @@ impl Atom {
     }
 }
 
+/// Divides by a prime as often as possible, and tells how often. It takes out 1, 2, 4 and more at
+/// once, because a large power would need a hundred thousand long divisions.
+fn take_out(rest: &mut BigInt, prime: i64) -> i64 {
+    if !is_zero(&(&*rest % prime)) {
+        return 0;
+    }
+    let mut powers = vec![int(prime)];
+    let mut times = 0;
+    let mut take = |rest: &mut BigInt, power: &BigInt, count: i64| {
+        let divides = !over_soon() && is_zero(&(&*rest % power));
+        if divides {
+            *rest = &*rest / power;
+            times += count;
+        }
+        divides
+    };
+    while let Some(power) = powers.last()
+        && take(rest, power, 1 << (powers.len() - 1))
+    {
+        powers.push(power * power);
+    }
+    for (index, power) in powers.iter().enumerate().rev().skip(1) {
+        take(rest, power, 1 << index);
+    }
+    times
+}
+
+/// Of longer numbers, in bits, no root is searched.
+const LONGEST_ROOT: u64 = 20_000;
+
 /// The primes of a number, up to a limit. The rest stays as one factor.
 fn primes(value: &BigInt) -> Vec<(BigInt, i64)> {
     let mut rest = crate::number::abs(value);
     let mut found = Vec::new();
     let mut divisor = 2i64;
     while divisor < 2000 && int(divisor * divisor) <= rest {
-        let mut times = 0;
-        while is_zero(&(&rest % divisor)) {
-            rest /= divisor;
-            times += 1;
+        if over_soon() {
+            return found;
         }
+        let times = take_out(&mut rest, divisor);
         if times > 0 {
             found.push((int(divisor), times));
         }
@@ -264,7 +293,7 @@ fn primes(value: &BigInt) -> Vec<(BigInt, i64)> {
     if !is_one(&rest) && !is_zero(&rest) {
         let mut times = 1;
         for n in [2u32, 3, 5] {
-            loop {
+            while rest.bits() <= LONGEST_ROOT {
                 let (root, exact) = whole_root(&rest, n);
                 if !exact || rest.bits() < 2 {
                     break;
@@ -1202,5 +1231,36 @@ pub fn exact(x: &X, stop: &Stop) -> Result<Option<Fraction>> {
         Ok(form) => Ok(form.as_constant()),
         Err(Long::Trouble(trouble @ (Trouble::Canceled | Trouble::TooLong))) => Err(trouble),
         Err(_) => Ok(None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn primes_are_taken_out_completely() {
+        for (two, three, seven, rest) in [
+            (0, 0, 0, 1),
+            (1, 0, 0, 1),
+            (7, 8, 9, 1),
+            (0, 1000, 1, 2_147_483_647),
+            (1023, 1024, 1025, 1),
+            (0, 99_991, 0, 1),
+        ] {
+            let powers = [(2, two), (3, three), (7, seven)];
+            let value = powers.iter().fold(int(rest), |all, (prime, times)| {
+                all * crate::number::power(&int(*prime), *times)
+            });
+            let mut wanted: Vec<_> = powers
+                .iter()
+                .filter(|(_, times)| *times > 0)
+                .map(|(prime, times)| (int(*prime), *times as i64))
+                .collect();
+            if rest > 1 {
+                wanted.push((int(rest), 1));
+            }
+            assert_eq!(primes(&value), wanted, "{two} {three} {seven} {rest}");
+        }
     }
 }

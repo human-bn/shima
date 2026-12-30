@@ -4,12 +4,13 @@ use crate::number::{Fraction, int, to_i64};
 use crate::poly::{Place, Poly};
 use crate::quick::{Quick, Range};
 use crate::read::Name;
-use crate::stop::Stop;
+use crate::stop::{Later, Stop, over_soon};
 use crate::tree::{
     E, Kind, Known, Op, X, apply, exp, known, letter, minus, neg, number, over, pi, product, put,
     root, slope, sum, to_the, whole,
 };
 use crate::value::{Attempt, Value, certain, near, sign};
+use std::cell::Cell;
 use std::cmp::Ordering;
 use std::sync::Arc;
 
@@ -1760,35 +1761,40 @@ struct Level {
 struct Far<'a> {
     solver: &'a Solver<'a>,
     /// The formula and its slopes. Each slope is made only when a proof needs it.
-    levels: Vec<Level>,
+    levels: Later<Vec<Level>>,
     next: Option<X>,
+    /// The steps of all parts together.
+    steps: Cell<usize>,
 }
 
-/// Many slopes hold so many parts that giving them back would delay the end of a calculation.
-impl Drop for Far<'_> {
-    fn drop(&mut self) {
-        if self.levels.len() > 3 {
-            crate::stop::give_back(std::mem::take(&mut self.levels));
-        }
-    }
-}
+/// A proof that needs more steps than this is given up, because each one takes memory.
+const MOST_STEPS: usize = 250_000;
 
 impl<'a> Far<'a> {
     fn new(solver: &'a Solver<'a>, x: &X) -> Self {
         Self {
             solver,
-            levels: Vec::new(),
+            levels: Later::default(),
             next: Some(x.clone()),
+            steps: Cell::default(),
         }
     }
 
     fn growing(&self, term: &Term, factor: &Fraction) -> Option<Growing> {
+        if over_soon() {
+            return None;
+        }
         let solver = self.solver;
         let maker = Maker { stop: solver.stop };
-        let quick = |x: &X| Quick::new(x, solver.name, solver.stop);
+        let quick = |x: &X| {
+            let quick = Quick::new(x, solver.name, solver.stop)?;
+            let steps = self.steps.get() + quick.length();
+            self.steps.set(steps);
+            (steps <= MOST_STEPS).then_some(quick)
+        };
         let formula = Form::of(term.clone(), factor.clone()).to_x();
         let rate = over(&slope(&formula, solver.name).ok()?, &formula);
-        let mut rates = Vec::new();
+        let mut rates = Later::<Vec<_>>::default();
         if let Ok(form) = maker.form(&rate) {
             rates.extend(quick(&form.to_x()).zip(quick(&whole(1))));
             if let Ok(top) = form.cleared()
@@ -1798,6 +1804,9 @@ impl<'a> Far<'a> {
                 let bottom = over(&top.to_x(), &form.to_x());
                 let bottom = maker.form(&bottom).map_or(bottom, |form| form.to_x());
                 for term in top.0.keys() {
+                    if over_soon() {
+                        return None;
+                    }
                     let reciprocal = term.raised(&Fraction::whole(-1));
                     let measure = product(vec![bottom.clone(), reciprocal.to_x()]);
                     if let Ok(divided) = top.without(term) {
@@ -1808,7 +1817,7 @@ impl<'a> Far<'a> {
         }
         Some(Growing {
             value: quick(&formula)?,
-            rates,
+            rates: rates.take(),
         })
     }
 
@@ -1816,13 +1825,16 @@ impl<'a> Far<'a> {
     fn reach(&mut self, level: usize) -> Result<bool> {
         while self.levels.len() <= level {
             self.solver.stop.check_now()?;
+            if self.steps.get() > MOST_STEPS {
+                return Ok(false);
+            }
             let Some(formula) = self.next.take() else {
                 return Ok(false);
             };
             let Some(quick) = Quick::new(&formula, self.solver.name, self.solver.stop) else {
                 return Ok(false);
             };
-            let mut divided = Vec::new();
+            let mut divided = Later::<Vec<_>>::default();
             let maker = Maker {
                 stop: self.solver.stop,
             };
@@ -1832,20 +1844,26 @@ impl<'a> Far<'a> {
                 let (open, fixed): (Vec<&Term>, Vec<&Term>) =
                     form.0.keys().partition(|term| term.has(self.solver.name));
                 for term in open.into_iter().chain(fixed.into_iter().take(1)) {
+                    self.solver.stop.check()?;
                     let Ok(quotient) = form.without(term) else {
                         continue;
                     };
-                    let parts: Option<Vec<Growing>> = quotient
-                        .0
-                        .iter()
-                        .map(|(term, factor)| self.growing(term, factor))
-                        .collect();
+                    let mut parts = Later::<Vec<_>>::default();
+                    for (term, factor) in &quotient.0 {
+                        let Some(part) = self.growing(term, factor) else {
+                            break;
+                        };
+                        parts.push(part);
+                    }
                     let inverse = term.raised(&Fraction::whole(-1)).to_x();
-                    if let (Some(parts), Some(inverse)) = (
-                        parts,
-                        Quick::new(&inverse, self.solver.name, self.solver.stop),
-                    ) {
-                        divided.push(Divided { parts, inverse });
+                    let inverse = Quick::new(&inverse, self.solver.name, self.solver.stop);
+                    if parts.len() == quotient.0.len()
+                        && let Some(inverse) = inverse
+                    {
+                        divided.push(Divided {
+                            parts: parts.take(),
+                            inverse,
+                        });
                     }
                 }
             }
@@ -1855,7 +1873,7 @@ impl<'a> Far<'a> {
             self.levels.push(Level {
                 formula,
                 quick,
-                divided,
+                divided: divided.take(),
             });
         }
         Ok(true)

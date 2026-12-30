@@ -116,6 +116,35 @@ pub fn give_back<T: Send + 'static>(rest: T) {
     let _ = work.send(Box::new(rest));
 }
 
+/// Something heavy that is given back in the background, wherever the calculation breaks off.
+#[derive(Default)]
+pub struct Later<T: Default + Send + 'static>(T);
+
+impl<T: Default + Send + 'static> Later<T> {
+    pub fn take(mut self) -> T {
+        std::mem::take(&mut self.0)
+    }
+}
+
+impl<T: Default + Send + 'static> Drop for Later<T> {
+    fn drop(&mut self) {
+        give_back(std::mem::take(&mut self.0));
+    }
+}
+
+impl<T: Default + Send + 'static> std::ops::Deref for Later<T> {
+    type Target = T;
+    fn deref(&self) -> &T {
+        &self.0
+    }
+}
+
+impl<T: Default + Send + 'static> std::ops::DerefMut for Later<T> {
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.0
+    }
+}
+
 pub fn was_cut() -> bool {
     CUT.with(Cell::get)
 }
