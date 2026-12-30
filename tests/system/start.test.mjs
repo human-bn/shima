@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
@@ -31,6 +31,22 @@ test("the program starts hidden, loads its page and quits", async () => {
   expect(await program.ask({ do: "quit" })).toEqual({ quitting: true });
   expect(await program.ended).toBe(0);
 }, 30000);
+
+test.runIf(process.platform === "darwin")("the page leaves nothing in the library of the user (A96, A104)", async () => {
+  const name = `store-${process.pid}`;
+  const folder = mkdtempSync(join(tmpdir(), "store-"));
+  copyFileSync(TEST_PROGRAM, join(folder, name));
+  const program = start(join(folder, name));
+  await program.next();
+  await expect.poll(program.state, { timeout: 20000 }).toMatchObject({ pageReady: true });
+  await program.ask({ do: "open" });
+  await pause(1500);
+  await program.quit();
+  const left = ["Caches", "WebKit", "HTTPStorages"].map((part) => join(homedir(), "Library", part, name)).filter(existsSync);
+  for (const one of left) rmSync(one, { recursive: true });
+  rmSync(folder, { recursive: true });
+  expect(left.length).toBe(0);
+});
 
 test("the program ends when the test ends", async () => {
   const program = start(TEST_PROGRAM);
