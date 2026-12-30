@@ -66,6 +66,7 @@
   position: absolute;
   inset: 0 0 auto;
   pointer-events: none;
+  animation: fade-out var(--small) var(--curve) forwards;
 }
 
 .holder {

@@ -90,8 +90,8 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
       const old = parts.cloneNode(true) as HTMLElement;
       old.classList.add("lines-old");
       parts.after(old);
+      setTimeout(() => old.remove(), times.small);
       const easing = `cubic-bezier(${look.curve})`;
-      old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: times.small, easing, fill: "forwards" }).finished.then(() => old.remove());
       const options = whole === "waits" ? { duration: times.small, delay: wait } : { duration: times.medium };
       parts.animate([{ opacity: 0 }, { opacity: 1 }], { ...options, easing, fill: "backwards" });
       setShown(next.rows.map((row) => ({ row, motion: null })));

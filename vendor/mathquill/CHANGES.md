@@ -13,3 +13,4 @@ The source is commit bb9974ab637e1dd57673fe8c96a00c85cfc3da37 of https://github.
 - In the same file, abs( becomes two lines, and ) closes them.
 - In src/commands/math/basicSymbols.ts, the letter e carries the class mq-euler, and != becomes ≠.
 - In src/services/scrollHoriz.ts, the scrolling to the cursor waits for the next picture.
+- In src/services/focusBlur.ts and src/publicapi.ts, a field that is removed stops its blinking cursor and its other timers, and no longer listens to the window.

@@ -310,6 +310,7 @@ function getInterface(v: number): MathQuill.v3.API | MathQuill.v1.API {
 
       this.revert = function () {
         ctrlr.removeMouseEventListener();
+        ctrlr.end();
         domFrag(el)
           .removeClass('mq-editable-field mq-math-mode mq-text-mode')
           .empty()

@@ -56,6 +56,9 @@ unsafe extern "C" {
     fn malloc_zone_pressure_relief(zone: *mut std::ffi::c_void, goal: usize) -> usize;
 }
 
+/// How many changes of a single field can be taken back. The rows of Math have their own memory.
+const UNDO_STEPS: usize = 50;
+
 /// How many times longer than usual the invisible window waits for the clean-up of the page.
 const LONGEST_SWEEP: u32 = 5;
 
@@ -430,6 +433,7 @@ impl Panel {
         let turn = self.turn.get();
         let drawing = self.next_drawing();
         self.swept.set(false);
+        self.forget_edits();
         self.take_picture(move |panel, picture| {
             if let Some(picture) = picture {
                 *panel.rest.borrow_mut() = Some(picture);
@@ -460,6 +464,15 @@ impl Panel {
                 after(LONGEST_SWEEP, true);
             }
         });
+    }
+
+    /// WebKit can take back every sign that was typed, and for this it keeps all parts of the page in
+    /// which it stood. Fields need this only while the program is open.
+    fn forget_edits(&self) {
+        if let Some(edits) = self.front.undoManager() {
+            edits.removeAllActions();
+            edits.setLevelsOfUndo(UNDO_STEPS);
+        }
     }
 
     /// The page has given back what it no longer needs.

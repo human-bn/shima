@@ -104,6 +104,15 @@ class Controller_focusBlur extends Controller_exportText {
     window.removeEventListener('blur', this.handleWindowBlur);
   }
 
+  /** Stops everything that would go on after the field has left the page and would keep it in memory. */
+  end() {
+    clearTimeout(this.blurTimeout);
+    clearTimeout(this.__showGroupingTimeout);
+    clearTimeout(this.textareaSelectionTimeout);
+    window.removeEventListener('blur', this.handleWindowBlur);
+    this.cursor.hide();
+  }
+
   addEditableFocusBlurListeners() {
     var ctrlr = this,
       cursor = ctrlr.cursor;
