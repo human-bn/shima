@@ -3,6 +3,7 @@ import "./parts.css";
 import { Icon, type IconName } from "../icons";
 import { layers } from "../layers";
 import look from "../look.json";
+import { sweep } from "../system/sweep";
 import texts from "../texts.json";
 
 interface Press {
@@ -356,4 +357,19 @@ export function Prompt({ open, title, second, yes, deletes = false, onYes, onCan
       </div>
     </div>
   );
+}
+
+/** Cleans up the memory after a movement has come to rest, and after the part has left the page. */
+export function useTidy(moves: boolean) {
+  const moved = useRef(false);
+  useEffect(() => {
+    if (moves) moved.current = true;
+    if (moves || !moved.current) return;
+    const timer = setTimeout(() => {
+      moved.current = false;
+      sweep();
+    }, look.waits.tidy);
+    return () => clearTimeout(timer);
+  }, [moves]);
+  useEffect(() => () => void setTimeout(sweep, look.waits.tidy), []);
 }

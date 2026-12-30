@@ -79,9 +79,15 @@ await pause(3000);
 const open = many.mb();
 result.twentyCurves = { drag: smooth(await many.move(".graph canvas", "drag")), wheel: smooth(await many.move(".graph canvas", "wheel")) };
 const used = many.mb();
-await many.graph(false);
-await pause(10000);
-result.memory = { closedGraph: before, openGraph: open, afterMoving: used, closedAgain: many.mb() };
+// The page cleans up one second after a movement. A new movement begins just then.
+await pause(200);
+result.whileCleaning = smooth(await many.move(".graph canvas", "drag"));
+await pause(4000);
+const rested = many.mb();
+const [closing] = await Promise.all([many.trial({ trial: "frames", time: 2500 }), pause(200).then(() => many.graph(false))]);
+result.closing = { frames: closing.length, longest: Math.max(...closing) };
+await pause(3000);
+result.memory = { closedGraph: before, openGraph: open, afterMoving: used, atRest: rested, closedAgain: many.mb() };
 await many.program.quit();
 
 const slid = await math([{ text: "k=2", slider: { low: "1", high: "9" } }, ...curves(19, "k")]);

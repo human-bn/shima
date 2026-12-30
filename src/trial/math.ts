@@ -135,7 +135,7 @@ export async function math(steps: Step[]) {
     else if (step.look === "time") seen.push(await until(step.until));
     else if (step.look === "places") seen.push(places(step.of));
     else if (step.look === "color") seen.push(color(...step.at));
-    else if (step.look === "loaded") seen.push(performance.getEntriesByType("resource").map(({ name }) => name));
+    else if (step.look === "loaded") seen.push([...document.querySelectorAll("link")].map(({ href }) => href));
     else seen.push([...document.querySelectorAll<HTMLElement>(step.of)].map((one) => ({ text: text(one), ...one.dataset })));
   }
   return seen;

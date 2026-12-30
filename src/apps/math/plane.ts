@@ -88,11 +88,29 @@ export interface Line {
   points: Float32Array;
 }
 
+/** Thousands of small areas stay in their block, because an object for each would be garbage in every picture. */
+export interface Areas {
+  many: number;
+  counts: Uint32Array;
+  numbers: Float32Array;
+}
+
+/** Every place is counted in points of the display. */
 export interface Curves {
   whole: boolean;
   lines: Line[];
   dots: Float32Array;
-  areas: Float32Array[];
+  areas: Areas;
+}
+
+/** Calls back with the numbers of each area, its first place and how many points it has. */
+export function eachArea({ many, counts, numbers }: Areas, take: (numbers: Float32Array, from: number, count: number) => void) {
+  let place = 0;
+  for (let area = 0; area < many; area++) {
+    const count = counts[place] as number;
+    take(numbers, place + 1, count);
+    place += 1 + 2 * count;
+  }
 }
 
 /** Reads the block of numbers that the engine sends. */
@@ -106,6 +124,11 @@ export function curvesOf(block: ArrayBuffer): Map<number, Curves> {
     place += 2 * many;
     return numbers.subarray(place - 2 * many, place);
   };
+  const skipped = (many: number): Areas => {
+    const from = place;
+    for (let area = 0; area < many; area++) place += 1 + 2 * (counts[place] as number);
+    return { many, counts: counts.subarray(from, place), numbers: numbers.subarray(from, place) };
+  };
   const rows = count();
   for (let row = 0; row < rows; row++) {
     const id = count() + count() * 2 ** 32;
@@ -115,7 +138,7 @@ export function curvesOf(block: ArrayBuffer): Map<number, Curves> {
       whole,
       lines: Array.from({ length: lines }, () => ({ dashed: count() === 1, points: points(count()) })),
       dots: points(dots),
-      areas: Array.from({ length: areas }, () => points(count())),
+      areas: skipped(areas),
     });
   }
   return found;
@@ -128,12 +151,17 @@ export function closest(curves: ReadonlyMap<number, Curves>, x: number, y: numbe
   for (const [id, { lines }] of curves) {
     for (const { points } of lines) {
       for (let place = 0; place + 3 < points.length; place += 2) {
-        const [ax = 0, ay = 0, bx = 0, by = 0] = points.subarray(place, place + 4);
+        const ax = points[place] as number;
+        const ay = points[place + 1] as number;
+        const bx = points[place + 2] as number;
+        const by = points[place + 3] as number;
         if (Math.min(ax, bx) > x + least || Math.max(ax, bx) < x - least) continue;
-        const [wide, high] = [bx - ax, by - ay];
+        const wide = bx - ax;
+        const high = by - ay;
         const long = wide * wide + high * high;
         const share = long ? Math.min(1, Math.max(0, ((x - ax) * wide + (y - ay) * high) / long)) : 0;
-        const [px, py] = [ax + wide * share, ay + high * share];
+        const px = ax + wide * share;
+        const py = ay + high * share;
         const away = Math.hypot(px - x, py - y);
         if (away < least) {
           least = away;

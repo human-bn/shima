@@ -2,10 +2,11 @@ import { type CSSProperties, type PointerEvent, useCallback, useEffect, useLayou
 import "./graph.css";
 import { Icon, type IconName } from "../../icons";
 import look from "../../look.json";
+import { useTidy } from "../../parts";
 import { graphLines, graphPoints, graphValue, library, setBeside } from "../../system/bridge";
 import texts from "../../texts.json";
 import type { Outcome } from "./answers";
-import { type Curves, closest, curvesOf, gridOf, home, moved, numberText, origin, type Plane, type Size, seen, zoomed } from "./plane";
+import { type Curves, closest, curvesOf, eachArea, gridOf, home, moved, numberText, origin, type Plane, type Size, seen, zoomed } from "./plane";
 import type { Row } from "./sheet";
 
 const { sizes } = look;
@@ -22,12 +23,13 @@ interface Spot {
 const kept: { plane: Plane } = { plane: home };
 
 interface Picture {
+  block: ArrayBuffer | null;
   curves: ReadonlyMap<number, Curves>;
   plane: Plane;
   size: Size;
 }
 
-const none: Picture = { curves: new Map(), plane: home, size: { width: 1, height: 1 } };
+const none: Picture = { block: null, curves: new Map(), plane: home, size: { width: 1, height: 1 } };
 
 function colors(part: HTMLElement) {
   const style = getComputedStyle(part);
@@ -78,16 +80,17 @@ function drawGrid(context: CanvasRenderingContext2D, plane: Plane, { width, heig
   });
 }
 
-function drawCurves(context: CanvasRenderingContext2D, picture: Picture, plane: Plane, size: Size, order: Map<number, number>, active: number | null, read: (name: string) => string) {
+function drawCurves(context: CanvasRenderingContext2D, picture: Picture, ratio: number, plane: Plane, size: Size, order: Map<number, number>, active: number | null, read: (name: string) => string) {
   const [now, then] = [origin(plane, size), origin(picture.plane, picture.size)];
   const grown = plane.scale / picture.plane.scale;
   const [right, down] = [now.x - then.x * grown, now.y - then.y * grown];
-  const way = (points: Float32Array) => {
-    for (let place = 0; place < points.length; place += 2) {
-      const [x = 0, y = 0] = [points[place], points[place + 1]];
-      const [px, py] = [x * grown + right, y * grown + down];
-      if (place) context.lineTo(px, py);
-      else context.moveTo(px, py);
+  const each = grown / ratio;
+  const way = (points: Float32Array, from = 0, count = points.length / 2) => {
+    for (let place = from; place < from + 2 * count; place += 2) {
+      const x = (points[place] as number) * each + right;
+      const y = (points[place + 1] as number) * each + down;
+      if (place > from) context.lineTo(x, y);
+      else context.moveTo(x, y);
     }
   };
   context.lineJoin = "round";
@@ -95,9 +98,9 @@ function drawCurves(context: CanvasRenderingContext2D, picture: Picture, plane: 
     const number = order.get(id);
     if (number === undefined) continue;
     const color = read(`curve-${(number % 8) + 1}`);
-    if (areas.length) {
+    if (areas.many) {
       context.beginPath();
-      for (const area of areas) way(area);
+      eachArea(areas, way);
       context.globalAlpha = sizes["graph-shade"];
       context.fillStyle = color;
       context.fill();
@@ -114,9 +117,8 @@ function drawCurves(context: CanvasRenderingContext2D, picture: Picture, plane: 
     context.fillStyle = color;
     const half = context.lineWidth / 2;
     for (let place = 0; place < dots.length; place += 2) {
-      const [x = 0, y = 0] = [dots[place], dots[place + 1]];
       context.beginPath();
-      context.arc(x * grown + right, y * grown + down, half, 0, 2 * Math.PI);
+      context.arc((dots[place] as number) * each + right, (dots[place + 1] as number) * each + down, half, 0, 2 * Math.PI);
       context.fill();
     }
   }
@@ -155,6 +157,7 @@ export function Graph({ width, height, rows, outcomes, active, order, look: colo
   const [spots, setSpots] = useState<Spot[]>([]);
   const [read, setRead] = useState<{ id: number; spot: Spot } | null>(null);
   const [held, setHeld] = useState(false);
+  useTidy(held);
   const size = useMemo(() => ({ width, height }), [width, height]);
   const ratio = window.devicePixelRatio;
   const now = useRef({ plane, size, held });
@@ -177,10 +180,7 @@ export function Graph({ width, height, rows, outcomes, active, order, look: colo
       .then((block) => {
         own.slow = performance.now() - begin > look.times.frame;
         const curves = curvesOf(block);
-        for (const { lines, dots, areas } of curves.values()) {
-          for (const points of [...lines.map((line) => line.points), dots, ...areas]) points.forEach((value, place) => (points[place] = value / ratio));
-        }
-        setPicture({ curves, plane, size });
+        setPicture({ block, curves, plane, size });
         onUnfinished([...curves].filter(([, { whole }]) => !whole).map(([id]) => id));
       })
       .catch(() => {})
@@ -206,8 +206,11 @@ export function Graph({ width, height, rows, outcomes, active, order, look: colo
     context.clearRect(0, 0, width, height);
     const style = colors(part);
     drawGrid(context, plane, size, style);
-    drawCurves(context, picture, plane, size, order, active, style.read);
+    drawCurves(context, picture, ratio, plane, size, order, active, style.read);
   }, [plane, size, picture, order, active, ratio, width, height, colored]);
+
+  // Sixty blocks a second would become hundreds of megabytes before WebKit collects them.
+  useEffect(() => () => void picture.block?.transfer?.(0), [picture]);
 
   // A canvas that has left the page keeps its memory until it is made small.
   useEffect(() => {
@@ -252,10 +255,10 @@ export function Graph({ width, height, rows, outcomes, active, order, look: colo
   const point = (event: PointerEvent) => {
     if (held || event.target !== canvas.current) return setRead(null);
     const { x, y } = where(event);
-    const near = closest(picture.curves, x, y, reach);
+    const near = closest(picture.curves, x * ratio, y * ratio, reach * ratio);
     const number = ++pointed.current;
     if (!near) return setRead(null);
-    graphValue<Spot>(near.id, near.x * ratio, near.y * ratio, seen(plane, size, ratio, 1)).then((spot) => {
+    graphValue<Spot>(near.id, near.x, near.y, seen(plane, size, ratio, 1)).then((spot) => {
       if (number === pointed.current) setRead(spot && { id: near.id, spot });
     });
   };

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { closest, curvesOf, gridOf, home, moved, numberText, origin, seen, zoomed } from "./plane";
+import { closest, curvesOf, eachArea, gridOf, home, moved, numberText, origin, seen, zoomed } from "./plane";
 
 const size = { width: 440, height: 438 };
 
@@ -57,7 +57,11 @@ test("the block of the engine is read", () => {
   numbers.set([3, 4], 16);
   const curves = curvesOf(block);
   expect([...curves.keys()]).toEqual([7]);
-  expect(curves.get(7)).toEqual({ whole: true, lines: [{ dashed: true, points: new Float32Array([0, 0, 100, 50]) }], dots: new Float32Array([5, 6]), areas: [new Float32Array([3, 4])] });
+  expect(curves.get(7)).toMatchObject({ whole: true, lines: [{ dashed: true, points: new Float32Array([0, 0, 100, 50]) }], dots: new Float32Array([5, 6]) });
+  const areas: number[][] = [];
+  const { areas: all } = curves.get(7) ?? {};
+  if (all) eachArea(all, (numbers, from, count) => areas.push([...numbers.subarray(from, from + 2 * count)]));
+  expect(areas).toEqual([[3, 4]]);
   expect(closest(curves, 50, 27, 8)).toMatchObject({ id: 7 });
   expect(closest(curves, 50, 60, 8)).toBeNull();
 });

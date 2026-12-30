@@ -4,6 +4,7 @@ const most = 30;
 const rest = 60;
 
 let newest = 0;
+let last: Promise<void> = Promise.resolve();
 
 const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
 
@@ -14,6 +15,16 @@ const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, tim
  * object first outlives a small clean-up, and only a complete one can remove it then.
  */
 export async function sweep() {
+  last = clean();
+  let own: Promise<void>;
+  // A newer clean-up takes over, and then this one is finished together with it.
+  do {
+    own = last;
+    await own;
+  } while (own !== last);
+}
+
+async function clean() {
   const own = ++newest;
   const until = async (gone: () => boolean) => {
     for (let round = 0; round < most && own === newest && !gone(); round++) {

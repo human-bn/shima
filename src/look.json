@@ -469,7 +469,8 @@
     "cap-height": "0.7053em"
   },
   "waits": {
-    "wheel": 100,
+    "wheel": 80,
+    "tidy": 1000,
     "label": 400,
     "dots": 100,
     "word": 1000,
