@@ -1,6 +1,6 @@
 import library from "mathquill";
-import { fromPage } from "./paste";
 import "./formula.css";
+import { fromPage } from "./paste";
 
 export interface Formula {
   latex(): string;
@@ -8,7 +8,8 @@ export interface Formula {
   set(latex: string): void;
   insert(latex: string): void;
   focus(side?: "start" | "end"): void;
-  blur(): void;
+  /** Puts the cursor to a point of the screen, as a press of the mouse does. */
+  point(x: number, y: number): void;
   remove(): void;
 }
 
@@ -37,6 +38,32 @@ const settings = {
   scrollAnimationDuration: 0,
 };
 
+const inside = ".mq-root-block";
+
+/** Marks the sides at which a formula goes on beyond its place. */
+function watchSides(place: HTMLElement) {
+  const root = place.querySelector<HTMLElement>(inside) ?? place;
+  let next = 0;
+  const see = () => {
+    next = 0;
+    const over = root.scrollWidth - root.clientWidth;
+    place.toggleAttribute("data-before", over > 1 && root.scrollLeft > 0);
+    place.toggleAttribute("data-after", over > 1 && root.scrollLeft < over - 1);
+  };
+  // One layout for each picture is enough, however many signs were typed.
+  const soon = () => {
+    next ||= requestAnimationFrame(see);
+  };
+  const width = new ResizeObserver(soon);
+  width.observe(root);
+  root.addEventListener("scroll", soon);
+  const end = () => {
+    cancelAnimationFrame(next);
+    width.disconnect();
+  };
+  return { soon, end };
+}
+
 /** The only place that knows the library for formulas. */
 export function formula(place: HTMLElement, start: string, news: News): Formula {
   let quiet = true;
@@ -46,28 +73,14 @@ export function formula(place: HTMLElement, start: string, news: News): Formula 
       edit: () => {
         if (quiet) return;
         news.onChange();
-        hide();
+        sides.soon();
       },
       enter: news.onReturn,
       upOutOf: news.onUp,
       downOutOf: news.onDown,
     },
   });
-  const root = place.querySelector<HTMLElement>(".mq-root-block") ?? place;
-  let next = 0;
-  const see = () => {
-    next = 0;
-    const over = root.scrollWidth - root.clientWidth;
-    place.toggleAttribute("data-before", over > 1 && root.scrollLeft > 0);
-    place.toggleAttribute("data-after", over > 1 && root.scrollLeft < over - 1);
-  };
-  // One layout for each picture is enough, however many signs were typed.
-  const hide = () => {
-    next ||= requestAnimationFrame(see);
-  };
-  const width = new ResizeObserver(hide);
-  width.observe(root);
-  root.addEventListener("scroll", hide);
+  const sides = watchSides(place);
   place.addEventListener("focusin", () => news.onEnter?.());
   place.addEventListener(
     "paste",
@@ -83,7 +96,7 @@ export function formula(place: HTMLElement, start: string, news: News): Formula 
     quiet = true;
     field.latex(latex);
     quiet = false;
-    hide();
+    sides.soon();
   };
   set(start);
   return {
@@ -91,18 +104,44 @@ export function formula(place: HTMLElement, start: string, news: News): Formula 
     set,
     insert: (latex) => {
       field.write(latex);
-      hide();
+      sides.soon();
     },
     focus: (side) => {
       if (side === "start") field.moveToLeftEnd();
       if (side === "end") field.moveToRightEnd();
       field.focus();
     },
-    blur: () => field.blur(),
+    point: (x, y) => {
+      const part = document.elementFromPoint(x, y);
+      const on = part && place.contains(part) ? part : place;
+      on.dispatchEvent(new MouseEvent("mousedown", { clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    },
     remove: () => {
-      cancelAnimationFrame(next);
-      width.disconnect();
+      sides.end();
       field.revert();
     },
+  };
+}
+
+let painter: { place: HTMLElement; field: Formula } | null = null;
+
+/** Shows a formula that nobody edits. It needs far less memory than a field. */
+export function drawing(place: HTMLElement) {
+  if (!painter) {
+    const own = document.createElement("div");
+    painter = { place: own, field: formula(own, "", { onChange() {} }) };
+  }
+  const { place: from, field } = painter;
+  let sides: ReturnType<typeof watchSides> | null = null;
+  place.classList.add("mq-math-mode", "mq-editable-field");
+  return {
+    set: (latex: string) => {
+      field.set(latex);
+      sides?.end();
+      const root = from.querySelector(inside);
+      place.replaceChildren(...(root ? [root.cloneNode(true)] : []));
+      sides = watchSides(place);
+    },
+    remove: () => sides?.end(),
   };
 }

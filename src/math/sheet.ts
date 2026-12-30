@@ -38,7 +38,8 @@ export type Action =
   | { do: "clear" }
   | { do: "undo" }
   | { do: "redo" }
-  | { do: "enter"; id: number | null };
+  /** With `here`, the cursor already has its place in the formula. */
+  | { do: "enter"; id: number | null; here?: boolean };
 
 export const most = 200;
 const steps = 1000;

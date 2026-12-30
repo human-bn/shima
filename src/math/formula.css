@@ -260,16 +260,16 @@
   top: var(--formula-cursor-up);
   width: var(--formula-cursor);
   height: var(--formula-cursor-height);
-  margin: 0 calc(var(--formula-cursor) / -2);
+  margin: var(--formula-cursor-free) calc(var(--formula-cursor) / -2);
   border: 0;
   background: var(--accent);
   vertical-align: middle;
 }
 
 .formula.mq-editable-field .mq-root-block > .mq-cursor:last-child {
-  margin: 0 0 0 var(--formula-cursor-gap);
+  margin: var(--formula-cursor-free) 0 var(--formula-cursor-free) var(--formula-cursor-gap);
 }
 
 .formula.mq-editable-field .mq-root-block > .mq-cursor:only-child {
-  margin: 0;
+  margin: var(--formula-cursor-free) 0;
 }

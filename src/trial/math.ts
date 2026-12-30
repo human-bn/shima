@@ -5,7 +5,7 @@ export type Step =
   | { press: string; with?: Modifiers }
   | { click: string; at?: number }
   | { drag: string; at?: number; from?: number; by: [number, number]; hold?: boolean }
-  | { enter: number }
+  | { enter: number; at?: number }
   | { leave: true }
   | { scroll: number }
   | { paste: string; page?: string }
@@ -40,6 +40,15 @@ const rows = () =>
 
 function point(on: HTMLElement, name: string, x: number, y: number) {
   on.dispatchEvent(new PointerEvent(name, { clientX: x, clientY: y, pointerId: 1, isPrimary: true, bubbles: true, cancelable: true }));
+}
+
+/** Presses the mouse on a formula, at a share of its width. */
+function enter(on: HTMLElement, share: number) {
+  const signs = [...on.querySelectorAll(".mq-root-block > *")].map((one) => one.getBoundingClientRect());
+  const [left, right] = [signs[0]?.left ?? 0, signs.at(-1)?.right ?? 0];
+  const where = { clientX: left + (right - left) * share, clientY: on.getBoundingClientRect().top + 14, bubbles: true, cancelable: true };
+  on.dispatchEvent(new MouseEvent("mousedown", where));
+  document.dispatchEvent(new MouseEvent("mouseup", where));
 }
 
 async function drag(on: HTMLElement, from: number, [across, down]: [number, number], hold = false) {
@@ -87,7 +96,7 @@ export async function math(steps: Step[]) {
     else if ("click" in step) part(step.click, step.at).click();
     else if ("leave" in step) part(".math-scroll").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
     else if ("scroll" in step) part(".math-scroll").scrollTop = step.scroll;
-    else if ("enter" in step) part(".formula textarea", step.enter).focus();
+    else if ("enter" in step) enter(part(".formula", step.enter), step.at ?? 0);
     else if ("drag" in step) await drag(part(step.drag, step.at), step.from ?? 0.5, step.by, step.hold);
     else if ("wait" in step) await pause(step.wait);
     else if ("until" in step && !("look" in step)) await until(step.until, step.count);

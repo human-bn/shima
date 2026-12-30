@@ -54,10 +54,11 @@ export const Line = memo(function Line(props: Props) {
             <Input
               id={id}
               text={text}
+              active={active}
               handle={fields}
               onChange={(next) => run({ do: "type", id, text: next })}
               onPaste={(all) => run({ do: "paste", id, texts: all })}
-              onEnter={() => run({ do: "enter", id })}
+              onEnter={() => run({ do: "enter", id, here: true })}
               onReturn={() => onReturn(id)}
               onStep={(down) => onStep(id, down)}
             />

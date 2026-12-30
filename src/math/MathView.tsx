@@ -42,7 +42,29 @@ interface Drag {
   shift: number;
 }
 
-export function MathView({ seen, width, height }: { seen: boolean; width: number; height: number }) {
+interface Props {
+  /** Whether Math is the app on display, also while the program is closed. */
+  shown: boolean;
+  open: boolean;
+  width: number;
+  height: number;
+}
+
+/** Inputs need much memory. While the program is closed, only those on display are there. */
+function useInputs(shown: boolean, open: boolean) {
+  const [there, setThere] = useState(shown);
+  useEffect(() => {
+    if (shown) return setThere(true);
+    if (!open) return setThere(false);
+    const timer = setTimeout(() => setThere(true), look.waits.load);
+    return () => clearTimeout(timer);
+  }, [shown, open]);
+  return shown || (there && open);
+}
+
+export function MathView({ shown: onDisplay, open, width, height }: Props) {
+  const seen = onDisplay && open;
+  const inputs = useInputs(onDisplay, open);
   const [sheet, setSheet] = useState<Sheet>(start);
   const [shown, setShown] = useState<Shown[]>(() => start.rows.map((row) => ({ row, motion: null })));
   const [outcomes, setOutcomes] = useState<ReadonlyMap<number, Outcome>>(new Map());
@@ -98,7 +120,8 @@ export function MathView({ seen, width, height }: { seen: boolean; width: number
       const whole = action.do === "clear" ? "waits" : action.do === "undo" || action.do === "redo" ? "fades" : null;
       show(next, whole);
       if (next.rows !== before.rows) send(next.rows);
-      if (action.do !== "type" && next.active !== before.active) place.current = "end";
+      const here = action.do === "type" || (action.do === "enter" && action.here);
+      if (next.active !== before.active) place.current = here ? null : "end";
       if (action.do === "type") {
         setResting(false);
         clearTimeout(timers.current.rest);
@@ -197,7 +220,7 @@ export function MathView({ seen, width, height }: { seen: boolean; width: number
     [run],
   );
 
-  const total = useScroll(scroller, list, active, [shown, outcomes, slow, resting, height]);
+  const total = useScroll(scroller, list, seen, active, [shown, outcomes, slow, resting, height]);
 
   const anything = sheet.rows.some(({ text }) => text);
   const tool = (icon: IconName, label: "new-row" | "undo" | "redo", off: boolean, onPress: () => void) => (
@@ -238,7 +261,7 @@ export function MathView({ seen, width, height }: { seen: boolean; width: number
           }}
         >
           <ol ref={list} className="lines">
-            {shown.map(({ row, motion }, index) => {
+            {(inputs ? shown : []).map(({ row, motion }, index) => {
               if (motion !== "leaves") number++;
               const outcome = outcomes.get(row.id) ?? null;
               const drawn = outcome?.drawn && motion !== "leaves" ? curves++ : 0;
@@ -308,18 +331,26 @@ function Scrollbar({ top, share, scroller }: Total & { scroller: React.RefObject
 function useScroll(
   scroller: React.RefObject<HTMLDivElement | null>,
   list: React.RefObject<HTMLOListElement | null>,
+  seen: boolean,
   active: number | null,
   changes: unknown[],
 ) {
   const [total, setTotal] = useState<Total | null>(null);
   const frame = useRef(0);
   const last = useRef<number | null>(null);
+  const kept = useRef(0);
+  // A list that was not drawn has forgotten its place.
+  useLayoutEffect(() => {
+    if (seen && scroller.current) scroller.current.scrollTop = kept.current;
+  }, [seen, scroller]);
   useEffect(() => {
     const part = scroller.current;
     const parts = list.current;
     if (!part || !parts) return;
     const see = () => {
       const { scrollTop, scrollHeight, clientHeight } = part;
+      if (!clientHeight) return;
+      kept.current = scrollTop;
       setTotal((before) => {
         if (scrollHeight <= clientHeight) return null;
         const next = { top: scrollTop / scrollHeight, share: clientHeight / scrollHeight };
@@ -338,7 +369,7 @@ function useScroll(
   useLayoutEffect(() => {
     const part = scroller.current;
     const row = active === null ? null : list.current?.querySelector<HTMLElement>(`[data-row="${active}"]`);
-    if (!part || !row) return;
+    if (!part?.clientHeight || !row) return;
     const slot = row.closest<HTMLElement>(".holder");
     if (!slot) return;
     const top = slot.offsetTop;

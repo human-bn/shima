@@ -4,7 +4,6 @@ declare module "mathquill" {
     latex(value: string): void;
     write(latex: string): void;
     focus(): void;
-    blur(): void;
     revert(): void;
     moveToLeftEnd(): void;
     moveToRightEnd(): void;

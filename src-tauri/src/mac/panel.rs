@@ -50,6 +50,15 @@ define_class!(
     }
 );
 
+unsafe extern "C" {
+    fn malloc_zone_pressure_relief(zone: *mut std::ffi::c_void, goal: usize) -> usize;
+}
+
+/// The system keeps freed memory for the program. While it is closed, nothing needs it.
+fn give_memory_back() {
+    std::thread::spawn(|| unsafe { malloc_zone_pressure_relief(std::ptr::null_mut(), 0) });
+}
+
 const STYLE: NSWindowStyleMask =
     NSWindowStyleMask(NSWindowStyleMask::Borderless.0 | NSWindowStyleMask::NonactivatingPanel.0);
 const BUFFERED: NSBackingStoreType = NSBackingStoreType::Buffered;
@@ -313,6 +322,7 @@ impl Panel {
                         if panel.turn.get() == turn && panel.drawings.get() == drawing {
                             panel.front.orderOut(None);
                             panel.back.orderOut(None);
+                            give_memory_back();
                         }
                     });
                 });

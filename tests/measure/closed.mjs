@@ -5,8 +5,9 @@ const [path, target, wanted = "10"] = process.argv.slice(2);
 const minutes = Number(wanted);
 const counter = workCounter();
 const { program, processes } = await opened(path);
+// The other apps load one second after the opening, and they count as well.
 await program.ask({ do: "open" });
-await pause(1000);
+await pause(4000);
 await program.ask({ do: "click" });
 await pause(2000);
 const first = counter.read(processes);

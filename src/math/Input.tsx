@@ -1,6 +1,6 @@
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type MouseEvent, type RefObject, useLayoutEffect, useRef } from "react";
 import { readText } from "../system/bridge";
-import { type Formula, formula } from "./formula";
+import { drawing, type Formula, formula } from "./formula";
 
 export interface Field {
   focus(side?: "start" | "end"): void;
@@ -8,6 +8,8 @@ export interface Field {
 
 interface Props {
   text: string;
+  /** Whether the row is in use. Only then its formula can be edited. */
+  active: boolean;
   handle: RefObject<Map<number, Field>>;
   id: number;
   onChange: (text: string) => void;
@@ -17,23 +19,42 @@ interface Props {
   onStep: (down: boolean) => void;
 }
 
-export function Input({ text, handle, id, onChange, onPaste, onEnter, onReturn, onStep }: Props) {
+function add(place: HTMLElement | null) {
+  const part = document.createElement("div");
+  part.className = "formula";
+  place?.append(part);
+  return part;
+}
+
+export function Input({ text, active, handle, id, onChange, onPaste, onEnter, onReturn, onStep }: Props) {
   const place = useRef<HTMLDivElement>(null);
-  const own = useRef<Formula>(null);
+  const own = useRef<Pick<Formula, "set" | "remove">>(null);
   const known = useRef(text);
+  const pressed = useRef<[number, number] | null>(null);
   const news = useRef({ onChange, onPaste, onEnter, onReturn, onStep });
   news.current = { onChange, onPaste, onEnter, onReturn, onStep };
 
   useLayoutEffect(() => {
-    const inside = document.createElement("div");
-    inside.className = "formula";
-    place.current?.append(inside);
+    if (active) return;
+    const part = add(place.current);
+    const drawn = drawing(part);
+    drawn.set(known.current);
+    own.current = drawn;
+    return () => {
+      drawn.remove();
+      part.remove();
+    };
+  }, [active]);
+
+  useLayoutEffect(() => {
+    if (!active) return;
+    const part = add(place.current);
     const paste = async (lines: string) => {
       const texts = await readText(lines);
-      if (texts.length === 1 && texts[0]) own.current?.insert(texts[0]);
+      if (texts.length === 1 && texts[0]) made.insert(texts[0]);
       else if (texts.length) news.current.onPaste(texts);
     };
-    const made = formula(inside, known.current, {
+    const made = formula(part, known.current, {
       onChange: () => {
         known.current = made.latex();
         news.current.onChange(known.current);
@@ -45,17 +66,16 @@ export function Input({ text, handle, id, onChange, onPaste, onEnter, onReturn, 
       onDown: () => news.current.onStep(true),
     });
     own.current = made;
-    return () => {
-      made.remove();
-      inside.remove();
-    };
-  }, []);
-
-  useLayoutEffect(() => {
     const fields = handle.current;
-    fields.set(id, { focus: (side) => own.current?.focus(side) });
-    return () => void fields.delete(id);
-  }, [handle, id]);
+    fields.set(id, made);
+    if (pressed.current) made.point(...pressed.current);
+    pressed.current = null;
+    return () => {
+      fields.delete(id);
+      made.remove();
+      part.remove();
+    };
+  }, [active, handle, id]);
 
   useLayoutEffect(() => {
     if (known.current === text) return;
@@ -63,5 +83,11 @@ export function Input({ text, handle, id, onChange, onPaste, onEnter, onReturn, 
     own.current?.set(text);
   }, [text]);
 
-  return <div ref={place} className="input" />;
+  const press = ({ button, clientX, clientY }: MouseEvent) => {
+    if (active || button) return;
+    pressed.current = [clientX, clientY];
+    onEnter();
+  };
+
+  return <div ref={place} className="input" onMouseDown={press} />;
 }

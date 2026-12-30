@@ -15,6 +15,7 @@ import {
   viewOf,
 } from "./state";
 import { changeView, close, closed, followProgram, quit, rested } from "./system/bridge";
+import { sweep } from "./system/sweep";
 import texts from "./texts.json";
 
 const onWindows = import.meta.env.TAURI_ENV_PLATFORM === "windows";
@@ -22,7 +23,7 @@ const { app: side, "app-gap": gap, "divider-gap": space, divider, border: edge }
 
 const at = ({ x, y, width, height }: Area): CSSProperties => ({ left: x, top: y, width, height });
 
-type Content = ComponentType<{ seen: boolean; width: number; height: number }>;
+type Content = ComponentType<{ shown: boolean; open: boolean; width: number; height: number }>;
 
 /** The first app is there at once, the others follow in the quiet time after the first opening. */
 function useMath(state: State) {
@@ -41,6 +42,17 @@ function useMath(state: State) {
   return content?.view;
 }
 
+/** A content that is not on display is not drawn at all, because its pictures would stay in memory. */
+function useRest(seen: boolean, open: boolean) {
+  const [rests, setRests] = useState(true);
+  useEffect(() => {
+    if (seen) return setRests(false);
+    const timer = setTimeout(() => setRests(true), look.times.small);
+    return () => clearTimeout(timer);
+  }, [seen]);
+  return !seen && (rests || !open);
+}
+
 export function Program() {
   const [state, act] = useReducer(next, start);
   const now = useRef<State>(state);
@@ -50,6 +62,7 @@ export function Program() {
   const { open, turn, plan } = state;
   const view = viewOf(state);
   const MathView = useMath(state);
+  const mathRests = useRest(view === "math", open);
   const inside = useRef(() => [
     ...(page.current?.querySelectorAll<HTMLElement>('.content[data-seen="true"] :is(button:not(:disabled), [role="slider"])') ?? []),
   ]);
@@ -58,6 +71,7 @@ export function Program() {
     followProgram<Order>((order) => {
       flushSync(() => act(order));
       if (order.do !== "rest") return;
+      void sweep();
       if (onWindows) requestAnimationFrame(() => requestAnimationFrame(() => rested(order.turn)));
       else rested(order.turn);
     });
@@ -141,8 +155,8 @@ export function Program() {
       <div className="body" style={origin}>
         {anyExtras && <div className="glass extras" data-seen={parts.extras !== null} style={at(anyExtras)} />}
         <main className="glass window" style={at(parts.window)} data-view={view}>
-          <div className="content" data-seen={view === "math"}>
-            {MathView && <MathView seen={open && view === "math"} width={plan.panes.math.window.width - 2 * edge} height={plan.panes.math.window.height - 2 * edge} />}
+          <div className="content" data-seen={view === "math"} hidden={mathRests}>
+            {MathView && <MathView shown={view === "math"} open={open} width={plan.panes.math.window.width - 2 * edge} height={plan.panes.math.window.height - 2 * edge} />}
           </div>
         </main>
       </div>

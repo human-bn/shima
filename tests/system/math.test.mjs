@@ -106,6 +106,13 @@ test("Return adds a row, and the arrow keys walk through the rows (MR4, MR5)", a
   expect(await show({ press: "ArrowUp" }, { press: "Enter" }, settle, { press: "ArrowDown" }, settle)).toHaveLength(3);
 }, 60000);
 
+test("a press inside another row puts the cursor to this place (MR3, MR5)", async () => {
+  const { use, texts, show } = await math(["1234", "5"]);
+  await use({ enter: 0, at: 0.5 }, settle, { type: "0" });
+  expect((await show()).map(({ active }) => active)).toEqual([true, false]);
+  expect(await texts()).toEqual(["12034", "5"]);
+}, 60000);
+
 test("a dragged number moves its row, and the rows below follow (MR6)", async () => {
   const { answers, texts } = await math(["k=2", "3k"]);
   expect(await answers()).toEqual(["", "= 6"]);
@@ -234,6 +241,26 @@ test("rows are cleared seven days after the last change, never while the program
   await program.ask({ do: "toggle" });
   await expect.poll(program.state).toMatchObject({ open: true });
   expect(await answers({ wait: 400 })).toEqual([""]);
+}, 60000);
+
+test("closing takes the inputs out of the page, and Undo still knows everything (MR8, A95)", async () => {
+  const { program, use, answers, texts } = await math(["1+1"]);
+  await use({ press: "End" }, { type: "+3" }, settle);
+  await program.ask({ do: "apps", apps: ["juno", "math", "converter"] });
+  const inputs = async () => (await use({ look: "parts", of: ".formula" }))[0].length;
+  await program.ask({ do: "toggle" });
+  await expect.poll(inputs).toBe(0);
+  await expect.poll(program.state).toMatchObject({ visible: false });
+  await program.ask({ do: "toggle" });
+  await expect.poll(inputs, { timeout: 5000 }).toBe(1);
+  expect(await answers()).toEqual(["= 5"]);
+  await program.ask({ do: "apps", apps: ["math", "juno", "converter"] });
+  await program.ask({ do: "toggle" });
+  await expect.poll(program.state).toMatchObject({ visible: false });
+  await program.ask({ do: "toggle" });
+  await expect.poll(program.state).toMatchObject({ keyboard: true });
+  await use(settle, { press: "z", with: command }, settle);
+  expect(await texts()).toEqual(["1+1+"]);
 }, 60000);
 
 test("Math opens no connection (MR43)", async () => {

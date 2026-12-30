@@ -358,7 +358,8 @@
     "formula-power-tall": "1.05em",
     "fraction-sign-line": 1.05,
     "answer-power": "0.8333em",
-    "formula-fraction-height": "1.15em"
+    "formula-fraction-height": "1.15em",
+    "formula-cursor-free": "-0.2em"
   },
   "waits": {
     "label": 400,
