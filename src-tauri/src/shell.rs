@@ -650,6 +650,7 @@ fn build(app: &App) -> tauri::Result<()> {
         .resizable(false)
         .always_on_top(true)
         .background_throttling(sleeping())
+        .incognito(cfg!(target_os = "macos"))
         .build()?;
     let handle = app.handle();
     let settings = chosen(handle);
