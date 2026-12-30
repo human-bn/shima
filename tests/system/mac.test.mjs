@@ -6,9 +6,9 @@ import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { json } from "../../checks/read.mjs";
-import { onlyIn, ready, until } from "./program.mjs";
+import { onlyIn, plainWishes, ready, until } from "./program.mjs";
 import { other } from "./other.mjs";
-import { opened, workCounter } from "../measure/processes.mjs";
+import { footprint, opened, workCounter } from "../measure/processes.mjs";
 
 const KEYS = { 1: 18, 2: 19, 3: 20, ",": 43, "\t": 48, "\r": 36, "\u001b": 53, q: 12 };
 const names = ["Juno", "Math", "File Converter", "Settings", "Close app"];
@@ -146,6 +146,28 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     counter.end();
     for (const { program } of [used, changed]) await program.quit();
     await behind.quit();
+  }, 120000);
+
+  test("a list that grows and is cleared again and again leaves no memory (A96)", async () => {
+    const { program, processes } = await opened(process.env.TEST_PROGRAM);
+    await plainWishes(program);
+    const use = (...steps) => program.ask({ do: "trial", order: { trial: "math", steps } });
+    const lines = (count) => ({ paste: Array.from({ length: count }, (_, place) => `${place}+1`).join("\n") });
+    const add = { click: '[aria-label="New row"]' };
+    const used = [];
+    for (let round = 0; round < 6; round++) {
+      await program.ask({ do: "open" });
+      await use({ click: '.app[aria-label="Math"]' }, { until: ".math .formula" }, { wait: 400 });
+      for (let part = 0; part < 4; part++) await use(add, { wait: 60 }, lines(15), { wait: 300 });
+      await use({ click: ".clear" }, { wait: 400 });
+      await program.ask({ do: "toggle" });
+      await until("the window is no longer there", program.state, { present: false });
+      await pause(6000);
+      used.push(processes.map((pid) => footprint(pid).mb).reduce((one, two) => one + two, 0));
+    }
+    process.stdout.write(`after each list the program needs ${used.map(Math.round).join(" ")} MB\n`);
+    expect(used.at(-1) - used[1]).toBeLessThan(20);
+    await program.quit();
   }, 120000);
 
   test("work goes on while another app is shown, and nothing of the last use returns (A15, A24, A50)", async () => {
