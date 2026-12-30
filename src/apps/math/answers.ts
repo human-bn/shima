@@ -34,7 +34,13 @@ export interface Outcome {
   slider: [string, string] | null;
 }
 
-export type News = { reports: { id: number; change: number; outcome: Outcome }[] } | { cleared: true };
+interface Report {
+  id: number;
+  change: number;
+  outcome: Outcome;
+}
+
+export type News = { reports: Report[] } | { cleared: true };
 
 export const boxes = 3;
 
@@ -55,3 +61,19 @@ export const listText = (values: Shown[], part: "text" | "copy") => `[${values.m
 
 export const valueCopy = ({ copy, fraction }: Shown, asFraction: boolean) =>
   asFraction && fraction ? fraction.join("/") : copy;
+
+/** How many answers are kept. Those of deleted rows are among them, because Undo can bring the rows back. */
+const kept = 400;
+
+/** The answers with the new ones. The oldest ones of rows that no longer exist are forgotten. */
+export function withNews(before: ReadonlyMap<number, Outcome>, reports: Report[], rows: { id: number }[]) {
+  const next = new Map(before);
+  for (const { id, outcome } of reports) next.set(id, outcome);
+  if (next.size <= kept) return next;
+  const here = new Set(rows.map(({ id }) => id));
+  for (const id of next.keys()) {
+    if (next.size <= kept) break;
+    if (!here.has(id)) next.delete(id);
+  }
+  return next;
+}
