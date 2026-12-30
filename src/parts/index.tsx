@@ -5,6 +5,7 @@ import { layers } from "../layers";
 import look from "../look.json";
 import { sweep } from "../system/sweep";
 import texts from "../texts.json";
+import { times } from "../times";
 
 interface Press {
   off?: boolean;
@@ -180,15 +181,20 @@ export function Fade({ value, wide = false, children }: { value: string; wide?: 
   const [now, setNow] = useState({ value, children, old: null as ReactNode });
   if (now.value !== value) setNow({ value, children, old: now.children });
   else if (now.children !== children) setNow({ ...now, children });
-  const end = () => setNow((before) => ({ ...before, old: null }));
+  const { old } = now;
+  useEffect(() => {
+    if (old === null) return;
+    const timer = setTimeout(() => setNow((before) => ({ ...before, old: null })), times.small);
+    return () => clearTimeout(timer);
+  }, [old]);
   return (
     <span className="fade-holder" data-wide={wide}>
-      {now.old !== null && (
-        <span className="fade-old" aria-hidden="true" onAnimationEnd={end}>
-          {now.old}
+      {old !== null && (
+        <span className="fade-old" aria-hidden="true">
+          {old}
         </span>
       )}
-      <span key={value} className={now.old === null ? undefined : "fade-new"}>
+      <span key={value} className={old === null ? undefined : "fade-new"}>
         {children}
       </span>
     </span>

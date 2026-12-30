@@ -26,9 +26,13 @@ async function openings(awake) {
     times.push(ms ?? Number.POSITIVE_INFINITY);
     if (!(await program.state()).keyboard) disturbed++;
     await program.ask({ do: "click" });
-    await pause(2000);
-    const after = await program.state();
-    if (after.open || after.present) throw new Error("the program did not close");
+    // The window leaves after the page has cleaned up, and only then does the page sleep.
+    const closed = performance.now();
+    while ((await program.state()).present) {
+      if (performance.now() - closed > 10000) throw new Error("the program did not close");
+      await pause(50);
+    }
+    await pause(500);
   }
   await program.quit();
   const sorted = [...times].sort((one, two) => one - two);
