@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "library": 1,
   "icon": [["path", { "d": "M3.5 13h3l3 6.5L13.5 4.5H21" }]],
-  "window": { "width": 420, "height": 440, "least": 240 },
+  "window": { "width": 420, "height": 440, "least": 240, "wide": { "own": 382, "beside": 440, "least": 240 } },
   "extras": false,
   "typesOnOpen": true,
   "access": ["data", "details", "copy", "link", "prompt", "work"],

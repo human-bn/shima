@@ -5,7 +5,7 @@ import { Icon, type IconName } from "../../icons";
 import { signs } from "../../keys";
 import look from "../../look.json";
 import { useLong } from "../../parts/long";
-import { followMath, setRows } from "../../system/bridge";
+import { followMath, setBeside, setRows } from "../../system/bridge";
 import texts from "../../texts.json";
 import { times } from "../../times";
 import type { News, Outcome } from "./answers";
@@ -39,6 +39,7 @@ function merge(shown: Shown[], rows: Row[]): Shown[] {
   return next;
 }
 
+const rowsWidth = look.sizes.rows;
 /** The height of a row without an answer. */
 const plainRow = look.sizes["line-math"] + 2 * look.sizes["space-3"] + look.sizes.border;
 
@@ -62,7 +63,7 @@ function useInputs(shown: boolean, open: boolean) {
   return shown || (there && open);
 }
 
-export function View({ shown: onDisplay, open, width, height, settings, item }: ViewProps) {
+export function View({ shown: onDisplay, open, width, height, settings, facts, item }: ViewProps) {
   const seen = onDisplay && open;
   const inputs = useInputs(onDisplay, open);
   const [sheet, setSheet] = useState<Sheet>(start);
@@ -249,6 +250,15 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
 
   const total = useScroll(scroller, list, seen, active, [shown, outcomes, slow, resting, height]);
 
+  const wide = width > look.sizes["rows-closed"];
+  const Graph = useGraph(wide);
+  const light = useLight();
+  const [unfinished, setUnfinished] = useState<number[]>([]);
+  const wideNow = useRef(wide);
+  wideNow.current = wide;
+  const toGraph = useCallback((id: number) => (wideNow.current ? run({ do: "hide", id }) : setBeside(true)), [run]);
+  const order = useMemo(() => new Map(sheet.rows.filter(({ id }) => outcomes.get(id)?.drawn).map(({ id }, number) => [id, number])), [sheet.rows, outcomes]);
+
   const anything = sheet.rows.some(({ text }) => text);
   const tool = (icon: IconName, label: "new-row" | "undo" | "redo", off: boolean, onPress: () => void) => (
     <button type="button" className="part icon-button" data-label={label === "new-row" ? texts[label] : `${texts[label]} · ${signs[label]}`} aria-label={texts[label]} disabled={off} onClick={onPress}>
@@ -327,16 +337,18 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
                     row={row}
                     place={motion === "leaves" ? number + 1 : number}
                     outcome={outcome}
-                    slow={slow.has(row.id)}
+                    slow={slow.has(row.id) || (wide && unfinished.includes(row.id))}
                     active={active === row.id}
                     resting={active === row.id ? resting : true}
                     alone={sheet.rows.length === 1 && !row.text}
                     curve={drawn}
+                    wide={wide}
                     motion={motion}
                     fields={fields}
                     run={run}
                     onReturn={add}
                     onStep={step}
+                    onGraph={toGraph}
                     onGrab={grab}
                     onEnd={settle}
                   />
@@ -347,13 +359,46 @@ export function View({ shown: onDisplay, open, width, height, settings, item }: 
         </div>
         {total && <Scrollbar {...total} scroller={scroller} />}
       </div>
-      <div className="strip">
-        <button type="button" className="strip-button" aria-label={texts["expand-graph"]}>
-          <Icon name="right" />
-        </button>
-      </div>
+      {wide && Graph ? (
+        <Graph
+          width={width - rowsWidth}
+          height={height}
+          rows={sheet.rows}
+          outcomes={outcomes}
+          active={active}
+          order={order}
+          look={`${facts.settings.accent} ${light}`}
+          onUnfinished={setUnfinished}
+        />
+      ) : (
+        <div className="strip">
+          <button type="button" className="strip-button" aria-label={texts["expand-graph"]} onClick={() => setBeside(true)}>
+            <Icon name="right" />
+          </button>
+        </div>
+      )}
     </div>
   );
+}
+
+/** The code of the graph is loaded when the graph opens for the first time. */
+function useGraph(wide: boolean) {
+  const [part, setPart] = useState<typeof import("./Graph") | null>(null);
+  useEffect(() => {
+    if (wide && !part) void import("./Graph").then(setPart);
+  }, [wide, part]);
+  return part?.Graph;
+}
+
+function useLight() {
+  const [query] = useState(() => matchMedia("(prefers-color-scheme: light)"));
+  const [light, setLight] = useState(query.matches);
+  useEffect(() => {
+    const see = () => setLight(query.matches);
+    query.addEventListener("change", see);
+    return () => query.removeEventListener("change", see);
+  }, [query]);
+  return light;
 }
 
 interface Total {

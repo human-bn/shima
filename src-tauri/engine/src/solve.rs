@@ -2,7 +2,7 @@ use crate::float::{Interval, Point, Result, Trouble};
 use crate::form::{Atom, Form, Long, Maker, Term, squares};
 use crate::number::{Fraction, int, to_i64};
 use crate::poly::{Place, Poly};
-use crate::quick::{Quick, Range};
+use crate::quick::{Jet, Quick, Range};
 use crate::read::Name;
 use crate::stop::{Later, Stop, over_soon};
 use crate::tree::{
@@ -1112,6 +1112,52 @@ impl Solver<'_> {
         }))
     }
 
+    /// The places on a stretch where a formula has an edge or a bend.
+    pub fn bends_between(&self, x: &X, low: f64, high: f64) -> Result<Option<Vec<X>>> {
+        let end = |place: f64| crate::tree::point(&Point::from_f64(place));
+        self.edges_between(x, &end(low), &end(high))
+    }
+
+    /// All zeros on a stretch, or nothing if the search cannot prove that these are all.
+    pub fn zeros_between(&self, x: &X, low: f64, high: f64) -> Result<Option<Vec<X>>> {
+        let Some(edges) = self.bends_between(x, low, high)? else {
+            return Ok(None);
+        };
+        let Some(mut search) = Search::new(self, x) else {
+            return Ok(None);
+        };
+        let mut places = Vec::new();
+        let mut inside = Vec::new();
+        for edge in in_order(edges, self.stop)? {
+            let at = near(&edge, 60, self.stop)?;
+            let place = Range::of(&at.low, &at.high);
+            if place.high < low || place.low > high {
+                continue;
+            }
+            if self.fits(x, &edge)? {
+                search.roots.push((place, edge.clone()));
+            }
+            places.push(place);
+            inside.push(edge);
+        }
+        let edges = inside;
+        search.edges = places.clone();
+        let mut from = low;
+        for (place, edge) in places.iter().zip(&edges) {
+            let before = search.close_to(x, edge, *place, false)?;
+            let to = before.unwrap_or(place.low).min(high);
+            if from < to && !search.stretch(Range::new(from, to))? {
+                return Ok(None);
+            }
+            let after = search.close_to(x, edge, *place, true)?;
+            from = after.unwrap_or(place.high);
+        }
+        if from < high && !search.stretch(Range::new(from, high))? {
+            return Ok(None);
+        }
+        search.settled()
+    }
+
     fn between(&self, x: &X, low: f64, high: f64) -> Result<Option<Vec<X>>> {
         let Some(mut search) = Search::new(self, x) else {
             return Ok(None);
@@ -1387,7 +1433,8 @@ impl<'a> Search<'a> {
             if !jet.value.has_zero() {
                 continue;
             }
-            if jet.value.width() == 0.0 {
+            // Where √x begins, one number of the stretch has a value, and it is zero.
+            if jet.value.width() == 0.0 && jet.sure {
                 return Ok(false);
             }
             let middle = if part.low < 0.0 && part.high > 0.0 {
@@ -1525,11 +1572,12 @@ impl<'a> Search<'a> {
             return Ok(true);
         }
         let edge = self.edges.iter().any(|edge| edge.meet(group).is_some());
-        let known = self
+        let met = self
             .roots
             .iter()
-            .find(|(place, _)| place.meet(group).is_some())
-            .map(|(_, root)| root.clone());
+            .find(|(place, _)| place.meet(group).is_some());
+        let place = met.map(|(place, _)| *place);
+        let known = met.map(|(_, root)| root.clone());
         let candidate = if known.is_some() {
             known.clone()
         } else {
@@ -1537,8 +1585,8 @@ impl<'a> Search<'a> {
         };
         if let Some(root) = candidate {
             if edge {
-                // At an edge, the formula has a value on one side only, and it never turns back there.
-                return Ok(known.is_some() && !jet.first.has_zero());
+                return Ok(!jet.first.has_zero() && known.is_some()
+                    || place.is_some_and(|place| self.begins_at(place, group)));
             }
             if self.counts_once(group, &root)? {
                 if known.is_none() {
@@ -1552,6 +1600,20 @@ impl<'a> Search<'a> {
             return Ok(false);
         }
         self.turning_point(group, jet.second.low > 0.0)
+    }
+
+    /// Whether the formula has a value on one side of its edge only, and never turns back there.
+    fn begins_at(&self, place: Range, group: Range) -> bool {
+        let empty = |low: f64, high: f64| {
+            let value = |jet: Jet| !jet.value.has_zero();
+            low > high || self.quick.on(Range::new(low, high)).is_none_or(value)
+        };
+        let straight = |low: f64, high: f64| {
+            let slope = |jet: Jet| !jet.first.has_zero();
+            low >= high || self.quick.on(Range::new(low, high)).is_none_or(slope)
+        };
+        empty(group.low, place.low.next_down()) && straight(place.low, group.high)
+            || empty(place.high.next_up(), group.high) && straight(group.low, place.high)
     }
 
     /// The simplest number in a small stretch, if the formula is exactly zero there.

@@ -21,7 +21,7 @@ use crate::{
     look::LOOK,
     math::Rows,
     notes,
-    place::{self, Area, Layout},
+    place::{self, Area, Beside, Layout},
     settings::{self, Settings, Theme},
     single, updates,
 };
@@ -66,6 +66,8 @@ enum Order {
     },
     Place {
         plan: Layout,
+        /// Whether the window moves softly to its new size.
+        moves: bool,
     },
     Hide {
         #[serde(rename = "turn")]
@@ -108,6 +110,8 @@ struct Program {
     tray: AtomicBool,
     tray_run: AtomicU64,
     tip: AtomicBool,
+    /// Whether the second part of an app is open. After a new start it is closed.
+    beside: AtomicBool,
     /// Whether news for the page wait already.
     telling: AtomicBool,
     /// A shift of the clock in milliseconds, for tests only.
@@ -233,7 +237,7 @@ fn enter(app: &AppHandle, target: Option<Target>) {
         return;
     };
     let tip = program.tip.load(Ordering::Acquire);
-    let layout = place::layout(display, tip);
+    let layout = place::layout(display, tip, beside(app));
     let run = program.run.fetch_add(1, Ordering::AcqRel) + 1;
     let first = !system::state(app).0;
     let view = target
@@ -294,7 +298,7 @@ fn return_to_start(app: &AppHandle) {
     let Some(display) = system::display(app) else {
         return;
     };
-    let layout = place::layout(display, program.tip.load(Ordering::Acquire));
+    let layout = place::layout(display, program.tip.load(Ordering::Acquire), beside(app));
     let view = first_view(app);
     system::prepare(app, &layout, &view);
     *held(&program.view) = view;
@@ -357,7 +361,7 @@ fn icon_clicked_right(app: &AppHandle) {
         let Some(display) = system::display(app) else {
             return;
         };
-        let layout = place::layout(display, false);
+        let layout = place::layout(display, false, beside(app));
         system::wake(app);
         system::prepare(app, &layout, &first_view(app));
         *held(&program.layout) = Some(layout.clone());
@@ -438,12 +442,44 @@ fn displays_changed(app: &AppHandle) {
         system::wake(app);
         return_to_start(app);
     } else if let Some(display) = system::display(app) {
-        let layout = place::layout(display, program.tip.load(Ordering::Acquire));
+        let layout = place::layout(display, program.tip.load(Ordering::Acquire), beside(app));
         let view = held(&program.view).clone();
         system::prepare(app, &layout, &view);
         *held(&program.layout) = Some(layout.clone());
-        program.send(Order::Place { plan: layout });
+        program.send(Order::Place {
+            plan: layout,
+            moves: false,
+        });
     }
+}
+
+fn beside(app: &AppHandle) -> Beside {
+    Beside {
+        open: app.state::<Program>().beside.load(Ordering::Acquire),
+        width: app.state::<notes::Held>().now().beside,
+    }
+}
+
+/// Opens or closes the second part of an app, or gives it another width.
+fn set_beside(app: &AppHandle, open: bool, width: Option<f64>) {
+    let program = app.state::<Program>();
+    let moves = program.beside.swap(open, Ordering::AcqRel) != open;
+    if let Some(width) = width.filter(|width| width.is_finite()) {
+        let least = apps::wide().map_or(0.0, |(_, wide)| wide.least);
+        app.state::<notes::Held>()
+            .change(|notes| notes.beside = Some(width.max(least).round()));
+    }
+    let Some(display) = system::display(app).filter(|_| program.is_open()) else {
+        return;
+    };
+    let layout = place::layout(display, program.tip.load(Ordering::Acquire), beside(app));
+    let view = held(&program.view).clone();
+    system::widen(app, &layout, &view, moves);
+    *held(&program.layout) = Some(layout.clone());
+    program.send(Order::Place {
+        plan: layout,
+        moves,
+    });
 }
 
 /// The open program follows its icon. While it is closed, the next opening finds the place anyway.
@@ -555,6 +591,10 @@ pub fn run() {
             commands::follow_math,
             commands::set_rows,
             commands::read_text,
+            commands::set_beside,
+            commands::graph_lines,
+            commands::graph_points,
+            commands::graph_value,
             #[cfg(feature = "test-entrance")]
             trials::follow_trials,
             #[cfg(feature = "test-entrance")]

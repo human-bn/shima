@@ -1,6 +1,7 @@
 mod calculus;
 mod float;
 mod form;
+mod graph;
 mod lower;
 mod math;
 mod number;
@@ -17,6 +18,7 @@ mod tree;
 mod value;
 
 pub use float::{Digits, Interval, Point, Trouble, digits};
+pub use graph::{Drawing, Line as Way, Plot, Spot, View};
 pub use math::{LONGEST, Line, Math, Report};
 pub use number::Fraction;
 pub use read::paste;

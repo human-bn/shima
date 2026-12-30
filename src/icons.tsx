@@ -16,6 +16,14 @@ const drawings = {
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   down: <path d="m6 9 6 6 6-6" />,
   right: <path d="m9 6 6 6-6 6" />,
+  left: <path d="m15 6-6 6 6 6" />,
+  minus: <path d="M5 12h14" />,
+  home: (
+    <>
+      <path d="M4.5 11 12 4.5 19.5 11" />
+      <path d="M6.5 9.8V19h11V9.8" />
+    </>
+  ),
   undo: (
     <>
       <path d="M8.5 12.75 4 8.25l4.5-4.5" />

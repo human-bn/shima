@@ -17,6 +17,7 @@
   "partLicenses": {},
   "young": {},
   "features": {
+    ".devicePixelRatio": "WebKit leaves out only the zoom of a page, and this page has none.",
     ".appearance": "A field of our own objects. The part of the web with this name is not used.",
     ".capture": "A field of our own objects. The part of the web with this name is not used.",
     ".command": "A field of our own objects. The part of the web with this name is not used.",

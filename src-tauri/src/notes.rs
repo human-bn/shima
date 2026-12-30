@@ -26,6 +26,9 @@ pub struct Notes {
     pub turned_off: u64,
     /// The update that is downloaded and waits for a click.
     pub update: Option<Waiting>,
+    /// How wide the user has made the second part of an app.
+    #[serde(default)]
+    pub beside: Option<f64>,
 }
 
 impl Notes {

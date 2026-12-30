@@ -234,6 +234,26 @@ impl Panel {
         view.clone_into(&mut self.view.borrow_mut());
     }
 
+    /// Gives the view on display another size. Its room is kept free, so the windows themselves stay.
+    pub fn widen(&self, layout: &Layout, view: &str, moves: bool) {
+        let same = self
+            .layout
+            .borrow()
+            .as_ref()
+            .is_some_and(|old| old.canvas == layout.canvas);
+        if !same {
+            return self.place(layout, view);
+        }
+        let clock = moves.then(|| Clock {
+            begin: self.stage.now(),
+            time: times().large,
+        });
+        self.loaded.set(false);
+        self.stage.place(layout, view, clock);
+        *self.layout.borrow_mut() = Some(layout.clone());
+        self.follow_pointer();
+    }
+
     /// Takes the theme and the background. Without a theme, that of the system counts.
     pub fn look(&self, light: Option<bool>, solid: bool) {
         let name = |light| unsafe {

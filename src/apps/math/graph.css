@@ -1,0 +1,137 @@
+.graph {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+  border-left: var(--border) solid var(--control-border);
+  background: var(--graph);
+  animation: fade-in var(--small) var(--curve);
+  touch-action: none;
+}
+
+.graph canvas {
+  display: block;
+}
+
+.collapse {
+  position: absolute;
+  left: var(--space-2);
+  top: calc(50% - var(--icon-button) / 2);
+}
+
+.zoom {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.graph-edge {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--graph-edge);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.spot,
+.value {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: 0;
+  padding: 0;
+  outline: none;
+  background: none;
+  color: var(--text-color);
+}
+
+.value {
+  pointer-events: none;
+}
+
+.spot::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--spot-reach) * -1);
+  border-radius: 50%;
+}
+
+.circle {
+  --round: var(--spot);
+  position: absolute;
+  width: calc(2 * var(--round) + var(--spot-line));
+  height: calc(2 * var(--round) + var(--spot-line));
+  box-sizing: border-box;
+  border: var(--spot-line) solid var(--solid);
+  border-radius: 50%;
+  background: var(--secondary);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.spot:is(:hover, [data-solution="true"], [data-copied="true"]) > .circle,
+.keys .spot:focus-visible > .circle,
+.value > .circle {
+  --round: var(--spot-large);
+  background: var(--text-color);
+}
+
+.value > .circle {
+  background: var(--own);
+}
+
+.keys .math .spot:focus-visible {
+  box-shadow: none;
+}
+
+.value-text {
+  position: absolute;
+  z-index: 1;
+  left: var(--spot-right);
+  bottom: var(--spot-over);
+  display: flex;
+  align-items: center;
+  height: var(--spot-label);
+  box-sizing: border-box;
+  padding: 0 var(--space-2);
+  border: var(--border) solid var(--window-border);
+  border-radius: var(--compact-corner);
+  background: var(--solid);
+  font-family: var(--formula-font);
+  font-size: var(--spot-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.spot > .value-text {
+  opacity: 0;
+}
+
+.spot:is(:hover, [data-solution="true"], [data-copied="true"]) > .value-text,
+.keys .spot:focus-visible > .value-text {
+  opacity: 1;
+}
+
+.spot:is(:hover, [data-copied="true"]) {
+  --spot-right: var(--spot-away);
+  --spot-over: var(--spot-away-over);
+}
+
+.spot[data-copied="true"] > .value-text {
+  border-color: var(--green);
+  box-shadow: 0 0 0 var(--border) var(--green);
+}
+
+[data-left="true"] > .value-text {
+  left: auto;
+  right: var(--spot-right);
+}
+
+[data-below="true"] > .value-text {
+  bottom: auto;
+  top: var(--spot-over);
+}

@@ -96,6 +96,10 @@ pub fn leave(app: &AppHandle, run: u64) {
     icon::mark(false);
 }
 
+pub fn widen(_: &AppHandle, layout: &Layout, view: &str, moves: bool) {
+    panel::with(|panel| panel.widen(layout, view, moves));
+}
+
 pub fn change_view(_: &AppHandle, view: &str) {
     panel::with(|panel| panel.change_view(view));
 }

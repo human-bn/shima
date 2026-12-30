@@ -176,5 +176,12 @@
     "open-settings": "Open System Settings",
     "skip": "Skip"
   },
-  "row": "Row"
+  "row": "Row",
+  "graph": "Graph",
+  "collapse-graph": "Collapse graph",
+  "zoom-in": "Zoom in",
+  "zoom-out": "Zoom out",
+  "home-view": "Home view",
+  "hide-curve": "Hide curve",
+  "show-curve": "Show curve"
 }

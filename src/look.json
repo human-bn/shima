@@ -88,6 +88,10 @@
     "accent-tint": "color-mix(in srgb, var(--accent) 14%, transparent)",
     "red-tint": "color-mix(in srgb, var(--red-text) 14%, transparent)",
     "knob": "#ffffff",
+    "axis-line": [
+      "rgba(255, 255, 255, 0.5)",
+      "rgba(0, 0, 0, 0.5)"
+    ],
     "graph": [
       "rgba(0, 0, 0, 0.2)",
       "rgba(0, 0, 0, 0.04)"
@@ -190,6 +194,7 @@
     "dots-apart": 160,
     "copied": 200,
     "follow": 50,
+    "frame": 8,
     "content": 40
   },
   "speeds": {
@@ -285,6 +290,35 @@
     "answer-raised": 3,
     "equals": 2,
     "strip": 40,
+    "rows": 380,
+    "rows-closed": 418,
+    "graph-unit": 20,
+    "graph-label": 40,
+    "graph-text": 10,
+    "graph-text-line": 12,
+    "graph-text-gap": 6,
+    "graph-line": 2.2,
+    "graph-line-strong": 3,
+    "graph-dash": 7,
+    "graph-dash-gap": 5,
+    "graph-shade": 0.14,
+    "graph-rough": 3,
+    "graph-wheel": 400,
+    "graph-pinch": 100,
+    "graph-edge": 8,
+    "axis": 1.5,
+    "spot": 4,
+    "spot-large": 5.5,
+    "spot-line": 1.5,
+    "spot-reach": 8,
+    "spot-text": 15,
+    "spot-label": 28,
+    "spot-right": 12,
+    "spot-over": 8,
+    "spot-away": 14,
+    "spot-away-over": 12,
+    "spot-room": 160,
+    "spot-up": 40,
     "grid": 16,
     "grid-shift": 2,
     "graph-icon": 24,
@@ -434,6 +468,7 @@
     "cap-height": "0.7053em"
   },
   "waits": {
+    "wheel": 100,
     "label": 400,
     "dots": 100,
     "word": 1000,

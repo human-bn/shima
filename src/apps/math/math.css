@@ -285,6 +285,10 @@
   flex: none;
 }
 
+.graph-icon[data-curve="0"] {
+  color: var(--faint);
+}
+
 .graph-icon[data-curve="1"] {
   color: var(--curve-1);
 }
@@ -712,6 +716,7 @@
 }
 
 .strip {
+  animation: fade-in var(--small) var(--curve);
   position: relative;
   display: flex;
   align-items: center;

@@ -34,7 +34,10 @@
     "block2": "src-tauri/src/mac/",
     "objc2-web-kit": "src-tauri/src/mac/",
     "num-bigint": "src-tauri/engine/src/",
-    "engine": "src-tauri/src/math.rs",
+    "engine": [
+      "src-tauri/src/math.rs",
+      "src-tauri/src/graph.rs"
+    ],
     "minisign-verify": "src-tauri/src/updates.rs"
   }
 }

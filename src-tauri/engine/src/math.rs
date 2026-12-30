@@ -1,3 +1,4 @@
+use crate::graph::Drawing;
 use crate::read::Name;
 use crate::sheet::{Above, Answer, Effect, Outcome, Row, Word};
 use crate::stop::Stop;
@@ -40,6 +41,9 @@ struct Done {
     run: u64,
     outcome: Outcome,
     effect: Effect,
+    above: Above,
+    /// What the graph draws. It is made only if the graph asks for it.
+    drawing: Option<Arc<Drawing>>,
 }
 
 struct Running {
@@ -267,6 +271,8 @@ fn work(shared: &Shared) {
                         run: task.run,
                         outcome,
                         effect,
+                        above: task.above,
+                        drawing: None,
                     },
                 );
             }
@@ -351,6 +357,52 @@ impl Math {
             (self.shared.report)(reports);
         }
         open
+    }
+
+    /// The drawings of all rows that can be drawn, from top to bottom. A row that still calculates is
+    /// missing.
+    pub fn drawings(&self, stop: &Stop) -> Vec<(u64, Arc<Drawing>)> {
+        let (rows, degrees) = {
+            let state = lock(&self.shared);
+            let rows: Vec<_> = state
+                .lines
+                .iter()
+                .filter_map(|line| Some((line, state.done.get(&line.id)?)))
+                .filter(|(line, done)| done.outcome.drawn && done.need.text == line.text)
+                .map(|(line, done)| {
+                    let made = done.drawing.clone();
+                    (line.clone(), done.run, done.above.clone(), made)
+                })
+                .collect();
+            (rows, state.degrees)
+        };
+        let mut found = Vec::new();
+        for (line, run, above, made) in rows {
+            if let Some(made) = made {
+                found.push((line.id, made));
+                continue;
+            }
+            let row = Row {
+                id: line.id,
+                above: &above,
+                degrees,
+                stop,
+            };
+            let made = match row.read(&line.text) {
+                Ok(Some(statement)) => row.drawing(&statement).ok(),
+                _ => None,
+            };
+            let Some(made) = made.map(Arc::new) else {
+                continue;
+            };
+            if let Some(done) = lock(&self.shared).done.get_mut(&line.id)
+                && done.run == run
+            {
+                done.drawing = Some(made.clone());
+            }
+            found.push((line.id, made));
+        }
+        found
     }
 
     /// How many rows have been calculated so far.

@@ -173,7 +173,7 @@ body {
   transition: opacity var(--medium) var(--curve) var(--content);
 }
 
-[data-open="true"] .window {
+[data-open="true"]:not([data-moves="false"]) .window {
   transition:
     left var(--large) var(--curve),
     top var(--large) var(--curve),

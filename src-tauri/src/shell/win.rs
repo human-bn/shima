@@ -214,6 +214,10 @@ pub fn mark(app: &AppHandle, open: bool) {
     }
 }
 
+pub fn widen(app: &AppHandle, layout: &Layout, view: &str, _: bool) {
+    prepare(app, layout, view);
+}
+
 pub fn change_view(_: &AppHandle, _: &str) {}
 
 pub fn state(app: &AppHandle) -> (bool, bool) {

@@ -20,11 +20,14 @@ interface Props {
   resting: boolean;
   alone: boolean;
   curve: number;
+  /** Whether the graph stands beside the rows. */
+  wide: boolean;
   motion: Motion;
   fields: RefObject<Map<number, Field>>;
   run: (action: Action) => void;
   onReturn: (id: number) => void;
   onStep: (id: number, down: boolean) => void;
+  onGraph: (id: number) => void;
   onGrab: (id: number, event: PointerEvent) => void;
   onEnd: (id: number) => void;
 }
@@ -32,7 +35,7 @@ interface Props {
 const nameOf = (text: string) => text.slice(0, text.indexOf("=")).trim();
 
 export const Line = memo(function Line(props: Props) {
-  const { row, place, outcome, slow, active, resting, alone, curve, motion, fields, run, onReturn, onStep, onGrab, onEnd } = props;
+  const { row, place, outcome, slow, active, resting, alone, curve, wide, motion, fields, run, onReturn, onStep, onGraph, onGrab, onEnd } = props;
   const { id, text } = row;
   const value = numberOf(text);
   const calm = !active || resting;
@@ -64,7 +67,14 @@ export const Line = memo(function Line(props: Props) {
               onStep={(down) => onStep(id, down)}
             />
             {outcome?.drawn && (
-              <button type="button" className="graph-icon" data-label={texts["show-in-graph"]} aria-label={texts["show-in-graph"]} data-curve={(curve % 8) + 1}>
+              <button
+                type="button"
+                className="graph-icon"
+                data-label={wide && !row.hidden ? undefined : texts["show-in-graph"]}
+                aria-label={wide ? texts[row.hidden ? "show-curve" : "hide-curve"] : texts["show-in-graph"]}
+                data-curve={row.hidden ? 0 : (curve % 8) + 1}
+                onClick={() => onGraph(id)}
+              >
                 <Icon name="graph" />
               </button>
             )}

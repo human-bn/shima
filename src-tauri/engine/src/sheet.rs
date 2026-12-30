@@ -1,5 +1,6 @@
 use crate::float::{Digits, Interval, Result, Trouble, digits};
 use crate::form::exact;
+use crate::graph::{Curve, Drawing, Shape};
 use crate::lower::{Definition, Lower, Meaning, Out, Scope, names};
 use crate::number::{Fraction, int};
 use crate::range::{Ranges, Span};
@@ -415,7 +416,8 @@ impl Row<'_> {
                     })?;
             }
             return Ok((
-                Outcome::of_answer(Answer::Nothing).drawn(items.len() == 1),
+                // A formula with x and y at the same time would need a third axis.
+                Outcome::of_answer(Answer::Nothing).drawn(items.len() == 1 && undefined.len() == 1),
                 Effect::default(),
             ));
         }
@@ -569,6 +571,87 @@ impl Row<'_> {
                 ..Effect::default()
             },
         )))
+    }
+
+    /// What the graph draws for this row. In its lines, x and y are free unless the row calculates with
+    /// a value that they have.
+    pub fn drawing(&self, statement: &Statement) -> Result<Drawing> {
+        guarded(self.stop, || self.shapes(statement)).map(|shapes| Drawing { shapes })
+    }
+
+    fn shapes(&self, statement: &Statement) -> Result<Vec<Shape>> {
+        let mut letters = BTreeSet::new();
+        for node in statement.sides.iter().flatten() {
+            names(node, &mut letters);
+        }
+        let undefined = self.undefined(&letters);
+        if statement.defines.is_some() || undefined.iter().any(|name| !axis(name)) {
+            return Ok(Vec::new());
+        }
+        let mut free = self.open_letters(&letters, &undefined);
+        if free.is_empty() {
+            free.insert(preferred(&letters));
+        }
+        // y = 2x + 1 is always a line, also below a row that gives x a value.
+        if let [left, right] = &statement.sides[..]
+            && let ([Node::Letter(name)], [right]) = (&left[..], &right[..])
+            && **name == *"y"
+        {
+            let mut inside = BTreeSet::new();
+            names(right, &mut inside);
+            if inside.contains("x") && !inside.contains("y") {
+                free = ["x".into(), "y".into()].into();
+            }
+        }
+        free.retain(axis);
+        let mut known = letters.clone();
+        known.retain(|name| !free.contains(name));
+        let mut shapes = Vec::new();
+        for scope in self.cases(&known)? {
+            let mut scope = (*scope).clone();
+            scope.retain(|name, _| !free.contains(name));
+            let scope = Arc::new(scope);
+            if statement.relations.is_empty() {
+                let [node] = &statement.sides[0][..] else {
+                    return Ok(Vec::new());
+                };
+                let formula = self.lower(&scope).one(node)?;
+                let turned = match (formula.has("x"), formula.has("y")) {
+                    (true, false) => false,
+                    (false, true) => true,
+                    _ => continue,
+                };
+                shapes.push(Shape::Curve(Curve::Function { formula, turned }));
+                continue;
+            }
+            let mut formulas = Vec::new();
+            for (n, relation) in statement.relations.iter().enumerate() {
+                let (left, right) = (&statement.sides[n][0], &statement.sides[n + 1][0]);
+                if let (Node::Letter(name), [Relation::Equal]) = (left, &statement.relations[..])
+                    && axis(name)
+                    && free.contains(name)
+                {
+                    let formula = self.lower(&scope).one(right)?;
+                    let other = if **name == *"y" { "x" } else { "y" };
+                    if !formula.has(name) && formula.has(other) {
+                        let turned = other == "y";
+                        shapes.push(Shape::Curve(Curve::Function { formula, turned }));
+                        continue;
+                    }
+                }
+                formulas.push((self.formula(left, right, &scope)?, *relation));
+            }
+            if statement.relations == [Relation::Equal] {
+                // x = 3 is only a line, but the lines of x² = 9 are answers that can be copied.
+                let plain = matches!(&statement.sides[0][0], Node::Letter(name) if axis(name));
+                for (formula, _) in &formulas {
+                    shapes.extend(crate::graph::curve(formula, plain, self.stop)?);
+                }
+            } else if !formulas.is_empty() {
+                shapes.push(Shape::Area(formulas));
+            }
+        }
+        Ok(shapes)
     }
 
     fn formula(&self, left: &Node, right: &Node, scope: &Scope) -> Result<X> {

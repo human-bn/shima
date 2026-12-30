@@ -7,6 +7,8 @@ export type Step =
   | { drag: string; at?: number; from?: number; by: [number, number]; hold?: boolean }
   | { enter: number; at?: number }
   | { point: string; at?: number }
+  | { hover: string; by: [number, number] }
+  | { wheel: string; by: [number, number]; turn: number }
   | { leave: true }
   | { scroll: number }
   | { paste: string; page?: string }
@@ -15,6 +17,9 @@ export type Step =
   | { value: string; into: string }
   | { look: "rows" }
   | { look: "time"; until: string }
+  | { look: "color"; at: [number, number] }
+  | { look: "loaded" }
+  | { look: "drawings"; time: number }
   | { look: "parts"; of: string }
   | { look: "places"; of: string[] };
 
@@ -83,6 +88,27 @@ function places(names: string[]) {
   return Object.fromEntries(names.map((name) => [name, [...document.querySelectorAll(`.math .${name}:not([data-seen="false"])`)].map(place)]));
 }
 
+/** The color of the graph at a place, as red, green, blue and strength. */
+function color(x: number, y: number) {
+  const picture = part("canvas") as HTMLCanvasElement;
+  const ratio = window.devicePixelRatio;
+  return [...(picture.getContext("2d")?.getImageData(x * ratio, y * ratio, 1, 1).data ?? [])];
+}
+
+/** How often the graph is drawn within a time. */
+async function drawings(time: number) {
+  const own = CanvasRenderingContext2D.prototype;
+  const clear = own.clearRect;
+  let count = 0;
+  own.clearRect = function (...place) {
+    count++;
+    clear.apply(this, place);
+  };
+  await pause(time);
+  own.clearRect = clear;
+  return count;
+}
+
 /** Uses Math as a person does and tells what the rows show. */
 export async function math(steps: Step[]) {
   const seen: unknown[] = [];
@@ -99,6 +125,12 @@ export async function math(steps: Step[]) {
       const on = part(step.point, step.at);
       const { left, top, width, height } = on.getBoundingClientRect();
       point(on, "pointermove", left + width / 2, top + height / 2);
+    } else if ("hover" in step || "wheel" in step) {
+      const on = part("hover" in step ? step.hover : step.wheel);
+      const { left, top } = on.getBoundingClientRect();
+      const [x, y] = [left + step.by[0], top + step.by[1]];
+      if ("hover" in step) point(on, "pointermove", x, y);
+      else on.dispatchEvent(new WheelEvent("wheel", { clientX: x, clientY: y, deltaY: step.turn, bubbles: true, cancelable: true }));
     } else if ("leave" in step) part(".math-scroll").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
     else if ("scroll" in step) part(".math-scroll").scrollTop = step.scroll;
     else if ("enter" in step) enter(part(".formula", step.enter), step.at ?? 0);
@@ -117,6 +149,9 @@ export async function math(steps: Step[]) {
     } else if (step.look === "rows") seen.push(rows());
     else if (step.look === "time") seen.push(await until(step.until));
     else if (step.look === "places") seen.push(places(step.of));
+    else if (step.look === "color") seen.push(color(...step.at));
+    else if (step.look === "loaded") seen.push(performance.getEntriesByType("resource").map(({ name }) => name));
+    else if (step.look === "drawings") seen.push(await drawings(step.time));
     else seen.push([...document.querySelectorAll<HTMLElement>(step.of)].map((one) => ({ text: text(one), ...one.dataset })));
   }
   return seen;

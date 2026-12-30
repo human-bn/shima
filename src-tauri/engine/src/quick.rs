@@ -265,6 +265,8 @@ pub struct Jet {
 enum Step {
     Constant(Range),
     Letter,
+    /// The second letter, which stands still while the slopes of the first one are taken.
+    Other,
     Sum(Vec<usize>),
     Product(Vec<usize>),
     Whole(usize, i64),
@@ -275,12 +277,13 @@ enum Step {
     Where(usize, usize),
 }
 
-/// A formula with one letter, ready to be calculated many times.
+/// A formula with one or two letters, ready to be calculated many times.
 #[derive(Debug)]
 pub struct Quick(Vec<Step>);
 
 struct Builder<'a> {
     name: &'a Name,
+    other: Option<&'a Name>,
     stop: &'a Stop,
     steps: Vec<Step>,
     known: HashMap<*const E, usize>,
@@ -300,7 +303,7 @@ impl Builder<'_> {
         if let Some(place) = self.known.get(&Arc::as_ptr(x)) {
             return Some(*place);
         }
-        let step = if !x.has(self.name) {
+        let step = if !x.has(self.name) && !self.other.is_some_and(|other| x.has(other)) {
             Step::Constant(match &**x {
                 E::Number(value) if value.is_whole() && value.top().bits() < 53 => {
                     Range::at(value.to_i64()? as f64)
@@ -309,7 +312,8 @@ impl Builder<'_> {
             })
         } else {
             match &**x {
-                E::Letter(_) => Step::Letter,
+                E::Letter(name) if name == self.name => Step::Letter,
+                E::Letter(_) => Step::Other,
                 E::Sum(parts) => Step::Sum(
                     parts
                         .iter()
@@ -582,8 +586,13 @@ impl Jet {
 
 impl Quick {
     pub fn new(x: &X, name: &Name, stop: &Stop) -> Option<Self> {
+        Self::of_two(x, name, None, stop)
+    }
+
+    pub fn of_two(x: &X, name: &Name, other: Option<&Name>, stop: &Stop) -> Option<Self> {
         let mut builder = Builder {
             name,
+            other,
             stop,
             steps: Vec::new(),
             known: HashMap::new(),
@@ -599,6 +608,11 @@ impl Quick {
 
     /// The value on a whole stretch, or nothing if the formula has no value anywhere there.
     pub fn on(&self, x: Range) -> Option<Jet> {
+        self.over(x, ZERO)
+    }
+
+    /// The value for two whole stretches. The slopes belong to the first letter.
+    pub fn over(&self, x: Range, other: Range) -> Option<Jet> {
         if over_soon() {
             return None;
         }
@@ -612,6 +626,7 @@ impl Quick {
                     second: ZERO,
                     sure: true,
                 },
+                Step::Other => Jet::constant(other),
                 Step::Sum(parts) => {
                     let mut sum = Jet::constant(ZERO);
                     for part in parts {
@@ -696,5 +711,65 @@ impl Quick {
             }
         }
         jets.pop()
+    }
+
+    /// The value at one point as fast as possible, or no number where the formula has none.
+    pub fn at(&self, x: f64, other: f64, values: &mut Vec<f64>) -> f64 {
+        values.clear();
+        for step in &self.0 {
+            let value = match step {
+                Step::Constant(value) => value.middle(),
+                Step::Letter => x,
+                Step::Other => other,
+                Step::Sum(parts) => parts.iter().map(|part| values[*part]).sum(),
+                Step::Product(parts) => parts.iter().map(|part| values[*part]).product(),
+                Step::Whole(base, n) => match i32::try_from(*n) {
+                    Ok(n) => values[*base].powi(n),
+                    Err(_) => values[*base].powf(*n as f64),
+                },
+                Step::Part(base, top, bottom) => {
+                    let base = values[*base];
+                    let size = base.abs().powf(*top as f64 / *bottom as f64);
+                    match (base < 0.0, bottom % 2 == 1, top % 2 == 0) {
+                        (false, _, _) | (true, true, true) => size,
+                        (true, true, false) => -size,
+                        (true, false, _) => f64::NAN,
+                    }
+                }
+                Step::Exp(inner) => values[*inner].exp(),
+                Step::Power(base, exponent) => {
+                    let (base, exponent) = (values[*base], values[*exponent]);
+                    if base > 0.0 || (base == 0.0 && exponent > 0.0) {
+                        base.powf(exponent)
+                    } else {
+                        f64::NAN
+                    }
+                }
+                Step::Call(op, inner) => {
+                    let x = values[*inner];
+                    match op {
+                        Op::Sin => x.sin(),
+                        Op::Cos => x.cos(),
+                        Op::Tan => x.tan(),
+                        Op::Asin => x.asin(),
+                        Op::Acos => x.acos(),
+                        Op::Atan => x.atan(),
+                        Op::Sinh => x.sinh(),
+                        Op::Cosh => x.cosh(),
+                        Op::Tanh => x.tanh(),
+                        Op::Ln if x > 0.0 => x.ln(),
+                        Op::Abs => x.abs(),
+                        Op::Sign if x == 0.0 => 0.0,
+                        Op::Sign => x.signum(),
+                        Op::Floor => x.floor(),
+                        Op::Ln | Op::Factorial => f64::NAN,
+                    }
+                }
+                Step::Where(one, two) if values[*two].is_nan() => values[*two] + values[*one],
+                Step::Where(one, _) => values[*one],
+            };
+            values.push(if value.is_finite() { value } else { f64::NAN });
+        }
+        values.pop().unwrap_or(f64::NAN)
     }
 }

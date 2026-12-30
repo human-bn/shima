@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use crate::{
     apps::{History, Unit},
     details::{Button, Detail, Kind},
+    graph::{Graph, Point, Seen},
     settings::Settings,
     store::Store,
 };
@@ -32,6 +33,9 @@ pub struct Row {
     pub slider: Option<Slider>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub fraction: bool,
+    /// Whether the graph leaves the curve of this row out.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
 }
 
 /// A row as the page tells it. Of a row that has not changed, it tells only the number.
@@ -156,6 +160,7 @@ pub fn read(text: &str) -> Vec<String> {
 pub struct Rows {
     inside: Arc<Inside>,
     math: Math,
+    graph: Graph,
 }
 
 impl Rows {
@@ -195,7 +200,11 @@ impl Rows {
                 tell(&own, &list);
             }
         });
-        let rows = Self { inside, math };
+        let rows = Self {
+            inside,
+            math,
+            graph: Graph::default(),
+        };
         rows.follow_settings(settings);
         rows
     }
@@ -296,6 +305,27 @@ impl Rows {
             self.inside.news.notify_all();
         }
         open
+    }
+
+    fn hidden(&self) -> Vec<u64> {
+        let held = lock(&self.inside);
+        let hidden = held.saved.rows.iter().filter(|row| row.hidden);
+        hidden.map(|row| row.id).collect()
+    }
+
+    /// Everything that the graph draws in a view.
+    pub fn lines(&self, seen: Seen) -> Vec<u8> {
+        self.graph.lines(&self.math, &self.hidden(), seen)
+    }
+
+    /// The places of a row that can be copied.
+    pub fn points(&self, id: u64, seen: Seen) -> Vec<Point> {
+        self.graph.points(&self.math, &self.hidden(), id, seen)
+    }
+
+    /// The value of a row under the pointer.
+    pub fn value(&self, id: u64, at: (f64, f64), seen: Seen) -> Option<Point> {
+        self.graph.value(&self.math, id, at, seen)
     }
 
     /// Saves at once what is not saved yet. The program calls this before it ends.
@@ -483,6 +513,7 @@ mod tests {
             text: text.into(),
             slider: None,
             fraction: false,
+            hidden: false,
         }
     }
 

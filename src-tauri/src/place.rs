@@ -111,6 +111,15 @@ pub struct Layout {
     pub tip: Area,
 }
 
+/// The second part of an app, such as the graph. Its room is kept free also while it is closed, so that
+/// nothing has to jump when it opens.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Beside {
+    pub open: bool,
+    /// The width that the user has chosen.
+    pub width: Option<f64>,
+}
+
 /// What can be seen now.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Seen<'a> {
@@ -280,7 +289,7 @@ fn tip(display: Display, row: Area) -> Area {
 }
 
 /// The place of everything. The canvas reaches into the bar only while the tip is there.
-pub fn layout(display: Display, with_tip: bool) -> Layout {
+pub fn layout(display: Display, with_tip: bool, beside: Beside) -> Layout {
     let Display {
         area,
         bar,
@@ -319,18 +328,37 @@ pub fn layout(display: Display, with_tip: bool) -> Layout {
     };
     let row = Area::new(x, y, width, app);
     let free = Area::new(from, area.y, to - from, area.height);
-    let views: BTreeMap<_, _> = apps::sizes()
+    let mut views: BTreeMap<_, _> = apps::sizes()
         .into_iter()
         .map(|(name, size)| {
             let parts = parts(size, row, below, free);
             (name, parts)
         })
         .collect();
+    // On a narrow display, the second part gets narrower, and the first one keeps its width.
+    let room = apps::wide().map(|(name, wide)| {
+        let most = (free.width - 2.0 * edge - wide.own).max(0.0);
+        let width = beside
+            .width
+            .unwrap_or(wide.beside)
+            .max(wide.least)
+            .min(most);
+        let size = Size {
+            width: wide.own + width.round(),
+            ..apps::sizes()[name]
+        };
+        let parts = parts(size, row, below, free);
+        if beside.open {
+            views.insert(name.into(), parts);
+        }
+        parts.window
+    });
     let (tray, tip) = (tray(display, row, below, free), tip(display, row));
     let all = views
         .values()
         .flat_map(|parts| [Some(parts.window), parts.extras])
         .flatten()
+        .chain(room)
         .fold(row.join(tray), Area::join);
     let all = if with_tip { all.join(tip) } else { all };
     let canvas = all.wider(LOOK.size("canvas-edge"));
@@ -366,6 +394,7 @@ mod tests {
                 icon,
             },
             false,
+            Beside::default(),
         )
     }
 
@@ -441,7 +470,7 @@ mod tests {
         let icon = Some((960.0, 14.0));
         let place = |pointer| {
             let display = in_use(&[first, second], pointer, icon).unwrap();
-            seen(&layout(display, false), "juno").0
+            seen(&layout(display, false, Beside::default()), "juno").0
         };
         assert_eq!(place((700.0, 500.0)), Area::new(836.0, 40.0, 249.0, 40.0));
         let right = Area::new(3360.0 - 604.0, -180.0 + 24.0 + 12.0, 249.0, 40.0);
@@ -454,7 +483,12 @@ mod tests {
         let display = in_use(&[left], (2000.0, 300.0), Some((960.0, 14.0))).unwrap();
         assert_eq!(display.area, left.0);
         let nowhere = in_use(&[left], (2000.0, 300.0), Some((2500.0, 14.0))).unwrap();
-        assert_eq!(seen(&layout(nowhere, false), "juno").0.right(), 1424.0);
+        assert_eq!(
+            seen(&layout(nowhere, false, Beside::default()), "juno")
+                .0
+                .right(),
+            1424.0
+        );
     }
 
     #[test]
@@ -583,10 +617,52 @@ mod tests {
                 bar_size: size,
                 icon,
             };
-            let layout = layout(display, true);
+            let layout = layout(display, true, Beside::default());
             let (row, tip) = (layout.row, layout.tip);
             assert!(tip.bottom() <= row.y || tip.y >= row.bottom(), "{width}");
             assert!(tip.x >= 0.0 && tip.y >= 0.0 && tip.bottom() <= layout.canvas.height);
+        }
+    }
+
+    fn math_on(width: f64, icon: f64, beside: Beside) -> (Area, Area) {
+        let display = Display {
+            area: Area::new(0.0, 0.0, width, 900.0),
+            bar: Edge::Top,
+            bar_size: 30.0,
+            icon: Some((icon, 0.0)),
+        };
+        let layout = layout(display, false, beside);
+        let (row, window, _) = seen(&layout, "math");
+        (row, window)
+    }
+
+    #[test]
+    fn the_graph_stands_beside_the_rows_gr11_a32_a35() {
+        let open = |width: Option<f64>| Beside { open: true, width };
+        let (row, closed) = math_on(1440.0, 700.0, Beside::default());
+        assert_eq!((closed.x, closed.width), (row.x, 420.0));
+        // The board has rows of 380, a graph of 440 and two borders.
+        let (_, first) = math_on(1440.0, 700.0, open(None));
+        assert_eq!((first.x, first.width), (row.x, 822.0));
+        assert_eq!(math_on(1440.0, 700.0, open(Some(240.0))).1.width, 622.0);
+        assert_eq!(math_on(1440.0, 700.0, open(Some(10.0))).1.width, 622.0);
+        let (_, widest) = math_on(1440.0, 700.0, open(Some(5000.0)));
+        assert_eq!((widest.x, widest.right()), (16.0, 1424.0));
+        // A display of 1366 × 768 at 175 percent is 780 wide.
+        let (_, narrow) = math_on(780.0, 500.0, open(None));
+        assert_eq!((narrow.x, narrow.width), (16.0, 748.0));
+        // Opening the graph never moves the room of the windows.
+        for icon in [100.0, 700.0, 1400.0] {
+            let canvas = |beside| {
+                let display = Display {
+                    area: Area::new(0.0, 0.0, 1440.0, 900.0),
+                    bar: Edge::Top,
+                    bar_size: 30.0,
+                    icon: Some((icon, 0.0)),
+                };
+                layout(display, false, beside).canvas
+            };
+            assert_eq!(canvas(Beside::default()), canvas(open(None)));
         }
     }
 }

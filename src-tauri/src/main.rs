@@ -6,6 +6,7 @@ mod details;
 #[cfg(feature = "test-entrance")]
 mod entrance;
 mod gate;
+mod graph;
 mod keys;
 #[cfg_attr(windows, allow(dead_code))]
 mod look;

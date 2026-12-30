@@ -26,7 +26,7 @@ export interface Target {
 
 export type Order =
   | { do: "show"; turn: number; began: number; plan: Layout; target: Target | null; tip: boolean }
-  | { do: "place"; plan: Layout }
+  | { do: "place"; plan: Layout; moves: boolean }
   | { do: "hide"; turn: number }
   | { do: "rest"; turn: number; plan: Layout }
   | { do: "go"; target: Target }
@@ -46,6 +46,8 @@ export interface State {
   /** The row or the entry that was asked for, until another view is chosen. */
   item: string | null;
   numbers: boolean;
+/** Whether the window moves softly to a new place. While its edge is dragged, it follows at once. */
+  moves: boolean;
   ring: number | null;
   plan: Layout | null;
   facts: Facts | null;
@@ -76,6 +78,7 @@ export const start: State = {
   item: null,
   numbers: true,
   ring: null,
+  moves: true,
   plan: null,
   facts: null,
   tray: { open: false, turn: 0 },
@@ -113,7 +116,7 @@ export function next(state: State, action: Action): State {
     case "go":
       return { ...at(state, action.target), tray: { ...state.tray, open: false } };
     case "place":
-      return { ...state, plan: action.plan };
+      return { ...state, plan: action.plan, moves: action.moves };
     case "hide":
       return { ...state, turn: action.turn, open: false, ring: null, tip: false, tray: { ...state.tray, open: false } };
     case "rest":

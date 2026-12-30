@@ -59,4 +59,10 @@ export const followMath = <News, Row>(take: (news: News) => void) =>
   invoke<Row[]>("follow_math", { news: new Channel<News>(take) });
 /** A row that has not changed is told by its number. Without an answer, one of them was never told. */
 export const setRows = <Row>(rows: (Row | number)[], change: number) => invoke<number[] | null>("set_rows", { rows, change });
+/** Opens or closes the second part of an app, or gives it another width. */
+export const setBeside = (open: boolean, width: number | null = null) => void invoke("set_beside", { open, width });
+export const graphLines = <Seen>(seen: Seen) => invoke<ArrayBuffer>("graph_lines", { seen });
+export const graphPoints = <Spot>(id: number, seen: unknown) => invoke<Spot[]>("graph_points", { id, seen });
+export const graphValue = <Spot>(id: number, column: number, line: number, seen: unknown) =>
+  invoke<Spot | null>("graph_value", { id, column, line, seen });
 export const readText = (text: string) => invoke<string[]>("read_text", { text });

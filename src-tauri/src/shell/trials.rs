@@ -117,7 +117,7 @@ mod only_here {
     ) -> Option<(u32, Vec<(Area, f64)>)> {
         let view = view.to_owned();
         ask(app, move |app| {
-            let layout = place::layout(system::display(app)?, false);
+            let layout = place::layout(system::display(app)?, false, super::super::beside(app));
             let number = panel::with(panel::Panel::number)?;
             let spot =
                 |x: f64, y: f64| Area::new(layout.canvas.x + x, layout.canvas.y + y, 1.0, 1.0);
@@ -189,7 +189,7 @@ mod only_here {
         json!({ "layout": ask(app, |app| {
             let display = system::display(app)?;
             let tip = app.state::<Program>().tip.load(Ordering::Acquire);
-            let layout = place::layout(display, tip);
+            let layout = place::layout(display, tip, super::super::beside(app));
             Some(json!({
                 "canvas": layout.canvas, "row": layout.row, "panes": layout.views, "tray": layout.tray,
                 "tip": layout.tip, "icon": display.icon, "bar": display.bar_size,
@@ -268,7 +268,8 @@ mod only_here {
     /// Times a key until a spot of the canvas, which was empty before, shows the new app.
     pub fn time_key(app: &AppHandle, code: u16, letters: String, x: f64, y: f64) -> Value {
         let place = ask(app, move |app| {
-            let canvas = place::layout(system::display(app)?, false).canvas;
+            let canvas =
+                place::layout(system::display(app)?, false, super::super::beside(app)).canvas;
             let number = panel::with(panel::Panel::number)?;
             let spot = Area::new(canvas.x + x, canvas.y + y, 1.0, 1.0);
             Some((u32::try_from(number).ok()?, vec![(spot, 0.5)]))

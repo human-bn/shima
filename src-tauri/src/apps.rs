@@ -25,6 +25,17 @@ struct Window {
     width: f64,
     height: f64,
     least: f64,
+    wide: Option<Wide>,
+}
+
+/// An app can open a second part beside its own one, such as the graph. The user can drag its edge.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+pub struct Wide {
+    /// The width of the first part while the second one is open.
+    pub own: f64,
+    /// The width of the second part before the user has dragged it.
+    pub beside: f64,
+    pub least: f64,
 }
 
 /// When saved work of an app is cleared.
@@ -111,6 +122,7 @@ impl App {
             width,
             height,
             least,
+            ..
         } = self.window;
         Size {
             width,
@@ -145,6 +157,12 @@ pub fn first_order() -> Vec<String> {
 
 pub fn find(id: &str) -> Option<&'static App> {
     APPS.iter().find(|app| app.id == id)
+}
+
+/// The app with a second part, and the size of that part.
+pub fn wide() -> Option<(&'static str, Wide)> {
+    APPS.iter()
+        .find_map(|app| Some((app.id.as_str(), app.window.wide?)))
 }
 
 /// The size of every view: each app, and the settings.

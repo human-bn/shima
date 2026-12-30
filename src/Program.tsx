@@ -242,6 +242,7 @@ export function Program() {
       data-alone={tray.open && !open}
       data-system={onWindows ? "windows" : "mac"}
       data-solid={facts.solid}
+      data-moves={state.moves}
       style={{ "--wait": `${wait}ms` } as CSSProperties}
     >
       <div className="body" style={origin}>

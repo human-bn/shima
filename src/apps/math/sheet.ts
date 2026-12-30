@@ -8,6 +8,8 @@ export interface Row {
   text: string;
   slider?: Slider | null;
   fraction?: boolean;
+  /** Whether the graph leaves the curve of this row out. */
+  hidden?: boolean;
 }
 
 export interface Sheet {
@@ -35,6 +37,7 @@ export type Action =
   | { do: "slide"; id: number; text: string; begins: boolean }
   | { do: "end"; id: number; edge: keyof Slider; value: string }
   | { do: "fraction"; id: number }
+  | { do: "hide"; id: number }
   | { do: "clear" }
   | { do: "undo" }
   | { do: "redo" }
@@ -158,6 +161,8 @@ export function act(sheet: Sheet, action: Action): Sheet {
     }
     case "fraction":
       return row ? saved(sheet, change(sheet.rows, action.id, { fraction: !row.fraction })) : sheet;
+    case "hide":
+      return row ? { ...sheet, rows: change(sheet.rows, action.id, { hidden: !row.hidden }) } : sheet;
     case "clear": {
       if (sheet.rows.every(({ text }) => !text)) return sheet;
       return { ...saved(sheet, [empty(sheet.next)], sheet.next), next: sheet.next + 1 };

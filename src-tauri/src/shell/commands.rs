@@ -2,7 +2,10 @@ use std::sync::atomic::Ordering;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use tauri::{AppHandle, Manager, State, ipc::Channel};
+use tauri::{
+    AppHandle, Manager, State,
+    ipc::{Channel, Response},
+};
 
 use super::{
     Order, Program, Target, apply, care, chosen, go, held, leave, left, on_main, open_first,
@@ -11,6 +14,7 @@ use super::{
 use crate::{
     details,
     gate::{self, Work},
+    graph::{Point, Seen},
     keys::Keys,
     math::{self, Given, Row, Rows},
     notes::{self, Setup},
@@ -317,6 +321,34 @@ pub fn follow_math(app: AppHandle, program: State<Program>, news: Channel<Value>
 #[tauri::command]
 pub fn set_rows(state: State<Rows>, rows: Vec<Given>, change: u64) -> Option<Vec<u64>> {
     Some(state.set(state.complete(rows)?, change))
+}
+
+/// Opens or closes the second part of an app. While its edge is dragged, only the width changes.
+#[tauri::command]
+pub fn set_beside(app: AppHandle, open: bool, width: Option<f64>) {
+    on_main(&app, move |app| super::set_beside(app, open, width));
+}
+
+/// The curves of all rows in one block of numbers. It is calculated apart from the window.
+#[tauri::command(async)]
+pub fn graph_lines(state: State<Rows>, seen: Seen) -> Response {
+    Response::new(state.lines(seen))
+}
+
+#[tauri::command(async)]
+pub fn graph_points(state: State<Rows>, id: u64, seen: Seen) -> Vec<Point> {
+    state.points(id, seen)
+}
+
+#[tauri::command(async)]
+pub fn graph_value(
+    state: State<Rows>,
+    id: u64,
+    column: f64,
+    line: f64,
+    seen: Seen,
+) -> Option<Point> {
+    state.value(id, (column, line), seen)
 }
 
 #[tauri::command]
