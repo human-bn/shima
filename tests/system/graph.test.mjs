@@ -19,10 +19,10 @@ async function math(rows, folder = newFolder()) {
     mkdirSync(join(folder, "apps/math"), { recursive: true });
     const content = { changed: Date.now(), rows: rows.map((row, place) => ({ id: place + 1, ...(typeof row === "string" ? { text: row } : row) })) };
     writeFileSync(file(folder), JSON.stringify({ form: 1, content }));
+    writeFileSync(join(folder, "settings.json"), JSON.stringify({ form: 1, content: { theme: "dark" } }));
   }
   const one = await launch({}, folder);
   running.push(one.program);
-  await one.program.ask({ do: "theme", light: false });
   await one.open();
   await one.use({ click: '.app[aria-label="Math"]' }, { until: ".math .formula" }, { wait: 400 });
   const box = async (of) => (await one.texts(of))[0];
