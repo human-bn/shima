@@ -1,7 +1,8 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { json } from "../../checks/read.mjs";
 import { start } from "./program.mjs";
@@ -37,6 +38,11 @@ test("the program ends when the test ends", async () => {
   program.child.stdin.end();
   expect(await program.ended).toBe(0);
 }, 30000);
+
+test("the public version names no folder of the computer that built it", () => {
+  const program = readFileSync(PUBLIC_PROGRAM);
+  for (const folder of [homedir(), fileURLToPath(new URL("../..", import.meta.url))]) expect(program.includes(folder), folder).toBe(false);
+});
 
 test("the public version has no test entrance", async () => {
   expect(readFileSync(TEST_PROGRAM).includes(mark)).toBe(true);

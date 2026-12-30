@@ -14,9 +14,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "nsis"],
+    "targets": ["app", "dmg", "nsis"],
     "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"],
-    "macOS": { "minimumSystemVersion": "14.0" },
+    "macOS": { "minimumSystemVersion": "14.0", "signingIdentity": "-" },
     "windows": { "nsis": { "compression": "zlib", "installMode": "currentUser" } }
   }
 }

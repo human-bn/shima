@@ -201,6 +201,10 @@ test("a text outside the file with all texts is found (A101)", () => {
   expect(written("a.tsx", 'const a = <p title="Hello">Good {"day"}</p>;')).toHaveLength(3);
 });
 
+test("the bundle for macOS never shows itself in the Dock, also not while it starts (A3)", () => {
+  expect(text("src-tauri/Info.plist")).toMatch(/<key>LSUIElement<\/key>\s*<true\/>/);
+});
+
 test("the program is built for macOS 14 and later (A99)", () => {
   expect(json("src-tauri/tauri.conf.json").bundle.macOS.minimumSystemVersion).toBe("14.0");
   expect(json("checks/allowed.json").targets).toEqual(expect.arrayContaining(["aarch64-apple-darwin", "x86_64-apple-darwin"]));

@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { json, root } from "../checks/read.mjs";
 
@@ -7,9 +9,16 @@ const brand = JSON.stringify({ productName: name, identifier });
 const cli = fileURLToPath(import.meta.resolve("@tauri-apps/cli/tauri.js"));
 const [command, ...rest] = process.argv.slice(2);
 const extra = ["build", "bundle", "dev"].includes(command) ? ["--config", brand] : [];
+// The compiler writes the places of all code into the program. They must not name the user of this computer.
+const cargo = process.env.CARGO_HOME ?? join(homedir(), ".cargo");
+const rust = process.env.RUSTUP_HOME ?? join(homedir(), ".rustup");
+const shorter = [[root, "."], [cargo, "cargo"], [rust, "rust"]].map(([from, to]) => `--remap-path-prefix=${from.replace(/[\\/]$/, "")}=${to}`);
+const flags = [process.env.CARGO_ENCODED_RUSTFLAGS, ...shorter].filter(Boolean).join("\x1f");
+const env = { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags };
+if (rest.includes("test-entrance")) env.VITE_TEST_ENTRANCE = "1";
 const run = spawnSync(process.execPath, [cli, command, ...extra, ...rest], {
   cwd: root,
   stdio: "inherit",
-  env: rest.includes("test-entrance") ? { ...process.env, VITE_TEST_ENTRANCE: "1" } : process.env,
+  env,
 });
 process.exitCode = run.status ?? 1;

@@ -37,8 +37,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { system: macos-26, target: universal-apple-darwin, bundle: app, file: app }
-          - { system: macos-15-intel, target: universal-apple-darwin, bundle: app, file: app }
+          - { system: macos-26, target: universal-apple-darwin, bundle: "app,dmg", file: app }
+          - { system: macos-15-intel, target: universal-apple-darwin, bundle: "app,dmg", file: app }
           - { system: windows-2025, target: x86_64-pc-windows-msvc, bundle: nsis, file: app.exe }
     runs-on: ${{ matrix.system }}
     timeout-minutes: 60
