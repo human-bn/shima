@@ -7,7 +7,7 @@
     "license": "MPL-2.0",
     "source": "https://github.com/desmosinc/mathquill",
     "checksums": {
-      "vendor/mathquill/CHANGES.md": "a4ffd003afda9072529b7674beae5e7c3d0f09d31ae23895924615feb345c2e5",
+      "vendor/mathquill/CHANGES.md": "282afa910ec9b0d1980466ccaff98eaaf0de0331f142010c99daf45e592f4279",
       "vendor/mathquill/LICENSE": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04",
       "vendor/mathquill/mathquill.css": "e691d519ce4acdabce94d0ee3ded671b98f34d8f18111a49c72fe188d07b701a",
       "vendor/mathquill/src/animate.ts": "0373cdfc1b8c981c31967ab5d415bf1013e8fc8c56bfedf76b7fc8ca5bfe9853",
@@ -35,7 +35,7 @@
       "vendor/mathquill/src/services/mouse.ts": "678f13b2fd46905137a37bd6ae8b90ec4df566687a698be6719aac09e8e97fdb",
       "vendor/mathquill/src/services/parser.util.ts": "8917cb66da440dcf3aaf4c241b44f2d7a54e6d1109922d38b356f8088091e242",
       "vendor/mathquill/src/services/saneKeyboardEvents.util.ts": "c633f817fefccf6a72a11d539052824ec62d6bbca4c8ffb80cb3153d5e107674",
-      "vendor/mathquill/src/services/scrollHoriz.ts": "771556aba0900189db0972427a1fd9e1e4f33eb8b69fcdbddf253141b2816857",
+      "vendor/mathquill/src/services/scrollHoriz.ts": "31332726bcefd1c72b484adc72aa55170fcc7eec5f28a39f187d0261ea65d159",
       "vendor/mathquill/src/services/textarea.ts": "e1a445e852998d1f22b5d4abf52d79b10de474d1da99107630b14236a8326028",
       "vendor/mathquill/src/shared_types.d.ts": "cd70dcadc16411e04ae866b55bdeb6510bedea4bf854e9679d92ecad588090af",
       "vendor/mathquill/src/tree.ts": "d5082704abcd01d9ef2fa965535ae4764410094e26acb8c5b3026e923dbfcbd8",

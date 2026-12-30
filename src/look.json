@@ -357,7 +357,8 @@
     "formula-sum-line": 0.8,
     "formula-power-tall": "1.05em",
     "fraction-sign-line": 1.05,
-    "answer-power": "0.8333em"
+    "answer-power": "0.8333em",
+    "formula-fraction-height": "1.15em"
   },
   "waits": {
     "label": 400,

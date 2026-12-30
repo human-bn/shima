@@ -305,21 +305,22 @@ mod tests {
     fn rows_are_saved_half_a_second_after_the_last_change_mr38() {
         let folder = folder("saved");
         let rows = Rows::new(&folder);
-        let begin = Instant::now();
+        let mut last = Instant::now();
         for n in 0..6 {
-            rows.set(vec![row(1, &format!("{n}+1"))], n);
             thread::sleep(Duration::from_millis(100));
+            assert!(
+                !folder.join("math.json").exists(),
+                "saved while still typing"
+            );
+            last = Instant::now();
+            rows.set(vec![row(1, &format!("{n}+1"))], n);
         }
-        assert!(
-            !folder.join("math.json").exists(),
-            "saved while still typing"
-        );
         while !folder.join("math.json").exists() {
-            assert!(begin.elapsed() < Duration::from_secs(5));
-            thread::sleep(Duration::from_millis(5));
+            assert!(last.elapsed() < Duration::from_secs(5));
+            thread::sleep(Duration::from_millis(2));
         }
-        let time = begin.elapsed().as_millis();
-        assert!((980..1300).contains(&time), "{time} ms");
+        let time = last.elapsed().as_millis();
+        assert!((500..800).contains(&time), "{time} ms");
         assert_eq!(Rows::new(&folder).saved(), [row(1, "5+1")]);
         fs::remove_dir_all(folder).unwrap();
     }

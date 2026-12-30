@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { onBoard } from "./board.mjs";
-import { ready } from "./program.mjs";
+import { ready, until } from "./program.mjs";
 
 const moments = [0, 0.25, 0.5, 0.75, 1];
 const buttons = ["q0", "q1", "q2", "q3", "q4", "q5"];
@@ -12,6 +12,11 @@ describe.runIf(process.platform === "darwin")("the movements are those of AnimMa
   let panes;
   beforeAll(async () => {
     program = await ready();
+    // The pictures of a movement stand where the window was last opened.
+    for (const visible of [true, false]) {
+      await program.ask({ do: "toggle" });
+      await until(visible ? "open" : "closed", program.state, { visible });
+    }
     ({ row, panes } = (await program.ask({ do: "layout" })).layout);
   });
   afterAll(() => program.quit());

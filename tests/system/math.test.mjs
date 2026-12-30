@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, describe, expect, test } from "vitest";
-import { start } from "./program.mjs";
+import { placed, start } from "./program.mjs";
 
 const onWindows = process.platform === "win32";
 const command = onWindows ? { ctrlKey: true } : { metaKey: true };
@@ -30,6 +30,7 @@ async function math(rows, folder = folderWith(rows)) {
   running.push(program);
   await program.next();
   await expect.poll(async () => (await program.state()).pageReady, { timeout: 20000 }).toBe(true);
+  await placed(program);
   await program.ask({ do: "apps", apps: ["math", "juno", "converter"] });
   await program.ask({ do: "toggle" });
   await expect.poll(program.state).toMatchObject({ open: true, keyboard: true });
@@ -242,6 +243,20 @@ test("Math opens no connection (MR43)", async () => {
     ? execFileSync("netstat", ["-ano"]).toString().split("\n").filter((line) => line.trim().endsWith(` ${program.child.pid}`))
     : execFileSync("sh", ["-c", `lsof -nP -a -p ${program.child.pid} -i || true`]).toString().split("\n").filter(Boolean);
   expect(list).toEqual([]);
+}, 60000);
+
+const boards = JSON.parse(readFileSync(new URL("boards.json", import.meta.url), "utf8"));
+
+test.each(boards)("$board, step $step: every part stands where the board has it (MR2, SR13)", async ({ rows, active, parts }) => {
+  const { use } = await math(rows.length ? rows : undefined);
+  if (active === null) await use({ leave: true }, settle);
+  else if (rows.length) await use({ enter: active - 1 }, { press: "End" });
+  const [places] = await use({ wait: 1200 }, { scroll: 0 }, { wait: 100 }, { look: "places", of: Object.keys(parts) });
+  const far = Object.entries(parts).flatMap(([name, wanted]) => {
+    if (places[name].length !== wanted.length) return [`${name}: ${places[name].length} instead of ${wanted.length}`];
+    return wanted.flatMap((place, at) => (place.some((value, side) => Math.abs(value - places[name][at][side]) > 1) ? [`${name} ${at}: ${places[name][at]} instead of ${place}`] : []));
+  });
+  expect(far).toEqual([]);
 }, 60000);
 
 // Only the program for macOS takes real keys from a test.

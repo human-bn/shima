@@ -160,7 +160,9 @@
 
 .formula.mq-math-mode :is(.mq-numerator, .mq-denominator) {
   float: none;
+  box-sizing: content-box;
   width: auto;
+  min-height: var(--formula-fraction-height);
   border: 0;
   padding: 0 var(--formula-side);
 }

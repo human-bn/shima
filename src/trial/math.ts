@@ -14,7 +14,8 @@ export type Step =
   | { value: string; into: string }
   | { look: "rows" }
   | { look: "time"; until: string }
-  | { look: "parts"; of: string };
+  | { look: "parts"; of: string }
+  | { look: "places"; of: string[] };
 
 const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
 const text = (part: Element | null | undefined) => part?.textContent?.replace(/\s+/g, " ").trim() ?? "";
@@ -62,6 +63,16 @@ async function until(selector: string, count = 1) {
   return performance.now() - begin;
 }
 
+/** Where the parts stand in the window. */
+function places(names: string[]) {
+  const from = part(".window").getBoundingClientRect();
+  const place = (one: Element) => {
+    const { left, top, width, height } = one.getBoundingClientRect();
+    return [left - from.left, top - from.top, width, height];
+  };
+  return Object.fromEntries(names.map((name) => [name, [...document.querySelectorAll(`.math .${name}:not([data-seen="false"])`)].map(place)]));
+}
+
 /** Uses Math as a person does and tells what the rows show. */
 export async function math(steps: Step[]) {
   const seen: unknown[] = [];
@@ -91,6 +102,7 @@ export async function math(steps: Step[]) {
       document.execCommand("insertText", false, step.value);
     } else if (step.look === "rows") seen.push(rows());
     else if (step.look === "time") seen.push(await until(step.until));
+    else if (step.look === "places") seen.push(places(step.of));
     else seen.push([...document.querySelectorAll<HTMLElement>(step.of)].map((one) => ({ text: text(one), ...one.dataset })));
   }
   return seen;

@@ -505,6 +505,7 @@
   vertical-align: middle;
 
   > span {
+    min-height: var(--formula-fraction-height);
     padding: 0 var(--formula-side);
   }
 
@@ -528,6 +529,10 @@
     font-size: var(--fraction-sign);
     line-height: var(--fraction-sign-line);
   }
+}
+
+.fraction-button > .fraction > span {
+  min-height: 0;
 }
 
 .fraction-button:hover {

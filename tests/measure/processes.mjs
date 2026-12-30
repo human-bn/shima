@@ -4,7 +4,7 @@ import { cpus, release, tmpdir, totalmem } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { start } from "../system/program.mjs";
+import { placed, start } from "../system/program.mjs";
 
 const helpers = () =>
   execFileSync("ps", ["-axo", "pid=,comm="], { encoding: "utf8" })
@@ -17,6 +17,7 @@ export async function opened(path, settings = {}) {
   const program = start(path, settings);
   await program.next();
   while (!(await program.state()).pageReady) await pause(50);
+  await placed(program);
   await pause(1500);
   return { program, processes: [String(program.child.pid), ...helpers().filter((pid) => !before.has(pid))] };
 }

@@ -54,10 +54,16 @@ export function formula(place: HTMLElement, start: string, news: News): Formula 
     },
   });
   const root = place.querySelector<HTMLElement>(".mq-root-block") ?? place;
-  const hide = () => {
+  let next = 0;
+  const see = () => {
+    next = 0;
     const over = root.scrollWidth - root.clientWidth;
     place.toggleAttribute("data-before", over > 1 && root.scrollLeft > 0);
     place.toggleAttribute("data-after", over > 1 && root.scrollLeft < over - 1);
+  };
+  // One layout for each picture is enough, however many signs were typed.
+  const hide = () => {
+    next ||= requestAnimationFrame(see);
   };
   const width = new ResizeObserver(hide);
   width.observe(root);
@@ -94,6 +100,7 @@ export function formula(place: HTMLElement, start: string, news: News): Formula 
     },
     blur: () => field.blur(),
     remove: () => {
+      cancelAnimationFrame(next);
       width.disconnect();
       field.revert();
     },

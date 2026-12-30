@@ -38,10 +38,18 @@ export function start(path, settings = {}, folder = mkdtempSync(join(tmpdir(), "
   };
 }
 
+/** The system gives the icon its place a moment after the start, and the window stands below it. */
+export async function placed(program) {
+  const begin = performance.now();
+  const icon = async () => (await program.ask({ do: "layout" })).layout?.icon;
+  while (process.platform === "darwin" && !(await icon()) && performance.now() - begin < 5000) await pause(20);
+}
+
 export async function ready(settings) {
   const program = start(process.env.TEST_PROGRAM, settings);
   await program.next();
   while (!(await program.state()).pageReady) await pause(20);
+  await placed(program);
   return program;
 }
 

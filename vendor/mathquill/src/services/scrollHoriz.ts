@@ -27,7 +27,15 @@ class Controller_scrollHoriz extends Controller_mouse {
     )
       root.classList.toggle('mq-editing-overflow-left');
   }
+  private nextScroll = 0;
+  /** Waits for the next picture, so that a typed sign causes one layout and not two. */
   scrollHoriz() {
+    this.nextScroll ||= requestAnimationFrame(() => {
+      this.nextScroll = 0;
+      this.scrollHorizNow();
+    });
+  }
+  private scrollHorizNow() {
     var cursor = this.cursor,
       seln = cursor.selection;
     var rootRect = getBoundingClientRect(this.root.domFrag().oneElement());
