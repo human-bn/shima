@@ -247,6 +247,9 @@ test("Math opens no connection (MR43)", async () => {
 
 const boards = JSON.parse(readFileSync(new URL("boards.json", import.meta.url), "utf8"));
 
+/** The boards use the interface font of macOS. With the one of Windows, these parts have another width. */
+const wide = onWindows ? { clear: ([x, y, width, height]) => [x + width, y, height], offer: ([x, y, , height]) => [x, y, height], "slider-track": ([, y, , height]) => [y, height] } : {};
+
 test.each(boards)("$board, step $step: every part stands where the board has it (MR2, SR13)", async ({ rows, active, parts }) => {
   const { use } = await math(rows.length ? rows : undefined);
   if (active === null) await use({ leave: true }, settle);
@@ -254,7 +257,11 @@ test.each(boards)("$board, step $step: every part stands where the board has it 
   const [places] = await use({ wait: 1200 }, { scroll: 0 }, { wait: 100 }, { look: "places", of: Object.keys(parts) });
   const far = Object.entries(parts).flatMap(([name, wanted]) => {
     if (places[name].length !== wanted.length) return [`${name}: ${places[name].length} instead of ${wanted.length}`];
-    return wanted.flatMap((place, at) => (place.some((value, side) => Math.abs(value - places[name][at][side]) > 1) ? [`${name} ${at}: ${places[name][at]} instead of ${place}`] : []));
+    const sides = wide[name] ?? ((place) => place);
+    return wanted.flatMap((place, at) => {
+      const shown = sides(places[name][at]);
+      return sides(place).some((value, side) => Math.abs(value - shown[side]) > 1) ? [`${name} ${at}: ${places[name][at]} instead of ${place}`] : [];
+    });
   });
   expect(far).toEqual([]);
 }, 60000);

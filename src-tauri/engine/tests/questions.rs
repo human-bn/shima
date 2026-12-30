@@ -2,6 +2,7 @@ mod slow;
 
 use engine::{Above, Stop, questions};
 use slow::{SLOW, latex, outcome};
+use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 use std::thread::{available_parallelism, spawn};
 use std::time::{Duration, Instant};
@@ -10,53 +11,70 @@ const LIMIT: f64 = 5.0;
 
 static ALONE: Mutex<()> = Mutex::new(());
 
-/// Runs the same work twice, each time in a new thread, because a thread keeps π and ln(2). The
-/// shorter time counts wherever this is used, so that a pause of the computer does not count.
-fn twice<T: Send + 'static>(work: impl Fn() -> T + Clone + Send + 'static) -> (T, T) {
-    let again = work.clone();
-    (spawn(work).join().unwrap(), spawn(again).join().unwrap())
+type Times = BTreeMap<u64, Duration>;
+
+/// Runs in a new thread, because a thread keeps π and ln(2).
+fn alone<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+    spawn(work).join().unwrap()
 }
 
-/// The longest time between two questions.
-fn stretch(text: &'static str) -> Duration {
-    let (one, two) = twice(move || {
+/// The long times between two questions, each with the number of the question.
+fn stretches(text: &'static str, _: Option<&Times>) -> Times {
+    alone(move || {
         let stop = Stop::after(Duration::from_millis(1500));
         questions::count(|| drop(outcome(&latex(text), &Above::default(), &stop))).1
-    });
-    one.iter()
-        .filter_map(|(number, time)| Some(*time.min(two.get(number)?)))
-        .max()
-        .unwrap_or_default()
+    })
 }
 
-/// The longest time from a stop to the end of the calculation, at many questions of the row.
-fn end(text: &'static str) -> Duration {
-    let begin = Instant::now();
-    let stop = Stop::after(Duration::from_millis(400));
-    let (count, _) = questions::count(|| drop(outcome(&latex(text), &Above::default(), &stop)));
-    let places = 1500 / (begin.elapsed().as_millis() as u64 + 1);
-    let step = (count / places.clamp(6, 200)).max(1) as usize;
-    let ends = (0..count).step_by(step).map(|number| {
-        let (one, two) = twice(move || {
+/// The times from a stop to the end of the calculation, at many questions of the row.
+fn ends(text: &'static str, before: Option<&Times>) -> Times {
+    let numbers: Vec<u64> = before.map_or_else(
+        || {
+            let begin = Instant::now();
+            let stop = Stop::after(Duration::from_millis(400));
+            let (count, _) =
+                questions::count(|| drop(outcome(&latex(text), &Above::default(), &stop)));
+            let places = 1500 / (begin.elapsed().as_millis() as u64 + 1);
+            let step = (count / places.clamp(6, 200)).max(1) as usize;
+            (0..count).step_by(step).collect()
+        },
+        |before| before.keys().copied().collect(),
+    );
+    let end = |number| {
+        alone(move || {
             let stop = Stop::after(Duration::from_secs(20));
             questions::cancel_at(number, &stop, || {
                 drop(outcome(&latex(text), &Above::default(), &stop));
             })
-        });
-        one.min(two)
-    });
-    ends.max().unwrap_or_default()
+        })
+    };
+    numbers
+        .into_iter()
+        .map(|number| (number, end(number)))
+        .collect()
 }
 
-fn slowest(what: &str, measure: fn(&'static str) -> Duration) {
+/// Measures all rows and then all of them again. Of the same question, the shorter time counts,
+/// because a pause of the computer itself is no fault of the calculation.
+fn slowest(what: &str, measure: fn(&'static str, Option<&Times>) -> Times) {
     // Too many calculations at once would measure the waiting for a processor.
     let _alone = ALONE.lock().unwrap_or_else(PoisonError::into_inner);
     let half = available_parallelism().map_or(1, |cores| (cores.get() / 2).max(1));
     let lanes: Vec<_> = (0..half)
         .map(|lane| {
             spawn(move || {
-                let rows = SLOW.iter().skip(lane).step_by(half);
-                rows.map(|text| (measure(text), *text)).collect::<Vec<_>>()
+                let rows = || SLOW.iter().skip(lane).step_by(half);
+                let first: Vec<Times> = rows().map(|text| measure(text, None)).collect();
+                rows()
+                    .zip(first)
+                    .map(|(text, one)| {
+                        let two = measure(text, Some(&one));
+                        let both = one
+                            .iter()
+                            .filter_map(|(number, time)| Some(*time.min(two.get(number)?)));
+                        (both.max().unwrap_or_default(), *text)
+                    })
+                    .collect::<Vec<_>>()
             })
         })
         .collect();
@@ -74,12 +92,12 @@ fn slowest(what: &str, measure: fn(&'static str) -> Duration) {
 
 #[test]
 fn no_stretch_is_long_mr28() {
-    slowest("longest stretch", stretch);
+    slowest("longest stretch", stretches);
 }
 
 #[test]
 fn a_stop_at_any_question_ends_soon_mr28() {
-    slowest("longest end", end);
+    slowest("longest end", ends);
 }
 
 /// A row below uses the digits of the row above and asks for more of them. Wherever it is cut
