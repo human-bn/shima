@@ -19,7 +19,6 @@ export type Step =
   | { look: "time"; until: string }
   | { look: "color"; at: [number, number] }
   | { look: "loaded" }
-  | { look: "drawings"; time: number }
   | { look: "parts"; of: string }
   | { look: "places"; of: string[] };
 
@@ -27,7 +26,7 @@ const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, tim
 const text = (part: Element | null | undefined) => part?.textContent?.replace(/\s+/g, " ").trim() ?? "";
 const visible = ".equals, .answer-text, .aside, .word, .offer, .slider-end, .dots";
 
-function part(selector: string, at = 0) {
+export function part(selector: string, at = 0) {
   const found = document.querySelectorAll<HTMLElement>(selector)[at];
   if (!found) throw new Error(`there is no ${selector} ${at}`);
   return found;
@@ -44,7 +43,7 @@ const rows = () =>
     drawn: line.querySelector(".graph-icon") !== null,
   }));
 
-function point(on: HTMLElement, name: string, x: number, y: number) {
+export function point(on: HTMLElement, name: string, x: number, y: number) {
   on.dispatchEvent(new PointerEvent(name, { clientX: x, clientY: y, pointerId: 1, isPrimary: true, bubbles: true, cancelable: true }));
 }
 
@@ -95,20 +94,6 @@ function color(x: number, y: number) {
   return [...(picture.getContext("2d")?.getImageData(x * ratio, y * ratio, 1, 1).data ?? [])];
 }
 
-/** How often the graph is drawn within a time. */
-async function drawings(time: number) {
-  const own = CanvasRenderingContext2D.prototype;
-  const clear = own.clearRect;
-  let count = 0;
-  own.clearRect = function (...place) {
-    count++;
-    clear.apply(this, place);
-  };
-  await pause(time);
-  own.clearRect = clear;
-  return count;
-}
-
 /** Uses Math as a person does and tells what the rows show. */
 export async function math(steps: Step[]) {
   const seen: unknown[] = [];
@@ -151,7 +136,6 @@ export async function math(steps: Step[]) {
     else if (step.look === "places") seen.push(places(step.of));
     else if (step.look === "color") seen.push(color(...step.at));
     else if (step.look === "loaded") seen.push(performance.getEntriesByType("resource").map(({ name }) => name));
-    else if (step.look === "drawings") seen.push(await drawings(step.time));
     else seen.push([...document.querySelectorAll<HTMLElement>(step.of)].map((one) => ({ text: text(one), ...one.dataset })));
   }
   return seen;

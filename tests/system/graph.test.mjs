@@ -192,9 +192,9 @@ test("no code of the graph is loaded before it opens (GR13)", async () => {
 }, 60000);
 
 test("nothing is drawn while nothing changes (GR13)", async () => {
-  const { graph, use } = await math(["y=2x+1", parabola, "y=\\sin\\left(x\\right)"]);
+  const { program, graph, use } = await math(["y=2x+1", parabola, "y=\\sin\\left(x\\right)"]);
   await graph();
   await use({ wait: 800 });
-  const [count] = await use({ look: "drawings", time: 1500 });
-  expect(count).toBe(0);
+  const order = { trial: "graph", graph: { do: "after", steps: [{ wait: 1500 }] } };
+  expect((await program.ask({ do: "trial", order })).drawings).toBe(0);
 }, 60000);

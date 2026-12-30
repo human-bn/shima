@@ -12,9 +12,9 @@ const helpers = () =>
     .filter((line) => line.includes("com.apple.WebKit"))
     .map((line) => line.trim().split(/\s+/)[0]);
 
-export async function opened(path, settings = {}) {
+export async function opened(path, settings = {}, folder = undefined) {
   const before = new Set(helpers());
-  const program = start(path, settings);
+  const program = start(path, settings, folder);
   await program.next();
   while (!(await program.state()).pageReady) await pause(50);
   await placed(program);
