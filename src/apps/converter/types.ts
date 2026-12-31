@@ -28,10 +28,10 @@ interface Ways {
 const ways = (shown: Kind[], more: Kind[] = []): Ways => ({ shown, more });
 const heic: Kind[] = import.meta.env.TAURI_ENV_PLATFORM === "windows" ? [] : ["heic"];
 const picture = ways(["png", "jpg", "webp", "tiff", ...heic, "pdf"]);
-const sound = ways(["wav", "flac", "m4a", "ogg", "aac"], ["mp4"]);
-const video = ways(["mp4", "webm", "mkv", "wav", "m4a"], ["gif"]);
+const sound = ways(["wav", "flac", "m4a", "ogg", "aac", "mp3"], ["mp4"]);
+const video = ways(["mp4", "webm", "mkv", "mp3", "wav", "m4a"], ["gif"]);
 
-/** What each kind can become. MP3 is missing until its part is allowed, whose license is the LGPL. */
+/** What each kind can become. */
 const all: Record<Kind, Ways> = {
   heic: ways(["png", "jpg", "webp", "tiff", "pdf"]),
   jpg: picture,

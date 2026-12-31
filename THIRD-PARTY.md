@@ -20,6 +20,7 @@
 | ICU (in PDFium) | as in chromium/8230 | Unicode-3.0 | https://github.com/unicode-org/icu |
 | Inter | 4.001 | OFL-1.1 | https://github.com/rsms/inter |
 | KaTeX (style and fonts) | 0.19.1 | MIT | https://github.com/KaTeX/KaTeX |
+| LAME | 4.1 | LGPL-2.0-or-later | https://sourceforge.net/projects/lame/files/lame/4.1/ |
 | LLVM libc (in PDFium) | as in chromium/8230 | Apache-2.0 WITH LLVM-exception | https://github.com/llvm/llvm-project |
 | Libertinus | 7.051 | OFL-1.1 | https://github.com/alerque/libertinus/releases/tag/v7.051 |
 | Little CMS (in PDFium) | as in chromium/8230 | MIT | https://github.com/mm2/Little-CMS |

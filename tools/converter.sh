@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Builds the parts of File Converter from the copies in vendor/converter: FFmpeg without anything under the
-# GPL, with the codecs of WebM, Ogg and WebP, and the PDF part of Chrome. Nothing is loaded from the internet.
+# GPL, with the codecs of MP3, WebM, Ogg and WebP. The PDF part of Chrome is a ready-made package. Nothing is
+# loaded from the internet.
 # Use: tools/converter.sh <arm64|x86_64> <folder for the results>
 set -e
 arch=$1
@@ -26,6 +27,8 @@ unpack vorbis libvorbis-1.3.7.tar.xz
 # This old option of its script is unknown to the newer compilers of Apple.
 sed -i '' 's/-force_cpusubtype_ALL//g' $work/vorbis/configure
 library vorbis --with-ogg=$own --disable-docs --disable-examples --disable-oggtest
+unpack lame lame-4.1.tar.gz
+library lame --disable-frontend --disable-decoder --disable-gtktest
 unpack webp libwebp-1.6.0.tar.gz
 mkdir -p $own/include/webp $own/lib/pkgconfig
 (cd $work/webp && make -f makefile.unix -j$jobs CC="clang $flags" EXTRA_FLAGS="" EXTRA_LIBS="" src/libwebp.a src/mux/libwebpmux.a sharpyuv/libsharpyuv.a > log 2>&1) || { tail -40 $work/webp/log; exit 1 }
@@ -63,17 +66,22 @@ chmod +x $work/pkg-config
 
 list() { print -r -- ${(j:,:)@} }
 unpack ffmpeg ffmpeg-9.1.tar.xz
+# Our own filter for the notes inside of copied videos.
+cp ${0:A:h}/notes.c $work/ffmpeg/libavcodec/bsf
+echo 'OBJS-$(CONFIG_NOTES_BSF) += bsf/notes.o' >> $work/ffmpeg/libavcodec/bsf/Makefile
+sed -i '' 's/^extern const FFBitStreamFilter ff_null_bsf;/extern const FFBitStreamFilter ff_notes_bsf;\n&/' $work/ffmpeg/libavcodec/bitstream_filters.c
+sed -i '' 's/^filter_units_bsf_select=.*/&\nnotes_bsf_select="cbs_h264 cbs_h265 cbs_av1"/' $work/ffmpeg/configure
 (cd $work/ffmpeg && ./configure --arch=$arch --target-os=darwin --enable-cross-compile --cc=clang --extra-cflags="$flags -I$own/include" --extra-ldflags="-arch $arch -mmacosx-version-min=14.0 -L$own/lib" \
   --pkg-config=$work/pkg-config --pkg-config-flags=--static --disable-everything --disable-autodetect --disable-network --disable-doc --disable-debug --disable-ffplay --disable-ffprobe --disable-avdevice \
   $([ $arch = x86_64 ] && ! which nasm > /dev/null && echo --disable-x86asm) \
-  --enable-ffmpeg --enable-libvpx --enable-libvorbis --enable-libwebp --enable-videotoolbox --enable-audiotoolbox \
+  --enable-ffmpeg --enable-zlib --enable-libmp3lame --enable-libvpx --enable-libvorbis --enable-libwebp --enable-videotoolbox --enable-audiotoolbox \
   --enable-protocol=$(list fd pipe) \
   --enable-demuxer=$(list aac avi flac gif matroska mov mp3 ogg rawvideo wav w64) \
-  --enable-muxer=$(list adts flac gif ipod matroska mp4 null ogg rawvideo wav webm webp) \
+  --enable-muxer=$(list adts flac gif ipod matroska mp3 mp4 null ogg rawvideo wav webm webp) \
   --enable-decoder=$(list aac ac3 adpcm_ima_qt adpcm_ima_wav adpcm_ms alac amrnb amrwb cinepak dca dnxhd dvvideo eac3 ffv1 flac flv gif h263 h264 hevc huffyuv mjpeg mp1 mp2 mp3 mpeg1video mpeg2video mpeg4 msmpeg4v1 msmpeg4v2 msmpeg4v3 opus pcm_alaw pcm_f32le pcm_f64le pcm_mulaw pcm_s16be pcm_s16le pcm_s24be pcm_s24le pcm_s32le pcm_u8 png prores qtrle rawvideo theora vorbis vp8 vp9 wmav1 wmav2 wmv1 wmv2 wmv3) \
-  --enable-encoder=$(list aac_at flac gif h264_videotoolbox libvorbis libvpx_vp9 libwebp libwebp_anim mjpeg pcm_f32le pcm_s16le pcm_s24le rawvideo) \
+  --enable-encoder=$(list aac_at flac gif h264_videotoolbox libmp3lame libvorbis libvpx_vp9 libwebp libwebp_anim mjpeg pcm_f32le pcm_s16le pcm_s24le rawvideo) \
   --enable-parser=$(list aac ac3 flac gif h263 h264 hevc mjpeg mpegaudio mpeg4video mpegvideo opus png vorbis vp8 vp9) \
-  --enable-bsf=$(list aac_adtstoasc extract_extradata h264_mp4toannexb hevc_mp4toannexb null vp9_superframe) \
+  --enable-bsf=$(list aac_adtstoasc extract_extradata h264_mp4toannexb hevc_mp4toannexb notes null vp9_superframe) \
   --enable-filter=$(list aformat anull aresample color crop format fps hflip null overlay pad palettegen paletteuse rotate scale setsar split transpose vflip) \
   > log 2>&1 && sed -i '' 's/^#define FFMPEG_CONFIGURATION .*/#define FFMPEG_CONFIGURATION ""/' config.h && make -j$jobs >> log 2>&1) || { tail -40 $work/ffmpeg/log $work/ffmpeg/ffbuild/config.log; exit 1 }
 # The part of libvorbis that reads files has known holes. It must not be in the program (checks/allowed.json).

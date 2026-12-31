@@ -19,8 +19,8 @@ test("the nine sets of the board have their menus (CR11)", () => {
   expect(plain(files("gif"))).toEqual([["Image: WEBP", "Video: MP4 WEBM"], ["Image: PNG (First frame) JPG (First frame)"]]);
   expect(plain(files("pdf"))).toEqual([["Image: PNG (One per page) JPG (One per page)"], ["Text: TXT (Text only)"]]);
   expect(plain(files("mp3", "mp3"))).toEqual([["Audio: WAV FLAC M4A OGG AAC"], ["Video: MP4 (Black screen)"]]);
-  // MP3 belongs here too, as soon as its part is allowed.
-  expect(plain(files("mov"))).toEqual([["Video: MP4 WEBM MKV", "Audio: WAV M4A"], ["Image: GIF (Animated)"]]);
+  expect(plain(files("mov"))).toEqual([["Video: MP4 WEBM MKV", "Audio: MP3 WAV M4A"], ["Image: GIF (Animated)"]]);
+  expect(plain(files("wav"))).toEqual([["Audio: MP3 FLAC M4A OGG AAC"], ["Video: MP4 (Black screen)"]]);
   expect(plain([])).toEqual([[], []]);
 });
 

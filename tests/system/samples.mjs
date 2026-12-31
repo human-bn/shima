@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { deflateSync } from "node:zlib";
@@ -87,6 +87,13 @@ export function facts(path) {
 import { openSync } from "node:fs";
 const openRead = (path) => openSync(path, "r");
 
+/** The checksum of all pictures of a video, one after another. */
+export function pictures(path) {
+  const all = execFileSync(join(parts, "ffmpeg"), ["-hide_banner", "-loglevel", "error", "-nostdin", "-fd", "0", "-i", "fd:", "-map", "0:v", "-fps_mode", "passthrough", "-c:v", "rawvideo", "-f", "rawvideo", "pipe:1"], { stdio: [openRead(path), "pipe", "inherit"], maxBuffer: 1 << 28 });
+  if (!all.length) throw new Error(`${path} shows no pictures`);
+  return createHash("sha256").update(all).digest("hex");
+}
+
 /** A film whose picture moves, made with an older codec that has to be converted. */
 export function film(path, seconds = 3, size = "640x360", codec = "h264_videotoolbox") {
   const to = openSync(path, "w+");
@@ -131,11 +138,10 @@ export function camera() {
 }
 
 /** A song with a cover, in which a note is hidden. */
-export function song() {
+export function song(photo = jpg(), type = "image/jpeg") {
   const flac = execFileSync(join(parts, "ffmpeg"), ["-hide_banner", "-loglevel", "error", "-nostdin", "-f", "wav", "-i", "pipe:0", "-c:a", "flac", "-f", "flac", "pipe:1"], { input: wav(3), stdio: ["pipe", "pipe", "inherit"] });
   const text = (words) => [long(words.length), Buffer.from(words)];
-  const photo = jpg();
-  const cover = Buffer.concat([long(3), ...text("image/jpeg"), ...text(""), long(320), long(240), long(24), long(0), long(photo.length), photo]);
+  const cover = Buffer.concat([long(3), ...text(type), ...text(""), long(320), long(240), long(24), long(0), long(photo.length), photo]);
   const size = long(cover.length);
   // The cover stands behind the first block, which says that others follow.
   size[0] = 6;

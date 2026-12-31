@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, describe, expect, test } from "vitest";
 import { launch, newFolder } from "./parts.mjs";
-import { camera, facts as told, film, noise, parts, pdf, png, put, song, wav } from "./samples.mjs";
+import { camera, facts as told, film, noise, parts, pdf, pictures, png, put, song, wav } from "./samples.mjs";
 
 const running = [];
 afterEach(async () => {
@@ -205,7 +205,7 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
     const from = newFolder();
     film(join(from, "lab.mp4"));
     await drop([...put(from, { "tone.wav": wav(3) })], 1);
-    for (const [type, codec] of [["M4A", "aac"], ["FLAC", "flac"], ["OGG", "vorbis"]]) {
+    for (const [type, codec] of [["M4A", "aac"], ["FLAC", "flac"], ["OGG", "vorbis"], ["MP3", "mp3"]]) {
       await choose(type);
       await start();
       await over();
@@ -225,19 +225,40 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
   }, 120000);
 
   test("a note that hides in the cover of a song or in the pictures of a video does not come along (CR38)", async () => {
-    const { drop, choose, start, over, place, use } = await converter();
+    const { drop, choose, start, over, place, use, results } = await converter();
     const from = newFolder();
-    const paths = put(from, { "song.flac": song(), "camera.avi": camera() });
+    const paths = put(from, { "song.flac": song(), "camera.avi": camera(), "drawn.flac": song(png(64, 64), "image/png") });
     for (const path of paths) expect(readFileSync(path, "latin1")).toContain("secret");
-    for (const [path, type, wanted] of [[paths[0], "M4A", /Video: mjpeg.*attached pic/], [paths[1], "MKV", /Video: h264/], [paths[1], "MP4", /Video: h264/]]) {
+    for (const [path, type, wanted] of [[paths[0], "M4A", /Video: mjpeg.*attached pic/], [paths[0], "MP3", /Video: mjpeg.*attached pic/], [paths[2], "M4A", /Video: mjpeg.*attached pic/], [paths[1], "MKV", /Video: h264/], [paths[1], "MP4", /Video: h264/]]) {
       await drop([path], 1);
       await choose(type);
       await start();
       await over();
+      const [[made]] = await results();
       await use({ click: ".converter-clear .button" }, { wait: 200 });
-      const [made] = readdirSync(place).filter((name) => name.endsWith(type.toLowerCase()));
       expect(told(join(place, made)), type).toMatch(wanted);
       expect(readFileSync(join(place, made), "latin1"), type).not.toContain("secret");
+    }
+  }, 60000);
+
+  test("a copied video loses its notes, and keeps its captions and every picture (CR38, T16)", async () => {
+    const { drop, choose, start, over, results, place, use } = await converter();
+    const from = join(import.meta.dirname, "../files");
+    const count = (path, word) => readFileSync(path, "latin1").split(word).length - 1;
+    for (const [name, type] of [["h264.mp4", "MKV"], ["hevc.mp4", "MKV"], ["mpeg2.mov", "MKV"], ["mpeg4.mov", "MKV"], ["png.mov", "MKV"], ["av1.mkv", "WEBM"], ["vorbis.mkv", "WEBM"]]) {
+      const path = join(from, `notes-${name}`);
+      expect(count(path, "secret"), name).toBeGreaterThan(0);
+      await drop([path], 1);
+      await choose(type);
+      await start();
+      await over();
+      const [[made, note]] = await results();
+      expect(note, name).toMatch(/[KM]B$/);
+      expect(count(join(place, made), "secret"), name).toBe(0);
+      expect(count(join(place, made), "GA94"), name).toBe(count(path, "GA94"));
+      // Our FFmpeg cannot read AV1, and the pictures beside the song are made anew.
+      if (type === "MKV") expect(pictures(join(place, made)), name).toBe(pictures(path));
+      await use({ click: ".converter-clear .button" }, { wait: 200 });
     }
   }, 60000);
 

@@ -123,14 +123,24 @@ impl Order {
     fn sound(&mut self, codec: &str, sound: Option<&Stream>) {
         self.say(&["-c:a", codec]);
         // The fifth quality of Vorbis means the same number of bits, and it also fits slow recordings.
-        self.say(if codec == "libvorbis" {
-            &["-q:a", "5"]
-        } else {
-            &["-b:a", SOUND]
+        // The second quality of MP3 changes with the content and needs about 192 kbit/s.
+        self.say(match codec {
+            "libvorbis" => &["-q:a", "5"],
+            "libmp3lame" => &["-q:a", "2"],
+            _ => &["-b:a", SOUND],
         });
         if sound.is_some_and(|sound| sound.rate > 48_000) {
             self.say(&["-ar", "48000"]);
         }
+    }
+
+    /// Copies the pictures and takes out the notes beside them (tools/notes.c).
+    fn copy_video(&mut self) {
+        self.say(&["-c:v", "copy", "-bsf:v", CLEAN]);
+    }
+
+    fn copy_sound(&mut self) {
+        self.say(&["-c:a", "copy", "-bsf:a", CLEAN]);
     }
 
     /// The colors and the size that every player can show.
@@ -186,8 +196,46 @@ fn plain_sound(form: &str) -> &'static str {
     }
 }
 
-/// The words after the input. Nothing means that this file cannot become this kind.
-pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<String>> {
+/// The filter of ours that takes out notes.
+pub const CLEAN: &str = "notes";
+
+/// These hold no notes, or the filter knows where. The pictures of all others are made anew.
+const KNOWN: &[&str] = &[
+    "h264",
+    "hevc",
+    "av1",
+    "vp8",
+    "vp9",
+    "mpeg1video",
+    "mpeg2video",
+    "mpeg4",
+    "png",
+    "theora",
+    "prores",
+    "dnxhd",
+    "ffv1",
+    "huffyuv",
+    "rawvideo",
+    "qtrle",
+    "cinepak",
+    "h263",
+    "flv1",
+    "msmpeg4v1",
+    "msmpeg4v2",
+    "msmpeg4v3",
+    "wmv1",
+    "wmv2",
+];
+
+/// The words after the input. Nothing means that this file cannot become this kind. Fresh pictures are made
+/// if the old ones cannot be copied without their notes.
+pub fn order(
+    from: Kind,
+    to: Kind,
+    facts: &Facts,
+    threads: usize,
+    fresh: bool,
+) -> Option<Vec<String>> {
     use Kind::*;
     let (video, sound) = (facts.first(Is::Video), facts.first(Is::Sound));
     let mut order = Order(Vec::new());
@@ -205,19 +253,22 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
     let is_copied = |own: Option<&Stream>, codecs: &[&str]| {
         own.is_some_and(|own| codecs.contains(&&*own.codec))
     };
+    let is_kept = |own: &Stream, codecs: &[&str]| !fresh && codecs.contains(&&*own.codec);
     let form = match to {
-        Wav | Flac | M4a | Ogg | Aac => {
+        Wav | Flac | M4a | Ogg | Aac | Mp3 => {
             let sound = sound?;
             order.take(sound);
             match to {
                 Wav => order.say(&["-c:a", plain_sound(&sound.form)]),
                 Flac => order.say(&["-c:a", "flac"]),
-                Ogg if sound.codec == "vorbis" => order.say(&["-c:a", "copy"]),
+                Ogg if sound.codec == "vorbis" => order.copy_sound(),
+                Mp3 if sound.codec == "mp3" => order.copy_sound(),
+                Mp3 => order.sound("libmp3lame", Some(sound)),
                 Ogg => order.sound("libvorbis", Some(sound)),
                 _ if sound.codec == "aac" => order.say(&["-c:a", "copy"]),
                 _ => order.sound("aac_at", Some(sound)),
             }
-            if let (M4a | Flac, Some(cover)) = (to, facts.first(Is::Cover))
+            if let (M4a | Flac | Mp3, Some(cover)) = (to, facts.first(Is::Cover))
                 && ["mjpeg", "png"].contains(&&*cover.codec)
             {
                 order.take(cover);
@@ -230,11 +281,10 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
                 Flac => "flac",
                 M4a => "ipod",
                 Ogg => "ogg",
+                Mp3 => "mp3",
                 _ => "adts",
             }
         }
-        // Only a part under the LGPL can write an MP3, and nobody has decided about it yet.
-        Mp3 => return None,
         Mp4 if from.is_sound() => {
             let sound = sound?;
             order.say(&[
@@ -270,36 +320,44 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
             }
             match to {
                 Mkv => {
-                    order.say(&["-c", "copy"]);
-                    // Each picture of an old camera is a photo with hidden details of its own.
-                    if video.codec == "mjpeg" {
+                    order.copy_sound();
+                    if is_kept(video, KNOWN) {
+                        order.copy_video();
+                    } else {
                         order.h264("");
                         order.say(&["-tag:v", "0"]);
                     }
                 }
                 Webm => {
-                    if is_copied(Some(video), &["vp8", "vp9", "av1"]) {
-                        order.say(&["-c:v", "copy"])
+                    if is_kept(video, &["vp8", "vp9", "av1"]) {
+                        order.copy_video()
                     } else {
                         order.vp9()
                     }
                     if is_copied(sound, &["vorbis", "opus"]) {
-                        order.say(&["-c:a", "copy"])
+                        order.copy_sound()
                     } else {
                         order.sound("libvorbis", sound)
                     }
                 }
                 _ => {
                     match &*video.codec {
-                        "h264" if video.form.starts_with("yuv") && !video.form.contains("10") => {
-                            order.say(&["-c:v", "copy"])
+                        "h264"
+                            if !fresh
+                                && video.form.starts_with("yuv")
+                                && !video.form.contains("10") =>
+                        {
+                            order.copy_video()
                         }
-                        "hevc" => order.say(&["-c:v", "copy", "-tag:v", "hvc1"]),
+                        "hevc" if !fresh => {
+                            order.copy_video();
+                            order.say(&["-tag:v", "hvc1"]);
+                        }
                         // The transparent parts of a GIF would become black.
                         _ => order.h264(""),
                     }
                     if is_copied(sound, &["aac", "mp3", "alac"]) {
-                        order.say(&["-c:a", "copy"])
+                        order.copy_sound()
                     } else {
                         order.sound("aac_at", sound)
                     }
@@ -433,11 +491,12 @@ At least one output file must be specified";
     #[test]
     fn a_video_whose_content_fits_is_only_copied_t16() {
         let film = Facts::read(FILM);
-        let words = |from, to, facts: &Facts| order(from, to, facts, 7).unwrap().join(" ");
+        let words = |from, to, facts: &Facts| order(from, to, facts, 7, false).unwrap().join(" ");
         let mp4 = words(Kind::Mov, Kind::Mp4, &film);
         assert!(
-            mp4.contains("-map 0:0 -map 0:1 -c:v copy -tag:v hvc1 -c:a copy")
-                && mp4.ends_with("-metadata:s:a:0 language=eng -f mp4")
+            mp4.contains(
+                "-map 0:0 -map 0:1 -c:v copy -bsf:v notes -tag:v hvc1 -c:a copy -bsf:a notes"
+            ) && mp4.ends_with("-metadata:s:a:0 language=eng -f mp4")
         );
         // Neither the place, the maker, the author nor the track of the camera comes along.
         assert!(
@@ -445,20 +504,28 @@ At least one output file must be specified";
         );
         assert!(mp4.contains("creation_time=2026-12-20"));
         assert!(words(Kind::Mov, Kind::Webm, &film).contains("libvpx-vp9"));
-        assert!(words(Kind::Mov, Kind::Mkv, &film).contains("-c copy"));
+        assert!(
+            words(Kind::Mov, Kind::Mkv, &film)
+                .contains("-c:a copy -bsf:a notes -c:v copy -bsf:v notes")
+        );
         assert!(words(Kind::Mov, Kind::M4a, &film).contains("-map 0:1 -c:a copy"));
         // Each picture of an old camera is a photo with hidden details of its own.
         let old = Facts::read(&FILM.replace("hevc", "mjpeg"));
-        assert!(words(Kind::Avi, Kind::Mkv, &old).contains("-c copy -vf"));
+        assert!(words(Kind::Avi, Kind::Mkv, &old).contains("-bsf:a notes -vf"));
+        // Where the notes cannot be taken out, the pictures are made anew.
+        for to in [Kind::Mp4, Kind::Mkv] {
+            let fresh = order(Kind::Mov, to, &film, 7, true).unwrap().join(" ");
+            assert!(fresh.contains("h264_videotoolbox") && !fresh.contains("-c:v copy"));
+        }
         assert!(words(Kind::Mov, Kind::Gif, &film).contains("[0:0]fps=12"));
-        assert_eq!(order(Kind::Mov, Kind::Mp3, &film, 7), None);
-        assert_eq!(order(Kind::Mov, Kind::Pdf, &film, 7), None);
+        assert!(words(Kind::Mov, Kind::Mp3, &film).contains("-c:a libmp3lame -q:a 2"));
+        assert_eq!(order(Kind::Mov, Kind::Pdf, &film, 7, false), None);
     }
 
     #[test]
     fn a_song_keeps_its_name_and_its_cover_and_not_its_buyer_cr38() {
         let song = Facts::read(SONG);
-        let words = |to| order(Kind::Flac, to, &song, 7).unwrap().join(" ");
+        let words = |to| order(Kind::Flac, to, &song, 7, false).unwrap().join(" ");
         assert!(words(Kind::Wav).contains("-c:a pcm_s24le"));
         let m4a = words(Kind::M4a);
         assert!(m4a.contains(
@@ -469,6 +536,7 @@ At least one output file must be specified";
                 && !m4a.contains("somebody")
         );
         assert!(words(Kind::Mp4).contains("color=c=black"));
-        assert_eq!(order(Kind::Flac, Kind::Webm, &song, 7), None);
+        assert!(words(Kind::Mp3).contains("libmp3lame -q:a 2 -ar 48000 -map 0:1 -c:v mjpeg"));
+        assert_eq!(order(Kind::Flac, Kind::Webm, &song, 7, false), None);
     }
 }

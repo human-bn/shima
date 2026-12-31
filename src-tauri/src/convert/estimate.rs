@@ -31,6 +31,8 @@ pub fn size(from: Kind, to: Kind, bytes: u64, pages: u32) -> u64 {
         Wav if matches!(from, Mp3 | M4a | Ogg | Aac) => 10.0,
         Wav if from == Flac => 2.0,
         Wav | Mp3 | M4a | Aac | Ogg if from.is_video() => 0.1,
+        Mp3 | M4a | Aac | Ogg if from == Wav => 0.15,
+        Mp3 | M4a | Aac | Ogg if from == Flac => 0.25,
         Flac if from != Wav => 6.0,
         Mp4 if from.is_sound() => 1.3,
         Mp4 | Webm if from == Gif => 0.7,
@@ -55,6 +57,8 @@ mod tests {
         assert!((1.2e9..1.4e9).contains(&of(Kind::Pdf, Kind::Png, 40_000_000, 240)));
         // A photo with 12 megapixels had 3.3 MB, and 23.5 MB as a PNG.
         assert!((2.0e7..2.6e7).contains(&of(Kind::Heic, Kind::Png, 3_300_000, 1)));
+        // One hour of sound had 635 MB, and 73 MB as an M4A.
+        assert!((7.0e7..1.1e8).contains(&of(Kind::Wav, Kind::M4a, 635_000_000, 1)));
         assert_eq!(size(Kind::Mov, Kind::Mp4, 1_000, 1), 1_000);
         for from in Kind::ALL {
             for to in Kind::ALL {

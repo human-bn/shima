@@ -16,6 +16,7 @@
   "fontLicenses": ["OFL-1.1"],
   "partLicenses": {
     "FFmpeg": "LGPL-2.1-or-later",
+    "LAME": "LGPL-2.0-or-later",
     "Anti-Grain Geometry 2.3 (in PDFium)": "LicenseRef-AGG-2.3",
     "FreeType (in PDFium)": "FTL",
     "HarfBuzz (in PDFium)": "MIT-Modern-Variant",
