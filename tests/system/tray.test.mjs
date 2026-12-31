@@ -162,7 +162,7 @@ describe("the right-click panel", () => {
     await use({ click: ".tray-value" });
     await until(view, "math");
     await until(async () => (await use({ look: "rows" }))[0].map(({ active }) => active), [false, true]);
-    await use({ click: ".line .delete", at: 1 }, { wait: 400 });
+    await use({ click: ".line-delete", at: 1 }, { wait: 400 });
     await program.ask({ do: "right-click" });
     await until(() => words(".tray-value .tray-text"), ["−3, 3"]);
   }, 60000);

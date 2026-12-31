@@ -297,7 +297,7 @@ test("labels stand beside the pointer and inside the window, with the texts of T
     ['[aria-label="Redo"]', `Redo · ${keys[1]}`],
     [".graph-icon", "Show in graph"],
     [".answer", "Copy"],
-    [".line .delete", "Delete"],
+    [".line-delete", "Delete"],
   ];
   const [frame] = await texts(".window");
   for (const [part, text] of wanted) {

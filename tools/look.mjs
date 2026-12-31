@@ -21,7 +21,7 @@ export function css({ colors, shadows, times, curve, sizes, formula, chat, close
       ([key, value]) =>
         `--${key}${key === "text" ? "-size" : ""}: ${value}${unitless.has(key) ? "" : "px"}`,
     ),
-    ...Object.entries({ ...formula, ...chat }).map(([key, value]) => `--${key}: ${value}`),
+    ...[...Object.entries(formula), ...Object.entries(chat)].map(([key, value]) => `--${key}: ${value}`),
     `--fan: ${-closed.fan}`,
     `--up: ${-closed.up}px`,
     `--extras-up: ${-closed["extras-up"]}px`,

@@ -3,7 +3,7 @@
 .katex {
   font-family: var(--formula-font), KaTeX_Main;
   font-size: var(--text-math);
-  line-height: var(--formula-line);
+  line-height: var(--chat-formula-line);
 }
 
 .katex .mathnormal,
@@ -25,7 +25,7 @@
 }
 
 .katex-display > .katex > .katex-html .mfrac {
-  font-size: var(--formula-fraction);
+  font-size: var(--chat-fraction);
 }
 
 .reply-formula .katex {
