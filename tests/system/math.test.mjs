@@ -45,6 +45,8 @@ async function math(rows, folder = folderWith(rows)) {
   const answers = async (...steps) => (await show(...steps)).map(({ answer }) => answer);
   const texts = async () => {
     await pause(700);
+    // While a new copy takes the place of the old one, there is no file for a moment.
+    for (let k = 0; k < 20 && !saved(folder); k++) await pause(50);
     return saved(folder)?.map(({ text }) => text) ?? null;
   };
   const copied = async () => (onWindows ? execFileSync("powershell", ["Get-Clipboard"]).toString().trim() : (await program.ask({ do: "copied" })).text);
