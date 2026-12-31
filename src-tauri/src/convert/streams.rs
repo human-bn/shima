@@ -23,12 +23,16 @@ pub struct Stream {
     pub form: String,
     /// How many samples of the sound there are in a second.
     pub rate: u32,
+    /// How many pixels of a video are shown in a second.
+    pub pixels: f64,
 }
 
 /// What FFmpeg tells about a file before it does anything.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Facts {
     pub seconds: Option<f64>,
+    /// How many bits of the whole file belong to one second.
+    pub bits: Option<f64>,
     pub streams: Vec<Stream>,
     pub tags: Vec<(String, String)>,
 }
@@ -57,6 +61,13 @@ fn stream(line: &str) -> Option<Stream> {
     let rate = facts
         .split(", ")
         .find_map(|part| part.strip_suffix(" Hz")?.parse().ok());
+    let size = facts.split(", ").find_map(|part| {
+        let (width, height) = part.split(' ').next()?.split_once('x')?;
+        Some(width.parse::<f64>().ok()? * height.parse::<f64>().ok()?)
+    });
+    let pace = facts
+        .split(", ")
+        .find_map(|part| part.strip_suffix(" fps")?.parse::<f64>().ok());
     let mut parts = facts.split(", ");
     let codec = parts.next()?.split(' ').next()?.to_owned();
     let is = match is {
@@ -77,6 +88,7 @@ fn stream(line: &str) -> Option<Stream> {
         language: language.filter(|own| own != "und" && own.len() == 3),
         form,
         rate: rate.unwrap_or(0),
+        pixels: size.unwrap_or(0.0) * pace.unwrap_or(30.0),
     })
 }
 
@@ -87,6 +99,10 @@ impl Facts {
             let own = line.trim_start();
             if let Some(rest) = own.strip_prefix("Duration: ") {
                 facts.seconds = rest.split(',').next().and_then(seconds);
+                facts.bits = rest
+                    .split_once("bitrate: ")
+                    .and_then(|(_, rate)| rate.strip_suffix(" kb/s")?.parse::<f64>().ok())
+                    .map(|rate| rate * 1000.0);
             } else if let Some(stream) = stream(own) {
                 facts.streams.push(stream);
             } else if facts.streams.is_empty()
@@ -108,6 +124,17 @@ impl Facts {
 
 /// So many bits of a second are enough for everybody.
 const SOUND: &str = "160k";
+
+/// So many bits for each pixel look good at every size and pace.
+const DENSE: f64 = 0.15;
+/// Fewer bits than this do not even suit the smallest picture.
+const FEWEST: f64 = 300_000.0;
+
+/// The bits of a second for a video that is made anew. Twice the bits of the source cannot show more than the source.
+fn bits(video: &Stream, facts: &Facts) -> f64 {
+    let most = facts.bits.map_or(f64::INFINITY, |bits| 2.0 * bits);
+    (video.pixels * DENSE).min(most).max(FEWEST)
+}
 
 struct Order(Vec<String>);
 
@@ -134,27 +161,19 @@ impl Order {
     }
 
     /// The colors and the size that every player can show.
-    fn h264(&mut self, filter: &str) {
+    fn h264(&mut self, filter: &str, bits: Option<f64>) {
         let end = "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p";
         let all = if filter.is_empty() {
             end.into()
         } else {
             format!("{filter},{end}")
         };
-        self.say(&[
-            "-vf",
-            &all,
-            "-c:v",
-            "h264_videotoolbox",
-            "-allow_sw",
-            "1",
-            "-q:v",
-            "65",
-            "-profile:v",
-            "high",
-            "-tag:v",
-            "avc1",
-        ]);
+        self.say(&["-vf", &all, "-c:v", "h264_videotoolbox", "-allow_sw", "1"]);
+        match bits {
+            Some(bits) => self.say(&["-b:v", &format!("{bits:.0}")]),
+            None => self.say(&["-q:v", "65"]),
+        }
+        self.say(&["-profile:v", "high", "-tag:v", "avc1"]);
     }
 
     fn vp9(&mut self) {
@@ -186,8 +205,22 @@ fn plain_sound(form: &str) -> &'static str {
     }
 }
 
+/// How a file is converted if the first way did not work.
+#[derive(Clone, Copy)]
+pub struct Way {
+    /// Apple's encoder knows a constant quality only on the video chip of a Mac without a processor of Intel.
+    /// Everywhere else, and for videos that are too large for the chip, it wants a number of bits.
+    pub by_bits: bool,
+}
+
+impl Way {
+    pub const FIRST: Self = Self {
+        by_bits: cfg!(target_arch = "x86_64"),
+    };
+}
+
 /// The words after the input. Nothing means that this file cannot become this kind.
-pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<String>> {
+pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize, way: Way) -> Option<Vec<String>> {
     use Kind::*;
     let (video, sound) = (facts.first(Is::Video), facts.first(Is::Sound));
     let mut order = Order(Vec::new());
@@ -264,6 +297,7 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
         }
         Mp4 | Webm | Mkv => {
             let video = video?;
+            let bits = way.by_bits.then(|| bits(video, facts));
             order.take(video);
             for stream in facts.streams.iter().filter(|stream| stream.is == Is::Sound) {
                 order.take(stream);
@@ -273,7 +307,7 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
                     order.say(&["-c", "copy"]);
                     // Each picture of an old camera is a photo with hidden details of its own.
                     if video.codec == "mjpeg" {
-                        order.h264("");
+                        order.h264("", bits);
                         order.say(&["-tag:v", "0"]);
                     }
                 }
@@ -296,7 +330,7 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
                         }
                         "hevc" => order.say(&["-c:v", "copy", "-tag:v", "hvc1"]),
                         // The transparent parts of a GIF would become black.
-                        _ => order.h264(""),
+                        _ => order.h264("", bits),
                     }
                     if is_copied(sound, &["aac", "mp3", "alac"]) {
                         order.say(&["-c:a", "copy"])
@@ -359,6 +393,7 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
 mod tests {
     use super::*;
 
+    const CHIP: Way = Way { by_bits: false };
     const FILM: &str = "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'fd:':
   Metadata:
     major_brand     : qt
@@ -383,6 +418,22 @@ At least one output file must be specified";
   Duration: 00:03:00.00, start: 0.000000, bitrate: 900 kb/s
   Stream #0:0: Audio: flac, 96000 Hz, stereo, s32 (24 bit)
   Stream #0:1: Video: mjpeg (Baseline), yuvj420p(pc, bt470bg/unknown/unknown), 500x500, 90k tbr, 90k tbn (attached pic)";
+
+    #[test]
+    fn without_the_video_chip_the_bits_fit_the_size_and_the_source() {
+        let bits = |told: &str| {
+            let way = Way { by_bits: true };
+            let words = order(Kind::Webm, Kind::Mp4, &Facts::read(told), 7, way).unwrap();
+            assert!(!words.contains(&"-q:v".to_owned()));
+            let at = words.iter().position(|word| word == "-b:v").unwrap();
+            words[at + 1].parse::<u32>().unwrap()
+        };
+        let film = FILM.replace("hevc (Main)", "vp9 (Main)");
+        assert_eq!(bits(&film), 9_331_200);
+        assert_eq!(bits(&film.replace("8213 kb/s", "1500 kb/s")), 3_000_000);
+        assert_eq!(bits(&film.replace("8213 kb/s", "N/A")), 9_331_200);
+        assert_eq!(bits(&film.replace("1920x1080", "64x48")), 300_000);
+    }
 
     #[test]
     fn what_ffmpeg_tells_is_read() {
@@ -433,7 +484,7 @@ At least one output file must be specified";
     #[test]
     fn a_video_whose_content_fits_is_only_copied_t16() {
         let film = Facts::read(FILM);
-        let words = |from, to, facts: &Facts| order(from, to, facts, 7).unwrap().join(" ");
+        let words = |from, to, facts: &Facts| order(from, to, facts, 7, CHIP).unwrap().join(" ");
         let mp4 = words(Kind::Mov, Kind::Mp4, &film);
         assert!(
             mp4.contains("-map 0:0 -map 0:1 -c:v copy -tag:v hvc1 -c:a copy")
@@ -451,14 +502,14 @@ At least one output file must be specified";
         let old = Facts::read(&FILM.replace("hevc", "mjpeg"));
         assert!(words(Kind::Avi, Kind::Mkv, &old).contains("-c copy -vf"));
         assert!(words(Kind::Mov, Kind::Gif, &film).contains("[0:0]fps=12"));
-        assert_eq!(order(Kind::Mov, Kind::Mp3, &film, 7), None);
-        assert_eq!(order(Kind::Mov, Kind::Pdf, &film, 7), None);
+        assert_eq!(order(Kind::Mov, Kind::Mp3, &film, 7, CHIP), None);
+        assert_eq!(order(Kind::Mov, Kind::Pdf, &film, 7, CHIP), None);
     }
 
     #[test]
     fn a_song_keeps_its_name_and_its_cover_and_not_its_buyer_cr38() {
         let song = Facts::read(SONG);
-        let words = |to| order(Kind::Flac, to, &song, 7).unwrap().join(" ");
+        let words = |to| order(Kind::Flac, to, &song, 7, CHIP).unwrap().join(" ");
         assert!(words(Kind::Wav).contains("-c:a pcm_s24le"));
         let m4a = words(Kind::M4a);
         assert!(m4a.contains(
@@ -469,6 +520,6 @@ At least one output file must be specified";
                 && !m4a.contains("somebody")
         );
         assert!(words(Kind::Mp4).contains("color=c=black"));
-        assert_eq!(order(Kind::Flac, Kind::Webm, &song, 7), None);
+        assert_eq!(order(Kind::Flac, Kind::Webm, &song, 7, CHIP), None);
     }
 }

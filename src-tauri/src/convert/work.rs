@@ -23,7 +23,7 @@ use super::{
     Part, Parts, estimate,
     list::{self, Held, Item, MOST},
     names::{fitting, move_in},
-    streams::{self, Facts},
+    streams::{self, Facts, Way},
 };
 #[cfg(target_os = "macos")]
 use crate::mac::closed::{self, Group};
@@ -953,7 +953,7 @@ impl Work {
                 .map(|word| (*word).to_owned())
                 .collect::<Vec<_>>()
         };
-        let mut words = first(&["-hide_banner", "-nostdin", "-fd", "3", "-i", "fd:"]);
+        let words = first(&["-hide_banner", "-nostdin", "-fd", "3", "-i", "fd:"]);
         let (child, group) = closed::start(&self.parts, Part::Ffmpeg, &words, input, None, "")
             .map_err(|_| unsupported())?;
         if !self.is_welcome(turn, one.id, group) {
@@ -967,31 +967,69 @@ impl Work {
             return Err(Lost::Because(Now::Damaged));
         }
         let threads = cores().saturating_sub(1).max(1);
-        words.extend(streams::order(from, to, &facts, threads).ok_or_else(unsupported)?);
-        words.extend(first(&[
-            "-progress",
-            "pipe:1",
-            "-stats_period",
-            "0.1",
-            "-loglevel",
-            "warning",
-            "-y",
-            "-fd",
-            "4",
-            "fd:",
-        ]));
-        let path = draft.0.join("result");
+        let mut way = Way::FIRST;
+        loop {
+            let mut words = words.clone();
+            words.extend(streams::order(from, to, &facts, threads, way).ok_or_else(unsupported)?);
+            words.extend(first(&[
+                "-progress",
+                "pipe:1",
+                "-stats_period",
+                "0.1",
+                "-loglevel",
+                "warning",
+                "-y",
+                "-fd",
+                "4",
+                "fd:",
+            ]));
+            let path = draft.0.join("result");
+            let (is_fine, errors) = self.run(turn, one, input, &words, &path, facts.seconds)?;
+            if errors.contains("No space left") {
+                return Err(Lost::Problem(Problem::Full));
+            }
+            if !way.by_bits && errors.contains("Error while opening encoder") {
+                let _ = fs::remove_file(&path);
+                way.by_bits = true;
+                continue;
+            }
+            let is_cut = [
+                "partial file",
+                "ended prematurely",
+                "Invalid data found",
+                "moov atom not found",
+            ]
+            .iter()
+            .any(|word| errors.contains(word));
+            return match (is_fine, is_cut) {
+                (true, false) if size_of(&path) > 0 => Ok(path),
+                (_, true) => Err(Lost::Because(Now::Damaged)),
+                _ => Err(unsupported()),
+            };
+        }
+    }
+
+    /// One run of FFmpeg: whether it ended well, and what it said.
+    fn run(
+        &self,
+        turn: u64,
+        one: &Outcome,
+        input: &File,
+        words: &[String],
+        path: &Path,
+        seconds: Option<f64>,
+    ) -> Result<(bool, String), Lost> {
         let output = OpenOptions::new()
             .read(true)
             .write(true)
             .create_new(true)
-            .open(&path);
+            .open(path);
         let output = output.map_err(|error| Lost::Problem(problem(&error)))?;
         let mut input = input;
         let _ = io::Seek::seek(&mut input, io::SeekFrom::Start(0));
         let (mut child, group) =
-            closed::start(&self.parts, Part::Ffmpeg, &words, input, Some(&output), "")
-                .map_err(|_| unsupported())?;
+            closed::start(&self.parts, Part::Ffmpeg, words, input, Some(&output), "")
+                .map_err(|_| Lost::Because(Now::Unsupported))?;
         if !self.is_welcome(turn, one.id, group) {
             let _ = child.wait();
             return Err(Lost::Ended);
@@ -1017,7 +1055,7 @@ impl Work {
             if let Some(time) = time.filter(|time| *time > last) {
                 last = time;
                 watch.lives();
-                if let Some(all) = facts.seconds.filter(|all| *all > 0.0) {
+                if let Some(all) = seconds.filter(|all| *all > 0.0) {
                     self.progress(turn, one.id, time / 1e6 / all);
                 }
             }
@@ -1025,22 +1063,7 @@ impl Work {
         let is_fine = child.wait().is_ok_and(|status| status.success());
         let errors = errors.join().unwrap_or_default();
         watch.end(self, turn)?;
-        if errors.contains("No space left") {
-            return Err(Lost::Problem(Problem::Full));
-        }
-        let is_cut = [
-            "partial file",
-            "ended prematurely",
-            "Invalid data found",
-            "moov atom not found",
-        ]
-        .iter()
-        .any(|word| errors.contains(word));
-        match (is_fine, is_cut) {
-            (true, false) if size_of(&path) > 0 => Ok(path),
-            (_, true) => Err(Lost::Because(Now::Damaged)),
-            _ => Err(unsupported()),
-        }
+        Ok((is_fine, errors))
     }
 
     fn leave(&self, turn: u64, id: u64) {

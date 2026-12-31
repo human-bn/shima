@@ -224,6 +224,18 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
     expect((await results()).every(([, note]) => /[KM]B$/.test(note))).toBe(true);
   }, 120000);
 
+  test("a video that is too large for the video chip is made anew without it, in its own size and pace (CR11)", async () => {
+    const { drop, choose, start, over, place } = await converter();
+    const path = join(newFolder(), "wall.webm");
+    film(path, 0.3, "4200x2400", "libvpx-vp9", "webm");
+    await drop([path], 1);
+    await choose("MP4");
+    await start();
+    await over(60000);
+    const [made] = readdirSync(place);
+    expect(told(join(place, made))).toMatch(/Video: h264.* 4200x2400.* 30 fps/);
+  }, 90000);
+
   test("a note that hides in the cover of a song or in the pictures of a video does not come along (CR38)", async () => {
     const { drop, choose, start, over, place, use } = await converter();
     const from = newFolder();
@@ -347,7 +359,7 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
     await start();
     await until(async () => (await results()).filter(([, note]) => / [KM]?B$/.test(note)).length, 4, 20000);
     renameSync(place, `${place} gone`);
-    await until(way, "Resume");
+    await until(way, "Resume", 20000);
     await pause(400);
     const lost = (await results()).findIndex(([, note]) => note === "Not saved");
     expect(lost).toBeGreaterThanOrEqual(4);
@@ -534,7 +546,7 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
       expect(readdirSync(at)).toContain("a.tiff");
     } finally {
       await program.stop();
-      execFileSync("hdiutil", ["detach", at, "-force"], { stdio: "ignore" });
+      execFileSync("hdiutil", ["detach", at, "-force"], { stdio: ["ignore", "ignore", "inherit"] });
     }
   }, 60000);
 });

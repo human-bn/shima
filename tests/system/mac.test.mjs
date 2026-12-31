@@ -174,6 +174,23 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     await behind.quit();
   }, 780000);
 
+  test("another brightness of the display wakes nothing and closes nothing (A96, A5)", async () => {
+    const program = await ready();
+    await program.ask({ do: "toggle" });
+    await until("the program can be seen", program.state, { visible: true });
+    await program.ask({ do: "toggle" });
+    await until("the window is no longer there", program.state, { present: false });
+    for (let step = 0; step < 20; step++) {
+      await program.ask({ do: "brightness" });
+      expect(await program.state()).toMatchObject({ present: false });
+    }
+    await program.ask({ do: "icon-press", right: true, control: false });
+    await until("the panel is open", program.state, { tray: true });
+    await program.ask({ do: "brightness" });
+    expect(await program.state()).toMatchObject({ tray: true });
+    await program.quit();
+  }, 60000);
+
   test("a list that grows and is cleared again and again leaves no memory (A96)", async () => {
     const { program, processes } = await opened(process.env.TEST_PROGRAM);
     await plainWishes(program);

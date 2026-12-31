@@ -105,11 +105,15 @@ All of them are repaired.
 11. **The panel told about results that you had already seen.**
 12. **A hidden note stayed in two kinds of results:** in the cover of a song and in the pictures of old camera videos. Both were only copied. They are now drawn anew.
 13. **In my tests:** One accepted two different endings of a full disk and is strict now. Another looked too early. One could not make its sample video, because I overloaded the video encoder of macOS with a trial at the same time.
+14. **No Intel Mac could make a video in H.264.** FFmpeg offers constant quality in the encoder of macOS only on Apple chips. The same fault hit every Mac with videos that are wider than 4,096 pixels, because they do not fit the video chip. Such videos now get a number of bits that suits their size, their pace and their source.
+15. **The closed program worked for seconds after the Mac woke up.** macOS reports every step of the brightness as a change of the displays, about 200 times after waking, and each time the program prepared its page anew. The right-click panel closed as well. The program now reacts only if the number, place, bar or scale of the displays has changed. This fault is older than this round.
 
 ## Changed tests
 
 | Test | Old | New | Reason |
 | --- | --- | --- | --- |
+| The file that could not be saved is in view (CR32) | It waits 5 seconds until pictures with 36 megapixels are finished | It waits 20 seconds, like its line before for the same pictures | No requirement names 5 seconds for such pictures, and a slow computer needs more |
+| The sample videos of the tests | They need a video chip | They are also made without one | The computers of GitHub have none |
 | Each app shows at most three details (A56) | It gives File Converter invented results, opens it, and expects them to leave | It tests the same with Juno. A new test does it with real results of File Converter. | The real File Converter now replaces invented details with its own |
 
 ## Decisions of mine

@@ -88,10 +88,10 @@ import { openSync } from "node:fs";
 const openRead = (path) => openSync(path, "r");
 
 /** A film whose picture moves, made with an older codec that has to be converted. */
-export function film(path, seconds = 3, size = "640x360", codec = "h264_videotoolbox") {
+export function film(path, seconds = 3, size = "640x360", codec = "h264_videotoolbox", form = "mp4") {
   const to = openSync(path, "w+");
   const filter = `color=c=blue:s=${size}:r=30:d=${seconds},rotate='t*2':c=red,format=yuv420p[v]`;
-  execFileSync(join(parts, "ffmpeg"), ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-filter_complex", filter, "-map", "[v]", "-c:v", codec, "-b:v", "2M", "-metadata", "title=A titration", "-metadata", "author=a secret name", "-metadata", "creation_time=2026-12-20T12:40:00Z", "-f", "mp4", "-fd", "3", "fd:"], { stdio: ["ignore", "ignore", "inherit", to] });
+  execFileSync(join(parts, "ffmpeg"), ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-filter_complex", filter, "-map", "[v]", "-c:v", codec, ...(codec.endsWith("_videotoolbox") ? ["-allow_sw", "1"] : []), "-b:v", "2M", "-metadata", "title=A titration", "-metadata", "author=a secret name", "-metadata", "creation_time=2026-12-20T12:40:00Z", "-f", form, "-fd", "3", "fd:"], { stdio: ["ignore", "ignore", "inherit", to] });
 }
 
 /** Puts files into a folder, also into folders inside of it. */

@@ -12,6 +12,8 @@ pub const MARK: &str = "test-entrance-is-open";
 #[serde(tag = "do", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum Request {
     State,
+    /// macOS tells that the displays have changed, as it does at every step of their brightness.
+    Brightness,
     Trial {
         order: Value,
     },

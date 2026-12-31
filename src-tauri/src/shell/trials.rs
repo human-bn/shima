@@ -230,6 +230,11 @@ mod only_here {
         json!({ "pressed": ask(app, move |_| icon::press(right, control)) })
     }
 
+    pub fn brightness(app: &AppHandle) -> Value {
+        ask(app, |_| icon::brightness());
+        Value::Null
+    }
+
     pub fn secret(app: &AppHandle, store: Option<&str>) -> Value {
         use crate::mac::secrets;
         let service = system::service(&app.config().identifier);
@@ -369,6 +374,10 @@ mod only_here {
     pub fn wishes(_: &AppHandle, _: Option<bool>, _: Option<bool>) {}
 
     pub fn press_icon(_: &AppHandle, _: bool, _: bool) -> Value {
+        missing()
+    }
+
+    pub fn brightness(_: &AppHandle) -> Value {
         missing()
     }
 
@@ -561,6 +570,7 @@ pub fn open_entrance(app: AppHandle) {
             }
             Request::Copied => json!({ "text": only_here::copied(&app) }),
             Request::Icon => only_here::describe_icon(&app),
+            Request::Brightness => only_here::brightness(&app),
             Request::Open { longer, spot } => only_here::time_opening(&app, longer, spot),
             Request::Hold {
                 moment,
