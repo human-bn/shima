@@ -158,30 +158,65 @@ function useFresh() {
   return fresh;
 }
 
+/** Lets a part grow or shrink from the height of the one that stood in its place. */
+function useHeight(part: React.RefObject<HTMLElement | null>, before: React.RefObject<number>) {
+  useLayoutEffect(() => {
+    const own = part.current;
+    if (!own) return;
+    const [from, to] = [before.current, own.offsetHeight];
+    if (from && from !== to && times.medium)
+      own.animate([{ height: `${from}px`, overflow: "hidden" }, { height: `${to}px`, overflow: "hidden" }], { duration: times.medium, easing: `cubic-bezier(${look.curve.join(",")})` });
+    return () => {
+      before.current = own.offsetHeight;
+    };
+  }, [part, before]);
+}
+
 function Asked({ question, edits, ways }: { question: Question; edits: boolean; ways: Ways }) {
-  const fresh = useFresh();
+  const height = useRef(0);
   return (
     <>
       {question.pictures.map((selection) => (
         <Card key={selection.id} selection={selection} sent />
       ))}
       {edits ? (
-        <Edit question={question} ways={ways} />
+        <Edit question={question} before={height} ways={ways} />
       ) : (
-        <div className="said said-user" data-fresh={fresh}>
-          <div className="bubble">{question.text}</div>
-          <div className="message-tools">
-            <CopyButton className="message-tool" label={chat.copy} text={question.text} />
-            <Tool icon="edit" label={chat.edit} onPress={ways.by && ways.online ? () => ways.onEdit(question.id) : undefined} />
-          </div>
-        </div>
+        <Bubble question={question} before={height} ways={ways} />
       )}
     </>
   );
 }
 
+interface Bubbles {
+  question: Question;
+  /** The height of what stood here before. */
+  before: React.RefObject<number>;
+  ways: Ways;
+}
+
+function Bubble({ question, before, ways }: Bubbles) {
+  const fresh = useFresh();
+  const part = useRef<HTMLDivElement>(null);
+  const [back] = useState(() => before.current > 0);
+  useHeight(part, before);
+  return (
+    <div className="said said-user" data-fresh={fresh && !back}>
+      <div ref={part} className="bubble">
+        {question.text}
+      </div>
+      <div className="message-tools">
+        <CopyButton className="message-tool" label={chat.copy} text={question.text} />
+        <Tool icon="edit" label={chat.edit} onPress={ways.by && ways.online ? () => ways.onEdit(question.id) : undefined} />
+      </div>
+    </div>
+  );
+}
+
 /** A question back in its bubble. Sending it deletes everything after it. */
-function Edit({ question, ways }: { question: Question; ways: Ways }) {
+function Edit({ question, before, ways }: Bubbles) {
+  const part = useRef<HTMLDivElement>(null);
+  useHeight(part, before);
   const [text, setText] = useState(question.text);
   const field = useRef<HTMLTextAreaElement>(null);
   const { online, by, onEdit, onSend } = ways;
@@ -193,9 +228,9 @@ function Edit({ question, ways }: { question: Question; ways: Ways }) {
   };
   useLayer(true, ".edit", () => onEdit(null), false);
   useEffect(() => {
-    const part = field.current;
-    part?.focus();
-    part?.setSelectionRange(part.value.length, part.value.length);
+    const own = field.current;
+    own?.focus();
+    own?.setSelectionRange(own.value.length, own.value.length);
   }, []);
   const press = (event: KeyboardEvent) => {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -204,7 +239,7 @@ function Edit({ question, ways }: { question: Question; ways: Ways }) {
   };
   return (
     <div className="said edited">
-      <div className="edit">
+      <div ref={part} className="edit">
         <Field field={field} text={text} hint={chat["edit-question"]} onChange={setText} onKeyDown={press} />
         <div className="edit-buttons">
           <Button look="compact" onPress={() => onEdit(null)}>

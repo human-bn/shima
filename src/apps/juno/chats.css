@@ -280,3 +280,11 @@
 .said:has(> .waits:only-child):not(:last-child) {
   margin-bottom: calc(var(--said-gap) + var(--space-3) + var(--dot) - var(--line));
 }
+
+.edit {
+  box-sizing: border-box;
+}
+
+.talk-list {
+  animation: fade-in var(--medium) var(--curve) backwards;
+}
