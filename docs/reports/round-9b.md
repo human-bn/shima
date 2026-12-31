@@ -46,7 +46,19 @@ JR26, JR46 to JR48, JR57 to JR62, JR65, JR69, and JR27 to JR34 for the other thr
 
 @@NUMBERS@@
 
-@@BOARDS@@
+## Boards beside the program
+
+![Board and program: the empty field, a typed key, and a key of an unknown form](round-9b-boards-1.png)
+
+![Board and program: checking, rejected, no internet, and saved keys](round-9b-boards-2.png)
+
+![Board and program: the model selector with its lists and its search](round-9b-boards-3.png)
+
+![Board and program: a model without effort, a deleted key, and a model that is gone](round-9b-boards-4.png)
+
+As in round 9a, my pictures show only the page, without the glass of macOS. I measured every part of 19 boards. All positions, sizes and colors agree within one point. The board JunoModelWin belongs to Windows and was not compared.
+
+**One difference is Google's own look.** On the board JunoGoogle, the suggestions are small buttons without a ground. Google delivers them with a dark or a light ground of its own, and its terms forbid to change it. Their place and the distances are those of the board.
 
 ## Failures
 
