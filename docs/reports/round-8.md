@@ -28,7 +28,7 @@ Tested on this Mac: MacBook Pro M1, 16 GB, macOS 26.5.2, one display of 1440 × 
 | --- | --- |
 | Unit tests and checks of the project | 68 of 70 pass here. The other two need a network that does not break off, and they pass on GitHub. |
 | Rust tests | 114 of 114 |
-| Window tests on this Mac | 172 of 177 pass. Five need the keys Option Shift S, which your open Shima holds (see Failures). |
+| Window tests on this Mac | 171 of 176 pass, and one more exists only for Windows. Five need the keys Option Shift S, which your open Shima holds (see Failures). |
 | Tests of selecting | 17 of 17, with one for each requirement of this round |
 | GitHub | See Failures. |
 
