@@ -38,7 +38,7 @@ CR1 to CR38, A47, A48 and T16.
 | New window tests | 19 of 19, repeated after the last change |
 | All window tests, release version | 244 of 253 passed in the last complete run, and one more exists only for Windows. Of the other nine, five need the keys Option Shift S, which your open Shima holds. Two test the public version and pass with the finished bundle. One found failure 9 and passes since its repair. One failed because of my trial with the video encoder (13) and passes now. After this run, I changed only failure 9 and the movements, and repeated the tests of File Converter. |
 | Every type into every type | 274 of 280. The other six are videos without sound that should become sound. |
-| Results examined by other programs | 274 of 274 can be opened and have the right size, colors and length, and no hidden name or place. |
+| Results examined by other programs | 274 of 274 can be opened and have the right size and length, and no hidden name or place. The colors agree, except in eight results from CMYK pictures without a color profile and in one PDF from a transparent picture. There, both programs mix the colors differently. |
 | 50 damaged files | 36 turn red. The other 14 can still be read to their end, see the decisions. |
 | Inside of the bundle of macOS | The first ten tests of File Converter pass there. |
 | Windows | The code is checked for Windows without a warning. |
