@@ -67,7 +67,7 @@ export function Suggestions({ drawn }: { drawn: string[] }) {
   };
   return (
     <div className="suggestions" style={{ height }}>
-      <iframe ref={frame} title={texts.chat.suggestions} tabIndex={-1} sandbox="allow-same-origin" referrerPolicy="no-referrer" srcDoc={`<!doctype html><body style="margin:0;overflow:hidden">${drawn.join("")}`} />
+      <iframe ref={frame} title={texts.chat.suggestions} tabIndex={-1} sandbox="allow-same-origin" referrerPolicy="no-referrer" srcDoc={`<!doctype html><meta name="color-scheme" content="light dark"><body style="margin:0;overflow:hidden">${drawn.join("")}`} />
       <div className="suggestions-cover" onClick={click} onMouseMove={point} onWheel={scroll} />
     </div>
   );

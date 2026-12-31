@@ -491,6 +491,10 @@
   }
 }
 
+.sources + .suggestions {
+  margin-top: calc(var(--space-1) - var(--space-3));
+}
+
 .suggestions-cover {
   position: absolute;
   inset: 0;
