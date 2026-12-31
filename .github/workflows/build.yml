@@ -54,6 +54,8 @@ jobs:
       - run: rustup toolchain install $RUST --profile minimal --component clippy && rustup default $RUST
       - if: runner.os == 'macOS'
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - if: runner.os == 'macOS'
+        run: sudo mdutil -a -i off
       - run: npm ci
       - run: npm run page
       - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
