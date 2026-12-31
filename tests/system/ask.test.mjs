@@ -32,7 +32,8 @@ async function juno(answer, settings = {}) {
   const { use, words, until } = one;
   const ask = (text) => use({ click: box }, { value: text, into: box }, { press: "Enter" });
   const over = () => until(async () => (await use({ look: "parts", of: ".said-model" }))[0].at(-1)?.over, "true", 10000);
-  const said = () => words(".reply");
+  // A text that is still written can end with a space.
+  const said = async () => (await words(".reply")).map((text) => text.trim());
   const failed = () => words(".failed-text");
   return { ...one, server, folder, ask, over, said, failed };
 }
@@ -69,11 +70,11 @@ test("the connection opens with the first typed sign, and nothing is sent with i
   });
   await pause(300);
   expect(server.requests).toEqual([]);
-  await use({ click: box }, { type: ["W"] });
+  await use({ click: box }, { value: "W", into: box });
   await until(() => server.requests.length, 1);
   const [{ method, headers, text }] = server.requests;
   expect([method, text, headers["x-api-key"]]).toEqual(["HEAD", "", undefined]);
-  await use({ type: ["h", "y"] }, { wait: 200 });
+  await use({ value: "Why", into: box }, { wait: 200 });
   expect(server.requests).toHaveLength(1);
 }, 60000);
 
@@ -92,7 +93,7 @@ test("dots wait for the first word, and a globe shows the search (JR35, JR40)", 
     source("Polyprotic acids", "https://www.openstax.org/x");
     end();
   });
-  const waits = async () => (await use({ look: "parts", of: ".waits" }, { look: "parts", of: ".waits > .icon" })).map((all) => all.length);
+  const waits = async () => (await use({ look: "parts", of: ".waits" }, { look: "parts", of: '.waits-globe[data-seen="true"]' })).map((all) => all.length);
   await ask("Why are there two jumps?");
   await until(waits, [1, 0]);
   await until(() => go.length, 1);
@@ -103,7 +104,13 @@ test("dots wait for the first word, and a globe shows the search (JR35, JR40)", 
   await over();
   expect(await waits()).toEqual([0, 0]);
   expect(await words(".sources-line")).toEqual(["2 sources"]);
+  expect(await words(".source-host")).toEqual([]);
+  await use({ focus: ".sources-line" }, { wait: 200 });
   expect(await words(".source-host")).toEqual(["en.wikipedia.org", "openstax.org"]);
+  const list = async () => (await use({ look: "parts", of: ".sources-list" }))[0][0].open;
+  expect(await list()).toBe("true");
+  await use({ focus: box });
+  await until(list, "false");
 }, 60000);
 
 test("Stop ends the answer at the provider at once and keeps its text (JR23)", async () => {
@@ -232,21 +239,40 @@ test("Copy gives the Markdown, and Retry deletes everything after its answer (JR
   expect((await words(".reply"))[0]).toMatch(/^Answer 4/);
 }, 60000);
 
-test("an answer goes on in the closed program, and the panel leads to it (A16)", async () => {
+test("an answer goes on in the closed program, and the panel leads to it (A55, JR35)", async () => {
   const go = [];
-  const { ask, close, program, until, said, words, open } = await juno(async ({ text, end }) => {
+  const { ask, close, program, until, said, words, open, use } = await juno(async ({ text, end }) => {
     text("The first half ");
     await new Promise((resolve) => go.push(resolve));
     text("and the second.");
     end();
   });
-  const details = async () => (await program.state()).facts.details.juno ?? [];
+  const details = async () => ((await program.state()).facts.details.juno ?? []).map(({ kind, value }) => [kind, value]);
   await ask("Where?");
   await until(said, ["The first half"]);
   await close();
-  expect(await details()).toMatchObject([{ kind: "working" }]);
+  expect(await details()).toEqual([["working", undefined]]);
   go.shift()();
-  await until(async () => (await details()).map(({ kind, value }) => [kind, value]), [["done", "Answered"]]);
+  await until(details, [["done", "Answered"]]);
+  await program.ask({ do: "right-click" });
+  await until(() => words(".tray .tray-row .tray-text"), ["Where?"]);
+  await use({ click: ".tray .tray-row" });
+  await expect.poll(program.state).toMatchObject({ open: true, tray: false });
+  await until(() => words(".bubble"), ["Where?"]);
+  await until(said, ["The first half and the second."]);
+  await until(details, []);
+  // The next opening is a new chat again (A15).
+  await close();
   await open();
   await until(() => words(".bubble"), []);
+}, 60000);
+
+test("an opening during an answer shows that answer", async () => {
+  const { ask, close, open, until, said, words } = await juno(async ({ text }) => text("Still writing "));
+  await ask("Where?");
+  await until(said, ["Still writing"]);
+  await close();
+  await open();
+  expect(await words(".bubble")).toEqual(["Where?"]);
+  await until(said, ["Still writing"]);
 }, 60000);

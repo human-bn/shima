@@ -137,7 +137,7 @@ test("an input with 300 characters scrolls, and its hidden side fades (MR7)", as
 test("Undo and Redo cover every kind of change (MR8)", async () => {
   const { use, texts } = await math();
   await use({ type: "k=2" }, { press: "Enter" }, { type: "3k" }, settle);
-  await use({ click: ".delete", at: 0 }, settle);
+  await use({ click: ".line-delete", at: 0 }, settle);
   expect(await texts()).toEqual(["3k"]);
   await use({ press: "z", with: command }, settle);
   expect(await texts()).toEqual(["k=2", "3k"]);
