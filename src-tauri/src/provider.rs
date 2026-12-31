@@ -10,8 +10,10 @@ use crate::events::Events;
 pub mod chatgpt;
 pub mod claude;
 pub mod gemini;
+pub mod lmstudio;
 pub mod mistral;
 pub mod models;
+pub mod ollama;
 
 use models::{Lines, Model};
 
@@ -31,10 +33,19 @@ pub enum Name {
     Chatgpt,
     Gemini,
     Mistral,
+    Ollama,
+    LmStudio,
 }
 
 impl Name {
+    /// The providers that need a key.
     pub const ALL: [Self; 4] = [Self::Claude, Self::Chatgpt, Self::Gemini, Self::Mistral];
+    /// The programs that run a model on this computer.
+    pub const LOCAL: [Self; 2] = [Self::Ollama, Self::LmStudio];
+
+    pub fn is_local(self) -> bool {
+        Self::LOCAL.contains(&self)
+    }
 
     pub fn word(self) -> &'static str {
         match self {
@@ -42,6 +53,8 @@ impl Name {
             Self::Chatgpt => "chatgpt",
             Self::Gemini => "gemini",
             Self::Mistral => "mistral",
+            Self::Ollama => "ollama",
+            Self::LmStudio => "lm-studio",
         }
     }
 
@@ -52,6 +65,8 @@ impl Name {
             Self::Chatgpt => Box::new(chatgpt::Chatgpt::at(server)),
             Self::Gemini => Box::new(gemini::Gemini::at(server)),
             Self::Mistral => Box::new(mistral::Mistral::at(server)),
+            Self::Ollama => Box::new(ollama::Ollama::at(server)),
+            Self::LmStudio => Box::new(lmstudio::LmStudio::at(server)),
         }
     }
 }
@@ -124,6 +139,8 @@ pub enum News {
     Source(Source),
     /// The search suggestions of Google, as Google draws them.
     Suggestions(String),
+    /// The model works, and there is nothing to show.
+    Alive,
     End(End),
 }
 
@@ -152,6 +169,8 @@ pub enum Failure {
     Large,
     /// The provider cannot read a picture of the question.
     Picture,
+    /// The program of a local model does not answer.
+    Down,
 }
 
 pub trait Provider: Sync {
@@ -169,6 +188,14 @@ pub trait Provider: Sync {
     /// The models that can answer a question of Juno.
     fn models(&self, list: &[u8]) -> Option<Vec<Model>>;
     fn lines(&self) -> Lines;
+    /// How much of the room is kept free for the answer.
+    fn answer(&self, _room: u64) -> u64 {
+        LONGEST_ANSWER.into()
+    }
+    /// What it means if nobody answers at all.
+    fn away(&self) -> Failure {
+        Failure::Lost
+    }
 }
 
 pub type Headers = Vec<(&'static str, String)>;
@@ -194,6 +221,15 @@ struct Stream<T> {
     events: Events,
     ended: bool,
     hears: T,
+}
+
+impl<T: Default> Stream<T> {
+    fn of_lines() -> Self {
+        Self {
+            events: Events::of_lines(),
+            ..Self::default()
+        }
+    }
 }
 
 impl<T: Hears> Reader for Stream<T> {
@@ -250,6 +286,62 @@ impl Speech {
     }
 }
 
+/// What a local model thinks. Some programs write it in front of the answer, between these two words.
+#[derive(Default)]
+struct Thoughts {
+    held: String,
+    stage: Stage,
+}
+
+#[derive(Default, PartialEq)]
+enum Stage {
+    #[default]
+    Start,
+    Inside,
+    Over,
+}
+
+impl Thoughts {
+    const BEGIN: &str = "<think>";
+    const END: &str = "</think>";
+
+    /// Gives back what the user may see.
+    fn take(&mut self, text: &str) -> String {
+        if self.stage == Stage::Over {
+            return text.into();
+        }
+        self.held.push_str(text);
+        if self.stage == Stage::Start {
+            let start = self.held.trim_start();
+            if let Some(rest) = start.strip_prefix(Self::BEGIN) {
+                self.held = rest.into();
+                self.stage = Stage::Inside;
+            } else if Self::BEGIN.starts_with(start) {
+                return String::new();
+            } else {
+                self.stage = Stage::Over;
+                return self.rest();
+            }
+        }
+        let Some((_, rest)) = self.held.split_once(Self::END) else {
+            return String::new();
+        };
+        self.held = rest.trim_start().into();
+        self.stage = Stage::Over;
+        self.rest()
+    }
+
+    /// What was held back for nothing, because the answer ended.
+    fn rest(&mut self) -> String {
+        let rest = std::mem::take(&mut self.held);
+        if self.stage == Stage::Inside {
+            String::new()
+        } else {
+            rest
+        }
+    }
+}
+
 fn tell_source(source: &Value, tell: &mut dyn FnMut(News)) {
     if let Some(address) = source["url"].as_str() {
         let title = source["title"].as_str().filter(|title| !title.is_empty());
@@ -288,22 +380,23 @@ const BYTES_OF_A_TOKEN: u64 = 2;
 /// Every message needs a few tokens for itself.
 const FRAME: u64 = 8;
 
+fn words(text: &str) -> u64 {
+    (text.len() as u64).div_ceil(BYTES_OF_A_TOKEN)
+}
+
+fn weight_of(message: &Message, provider: &dyn Provider) -> u64 {
+    let pictures = message.pictures.iter().map(|one| provider.weight(one));
+    words(&message.text) + pictures.sum::<u64>() + FRAME
+}
+
 /// A chat that is too long leaves out its oldest pictures first, and then its oldest questions with their
 /// answers. The newest question always stays whole.
 pub fn fit(chat: &mut Chat, provider: &dyn Provider) {
-    let words = |text: &str| (text.len() as u64).div_ceil(BYTES_OF_A_TOKEN);
-    let weigh = |message: &Message| {
-        let pictures: u64 = message
-            .pictures
-            .iter()
-            .map(|one| provider.weight(one))
-            .sum();
-        words(&message.text) + pictures + FRAME
-    };
+    let weigh = |message: &Message| weight_of(message, provider);
     let room = chat
         .model
         .room
-        .saturating_sub(u64::from(LONGEST_ANSWER) + words(INSTRUCTIONS));
+        .saturating_sub(provider.answer(chat.model.room) + words(INSTRUCTIONS));
     let mut all: u64 = chat.messages.iter().map(weigh).sum();
     let newest = chat.messages.len().saturating_sub(1);
     for message in &mut chat.messages[..newest] {
@@ -377,6 +470,7 @@ pub mod tests {
                 "capabilities": { "completion_chat": chats, "vision": true, "reasoning": true, "function_calling": true } })
         };
         let list = match name {
+            Name::Ollama | Name::LmStudio => json!({ "models": [] }),
             Name::Claude => json!({ "data": [
                 claude("claude-sonnet-5-6", "Claude Sonnet 5.6", "2026-12-02", true),
                 claude("claude-opus-5-6", "Claude Opus 5.6", "2026-12-03", true),
@@ -426,6 +520,21 @@ pub mod tests {
     }
 
     /// Writes events as a provider sends them.
+    /// The visible text of a whole stream, when it searches, and how it ends.
+    pub fn hear(provider: &dyn Provider, stream: &str) -> (String, Vec<bool>, Option<End>) {
+        let mut reader = provider.reader();
+        let (mut text, mut searches, mut end) = (String::new(), Vec::new(), None);
+        for piece in stream.as_bytes().chunks(7) {
+            assert!(reader.read(piece, &mut |news| match news {
+                News::Text(more) => text.push_str(&more),
+                News::Searches(one) => searches.push(one),
+                News::End(last) => end = Some(last),
+                _ => {}
+            }));
+        }
+        (text, searches, end)
+    }
+
     pub fn stream(events: &[Value]) -> String {
         events
             .iter()
@@ -452,6 +561,7 @@ pub mod tests {
                 says(From::User, "And why?"),
             ]);
             let field = match name {
+                Name::Ollama | Name::LmStudio => "messages",
                 Name::Claude => "messages",
                 Name::Chatgpt | Name::Gemini => "input",
                 Name::Mistral => "inputs",

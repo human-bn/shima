@@ -36,7 +36,15 @@ interface Ways {
   onSend: (id: number, text: string) => void;
 }
 
+/** A line at the end of the chat that says why nobody can be asked now, with the button that helps. */
+export interface Notice {
+  text: string;
+  button: string;
+  press: () => void;
+}
+
 interface Props extends Ways {
+  notice: Notice | null;
   messages: Message[];
   /** Questions that wait for the running answer. */
   queue: Question[];
@@ -48,7 +56,7 @@ interface Props extends Ways {
 }
 
 /** The messages of a chat, and below them the selections that wait. */
-export function Talk({ messages, queue, waiting, edits, seen, children, ...ways }: Props) {
+export function Talk({ messages, queue, waiting, edits, seen, notice, children, ...ways }: Props) {
   const talk = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const { list, show } = useSources(talk);
@@ -106,7 +114,7 @@ export function Talk({ messages, queue, waiting, edits, seen, children, ...ways 
   }, []);
 
   // A new question and a new selection always stand at the end of what is seen.
-  const count = messages.length + queue.length + waiting.length;
+  const count = messages.length + queue.length + waiting.length + Number(notice !== null);
   const before = useRef(count);
   useLayoutEffect(() => {
     if (count > before.current) {
@@ -128,6 +136,15 @@ export function Talk({ messages, queue, waiting, edits, seen, children, ...ways 
           {waiting.map((selection) => (
             <Card key={selection.id} selection={selection} />
           ))}
+          {notice && (
+            <div className="failed notice" role="alert">
+              <Icon name="warning" />
+              <span className="failed-text">{notice.text}</span>
+              <button type="button" className="part failed-button" onClick={notice.press}>
+                {notice.button}
+              </button>
+            </div>
+          )}
         </div>
       </div>
       {children}
@@ -388,13 +405,13 @@ function Repair({ answer, waits, ways: { online, by, onSettings, onSelect } }: {
   if (why === "large") return null;
   const repairs = {
     key: { text: chat["open-settings"], press: () => (repaired(["key"]), onSettings()) },
-    credit: { text: chat["add-credit"], press: () => (repaired(["credit"]), void openLink(credit[provider])) },
+    credit: { text: chat["add-credit"], press: () => (repaired(["credit"]), void openLink(credit[provider] ?? "")) },
     model: { text: chat["select-model"], press: onSelect },
   };
   const repair = why === "key" || why === "credit" || why === "model" ? repairs[why] : null;
   const again = () => by && retry(answer.id, by);
   return (
-    <button type="button" className="part failed-button" disabled={!online || waits || (!repair && !by)} onClick={repair?.press ?? again}>
+    <button type="button" className="part failed-button" disabled={(!online && why !== "down") || waits || (!repair && !by)} onClick={repair?.press ?? again}>
       {why === "credit" && <Icon name="outside" />}
       {repair?.text ?? chat.retry}
     </button>

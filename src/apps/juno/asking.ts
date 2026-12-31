@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
-import type { Provider } from "../../apps";
 import { keep, kept, whenEmpty } from "../../parts";
-import { arrived, type Failure } from "../../providers";
+import { arrived, type Failure, type Maker } from "../../providers";
 import { library } from "../../system/bridge";
 import texts from "../../texts.json";
 import type { Chosen } from "./choosing";
@@ -25,7 +24,7 @@ export interface Answer {
   id: number;
   from: "model";
   text: string;
-  provider: Provider;
+  provider: Maker;
   searches: boolean;
   sources: Source[];
   /** The search suggestions of Google, as Google draws them. Google does not allow to save them. */
@@ -203,8 +202,12 @@ export function send(text: string, pictures: Selection[], by: Chosen) {
   else answerTo(now, question, by);
 }
 
+let decide = (chat: Chat): Chosen | null => chat.chosen;
+/** Who answers a question that has waited. The user can have changed the source of the answers since then. */
+export const decideBy = (next: typeof decide) => void (decide = next);
+
 /** The first question that waits is asked. */
-function goOn(chat: Chat, by: Chosen | null = chat.chosen) {
+function goOn(chat: Chat, by: Chosen | null = decide(chat)) {
   const [question, ...waiting] = chat.waiting;
   if (!question || !by || isRunning(chat.messages)) return;
   const next = change(chat.id, (one) => ({ ...one, waiting }));

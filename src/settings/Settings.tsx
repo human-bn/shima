@@ -46,7 +46,7 @@ export function Settings({ facts, open, tab, item, onTab, onDone, onDelete }: Pr
         <div className="pages">
           {tabs.map((id) => (
             <Page key={id} seen={id === tab} item={id === tab ? item : null}>
-              {id === GENERAL ? <General facts={facts} onDelete={() => onDelete(null)} /> : <AppTab app={id} own={facts.settings.own[id] ?? {}} models={facts.models} seen={open && id === tab} onDelete={onDelete} />}
+              {id === GENERAL ? <General facts={facts} onDelete={() => onDelete(null)} /> : <AppTab app={id} own={facts.settings.own[id] ?? {}} facts={facts} seen={open && id === tab} onDelete={onDelete} />}
             </Page>
           ))}
         </div>

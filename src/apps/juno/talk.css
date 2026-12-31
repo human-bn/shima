@@ -303,6 +303,11 @@
   }
 }
 
+.failed.notice {
+  flex: none;
+  animation: fade-in var(--small) var(--curve) backwards;
+}
+
 .failed[data-stopped="true"] {
   background: var(--control-color);
 

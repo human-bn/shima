@@ -6,7 +6,7 @@ const values = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|(?<![\w.-])\d*\.?\d+(px|ms|
 const plain = (content) => content.replaceAll(/\/\*[\s\S]*?\*\//g, "");
 
 /** What an app may use of the program: the shared parts, looks and texts, and its own interface. */
-const shared = ["apps", "icons", "keys", "look.json", "parts", "parts/long", "providers", "system/bridge", "texts.json", "times"].map((name) => `../../${name}`);
+const shared = ["apps", "icons", "keys", "look.json", "parts", "parts/long", "providers", "source", "system/bridge", "texts.json", "times"].map((name) => `../../${name}`);
 
 export const typed = (path, content) =>
   [...plain(content).matchAll(values)].map(([value]) => `${path} types ${value} itself`);

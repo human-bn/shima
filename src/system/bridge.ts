@@ -22,6 +22,13 @@ export const chooseKeys = <Keys>(keys: Keys) => invoke<boolean>("choose_keys", {
 export const submitKey = <Provider, Failure>(provider: Provider, key: string) => invoke<Failure | null>("submit_key", { provider, key });
 export const deleteKey = <Provider>(provider: Provider) => void invoke("delete_key", { provider });
 
+/** Looks for local models, also at an address that the user typed. Tells whether a program runs. */
+export const lookLocal = (address: string | null, web: boolean) => invoke<boolean>("look_local", { address, web });
+export const chooseLocal = (chosen: { provider: string; model: string }, setup = false) => invoke<void>("choose_local", { chosen, setup });
+export const signIn = () => void invoke("sign_in");
+/** The model in use reads only text, so nothing can be selected. */
+export const setBlind = (blind: boolean) => void invoke("set_blind", { blind });
+
 export const drawTray = (turn: number, height: number) => void invoke("draw_tray", { run: turn, height });
 export const closeTray = () => void invoke("close_tray");
 export const chooseTray = <Choice>(choice: Choice) => void invoke("choose_tray", { choice });

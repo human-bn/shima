@@ -11,6 +11,7 @@ mod gate;
 mod graph;
 mod keyring;
 mod keys;
+mod local;
 #[cfg_attr(windows, allow(dead_code))]
 mod look;
 #[cfg(target_os = "macos")]

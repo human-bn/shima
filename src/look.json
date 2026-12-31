@@ -201,7 +201,8 @@
     "copied": 200,
     "follow": 50,
     "frame": 8,
-    "content": 40
+    "content": 40,
+    "look-again": 2000
   },
   "speeds": {
     "slow": [
@@ -435,6 +436,11 @@
     "key-free": 26,
     "key-free-end": 10,
     "key-remove-side": 7,
+    "local-open-side": 6,
+    "local-menu": 208,
+    "setup-source": 40,
+    "setup-model": 34,
+    "setup-model-up": 8,
     "note-line": 16,
     "note-up": 4,
     "option": 28,

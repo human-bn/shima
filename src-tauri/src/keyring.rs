@@ -162,12 +162,19 @@ pub struct Held {
 }
 
 impl Held {
+    /// Reading the keys takes a moment. Until then, the file tells whose keys there are.
     pub fn new(folder: &Path, service: String) -> Self {
+        let store = Store::new(folder, "models", FORM);
+        let saved = store.load(|_, _| None).unwrap_or_default();
         Self {
             safe: Safe::new(folder, service),
-            store: Store::new(folder, "models", FORM),
-            all: Mutex::default(),
+            store,
+            all: Mutex::new(saved),
         }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.lock().is_empty()
     }
 
     fn lock(&self) -> MutexGuard<'_, Vec<Entry>> {

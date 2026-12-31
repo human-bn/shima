@@ -1,16 +1,17 @@
 import { type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ViewProps } from "../../apps";
 import { Icon } from "../../icons";
+import look from "../../look.json";
 import { Button, Fade, Prompt } from "../../parts";
-import { library, setupStep } from "../../system/bridge";
+import { library, lookLocal, setupStep } from "../../system/bridge";
 import texts from "../../texts.json";
-import { begin, chat as now, closed, edit, fork, isRunning, nameFor, opened, remove, repaired, send, stop, use, useChat, watch, write } from "./asking";
+import { begin, chat as now, closed, edit, fork, isRunning, nameFor, opened, remove, repaired, send, spoken, stop, use, useChat, watch, write } from "./asking";
 import { Chats } from "./Chats";
-import { answerer, choose as chooseModel, useChosen } from "./choosing";
+import { answersOf, choose as chooseModel, useChosen } from "./choosing";
 import { Field } from "./Field";
 import { Selector } from "./Selector";
 import { choose, clear, isEmpty, takeAll, useSelecting } from "./selecting";
-import { Talk } from "./Talk";
+import { type Notice, Talk } from "./Talk";
 
 const { setup, select: selecting, chat: words } = texts;
 const { ask } = library("juno");
@@ -34,8 +35,9 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
   const { messages, waiting, temporary } = chat;
   const online = useOnline();
   const last = useChosen();
-  const chosen = chat.chosen ?? last;
-  const by = answerer(facts.models, chosen);
+  const { here, by, down } = answersOf(facts, chat.chosen, last);
+  // A model on this computer needs no internet, but its program has to run.
+  const ready = here ? !down : online;
   const [selects, setSelects] = useState(false);
   const [menu, setMenu] = useState(false);
   const [edits, setEdits] = useState<number | null>(null);
@@ -46,6 +48,17 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
   const allowed = facts.recording === "allowed";
   const count = list.length;
   const running = isRunning(messages);
+  const sees = by?.is.sees ?? true;
+  const isBlind = !sees && (count > 0 || messages.some((one) => one.from === "user" && one.pictures.length > 0));
+
+  useEffect(() => {
+    if (!here || !seen) return;
+    void lookLocal(null, false);
+    if (!down) return;
+    // Both are off until the program answers again.
+    const timer = setInterval(() => void lookLocal(null, false), look.times["look-again"]);
+    return () => clearInterval(timer);
+  }, [here, seen, down]);
 
   const wanted = useRef(item);
   wanted.current = item;
@@ -76,8 +89,9 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
   }, [id]);
   useEffect(() => {
     watch(seen);
-    if (seen && allowed && isEmpty() && !now().messages.length) choose("box");
-  }, [seen, allowed, id]);
+    if (seen && allowed && sees && isEmpty() && !now().messages.length) choose("box");
+    if (seen && !sees) choose(null);
+  }, [seen, allowed, sees, id]);
 
   const before = useRef(count);
   useEffect(() => {
@@ -87,16 +101,16 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
 
   const type = (next: string) => {
     if (next && !text && by) {
-      const { provider } = by;
-      void ask({ do: "connect", provider });
+      const { provider, model } = by;
+      void ask({ do: "connect", question: { provider, model, messages: here ? spoken(messages) : [], temporary } });
     }
     setText(next);
     write(next);
   };
   const go = () => {
-    if (!by || !online || (!text.trim() && !count)) return;
+    if (!by || !ready || isBlind || (!text.trim() && !count)) return;
     // From now on, another key never answers by itself in the place of this one.
-    if (!last) {
+    if (!last && !here) {
       const { provider, model } = by;
       chooseModel({ provider, model });
     }
@@ -123,6 +137,13 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
   const hint = count === 1 ? words["this-selection"] : count > 1 ? words["these-selections"] : asked ? words["follow-up"] : words.anything;
   const [icon, label] = temporary ? (["close", words["end-temporary"]] as const) : asked ? (["new-chat", words.new] as const) : (["temporary", words.temporary] as const);
   const prompt = texts.prompts[asks.what];
+  const newest = messages.at(-1);
+  const isTold = newest?.from === "model" && newest.failure?.why === "down";
+  const notice: Notice | null = isBlind
+    ? { text: texts.failures.blind, button: words["open-settings"], press: onSettings }
+    : down && !isTold
+      ? { text: texts.failures.down, button: words.retry, press: () => void lookLocal(null, false) }
+      : null;
   return (
     <div className="juno">
       <div className="juno-bar" data-temporary={temporary}>
@@ -155,7 +176,8 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
           waiting={list}
           edits={edits}
           seen={seen}
-          online={online}
+          online={ready}
+          notice={notice}
           by={by}
           onSettings={onSettings}
           onSelect={() => setSelects(true)}
@@ -167,14 +189,15 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
         <Permission restarts={facts.recording === "restart"} />
       )}
       <div className="message">
-        <div className="message-box" data-off={!online} inert={!online} onMouseDown={(event) => event.target !== field.current && (event.preventDefault(), field.current?.focus())}>
+        <div className="message-box" data-off={!ready} inert={!ready} onMouseDown={(event) => event.target !== field.current && (event.preventDefault(), field.current?.focus())}>
           <Field field={field} text={text} hint={hint} onChange={type} onKeyDown={press} />
           <div className="message-buttons">
             <Selector
               offers={facts.models}
-              chosen={chosen}
+              here={here ? facts.nearby.models : null}
+              answers={by}
               effort={String(settings.effort)}
-              off={!online || !facts.models.length}
+              off={!ready || !(here ? facts.nearby.models : facts.models).length}
               open={selects && seen}
               onOpen={select}
               onChosen={(choice) => {
@@ -189,7 +212,7 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
               </button>
             )}
             {(!running || text.trim() || count > 0) && (
-              <button type="button" className="part send" data-ready={Boolean(text.trim() && by)} aria-label={words.send} disabled={!by || (!text.trim() && !count)} onClick={go}>
+              <button type="button" className="part send" data-ready={Boolean(text.trim() && by && !isBlind)} aria-label={words.send} disabled={!by || isBlind || (!text.trim() && !count)} onClick={go}>
                 <Icon name="send" />
               </button>
             )}

@@ -221,6 +221,21 @@
       "mistral": "With a free Mistral key, Mistral may use what you send."
     }
   },
+  "programs": {
+    "ollama": "Ollama",
+    "lm-studio": "LM Studio"
+  },
+  "nearby": {
+    "none": "No local model is running",
+    "address": "Server address",
+    "connect": "Connect",
+    "other": "Other address",
+    "type": "Type an address",
+    "found": "Found on this computer",
+    "models": "Local models",
+    "text-only": "Text only",
+    "sign-in": "Sign in to Ollama"
+  },
   "failures": {
     "lost": "Connection lost",
     "overloaded": "Model overloaded",
@@ -232,6 +247,8 @@
     "model": "Model no longer available",
     "credit": "{provider} out of credit",
     "large": "Selection too large, select a smaller area",
+    "down": "Local model not running",
+    "blind": "This model cannot see images",
     "stopped": "Stopped",
     "interrupted": "Response interrupted"
   },
@@ -251,6 +268,7 @@
     "allow": "Allow Screen Recording",
     "restart": "Restart",
     "connect": "Connect a model",
+    "sign": "Sign in to Ollama for web search",
     "open-settings": "Open System Settings",
     "skip": "Skip"
   },

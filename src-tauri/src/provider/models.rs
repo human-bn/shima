@@ -27,6 +27,15 @@ pub struct Lines {
     pub light: &'static str,
 }
 
+impl Lines {
+    /// The models on a computer belong to no line.
+    pub const NONE: Self = Self {
+        strong: "",
+        auto: "",
+        light: "",
+    };
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Choice {
     pub auto: Option<Model>,

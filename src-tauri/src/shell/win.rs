@@ -309,15 +309,8 @@ pub fn login(app: &AppHandle, on: bool) {
     wishes::login(&app.package_info().name, on);
 }
 
-pub fn setup(app: &AppHandle) -> Value {
-    let step = app.state::<notes::Held>().now().setup;
-    let step = if matches!(step, Setup::Allow | Setup::Restart) {
-        Setup::Connect
-    } else {
-        step
-    };
-    json!({ "steps": ["connect"], "step": step })
-}
+/// Windows needs no permission for pictures of the screen.
+pub const STEPS: [Setup; 1] = [Setup::Connect];
 
 pub fn switch_off(_: &AppHandle) {}
 

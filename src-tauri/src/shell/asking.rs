@@ -7,11 +7,15 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager};
 
-use super::chooser::{self, APP, Pictures};
+use super::{
+    chooser::{self, APP, Pictures},
+    local,
+};
 use crate::{
     chats::{Chats, Desk},
     gate::Works,
     keyring::{self, is_key},
+    local::Found,
     net::{self, Go, Part, Patience, Question, Stop},
     provider::{
         self, Chat, Effort, End, Failure, From, Message, Name, News, Provider, models::Model,
@@ -79,17 +83,17 @@ fn patience() -> Patience {
     PATIENCE
 }
 
-/// Asks a provider for its models with this key. This costs nothing.
-fn read_list(name: Name, key: &str) -> Result<Vec<Model>, Failure> {
-    let provider = provider(name);
-    let (address, headers) = provider.list(key);
-    let question = Question {
-        address,
-        headers,
-        body: None,
-    };
+/// A short answer that is read as a whole.
+pub struct Got {
+    pub status: u16,
+    pub wait: Option<u64>,
+    pub all: Vec<u8>,
+    pub whole: bool,
+}
+
+pub fn fetch(question: Question, patience: Patience, stop: &Stop) -> Got {
     let (mut status, mut wait, mut all) = (0, None, Vec::new());
-    let result = net::send(question, patience(), &Stop::default(), |part| {
+    let result = net::send(question, patience, stop, |part| {
         match part {
             Part::Begin {
                 status: own,
@@ -104,11 +108,30 @@ fn read_list(name: Name, key: &str) -> Result<Vec<Model>, Failure> {
             Go::On
         }
     });
-    match status {
+    let whole = result.is_ok() && all.len() <= LONGEST_LIST;
+    Got {
+        status,
+        wait,
+        all,
+        whole,
+    }
+}
+
+/// Asks a provider for its models with this key. This costs nothing.
+fn read_list(name: Name, key: &str) -> Result<Vec<Model>, Failure> {
+    let provider = provider(name);
+    let (address, headers) = provider.list(key);
+    let question = Question {
+        address,
+        headers,
+        body: None,
+    };
+    let got = fetch(question, patience(), &Stop::default());
+    match got.status {
         0 => Err(Failure::Lost),
-        200 if result.is_err() => Err(Failure::Lost),
-        200 => provider.models(&all).ok_or(Failure::Failed),
-        _ => Err(provider.failure(status, wait, &all)),
+        200 if !got.whole => Err(Failure::Lost),
+        200 => provider.models(&got.all).ok_or(Failure::Failed),
+        status => Err(provider.failure(status, got.wait, &got.all)),
     }
 }
 
@@ -145,8 +168,18 @@ fn renew(app: &AppHandle, name: Name) {
 }
 
 /// Opens the connection with the first typed sign, so that Send finds it ready. Lists that are a day old
-/// are read again.
-pub fn connect(app: &AppHandle, name: Name) {
+/// are read again. A local model is loaded into the memory.
+pub fn connect(app: &AppHandle, asked: Asked) {
+    let name = asked.provider;
+    if name.is_local() {
+        let app = app.clone();
+        thread::spawn(move || {
+            if let Some(found) = found(&app, &asked) {
+                local::load(&found, &chat_of(&app, asked, found.model.clone()));
+            }
+        });
+        return;
+    }
     let address = provider(name).address();
     let end = address
         .match_indices('/')
@@ -182,7 +215,7 @@ pub fn ask(app: &AppHandle, id: u64, chat: Option<u64>, asked: Asked) {
             }
             chooser::tell(&app, whole);
         };
-        let provider = asked.provider;
+        let (provider, model) = (asked.provider, asked.model.clone());
         let first = asked.messages.first().map(|one| one.text.clone());
         let first = first.filter(|_| asked.messages.len() == 1);
         let mut said = String::new();
@@ -206,7 +239,7 @@ pub fn ask(app: &AppHandle, id: u64, chat: Option<u64>, asked: Asked) {
                 News::Searches(searches) => json!({ "searches": searches }),
                 News::Source(source) => json!({ "source": source }),
                 News::Suggestions(drawn) => json!({ "suggestions": drawn }),
-                News::End(_) => return,
+                News::Alive | News::End(_) => return,
             });
         });
         if let Some(chat) = chat {
@@ -218,11 +251,15 @@ pub fn ask(app: &AppHandle, id: u64, chat: Option<u64>, asked: Asked) {
         }
         note(&app, provider, end);
         tell(json!({ "end": end }));
-        if end == Some(Failure::Model) {
-            renew(&app, provider);
+        match end {
+            Some(Failure::Model | Failure::Down) if provider.is_local() => {
+                local::look(&app, None, false);
+            }
+            Some(Failure::Model) => renew(&app, provider),
+            _ => {}
         }
         if let (None, Some(chat), Some(question)) = (end, chat, first) {
-            give_name(&app, provider, chat, &question, &said);
+            give_name(&app, (provider, model), chat, &question, &said);
         }
     });
 }
@@ -239,16 +276,30 @@ fn note(app: &AppHandle, name: Name, end: Option<Failure>) {
     }
 }
 
-/// The lightest model names a chat after its first answer, if the user wants that. A chat that got another
-/// name in the meantime keeps it.
-fn give_name(app: &AppHandle, by: Name, chat: u64, question: &str, answer: &str) {
+/// The lightest model names a chat after its first answer, if the user wants that. On this computer, the
+/// model that is in the memory does it. A chat that got another name in the meantime keeps it.
+fn give_name(
+    app: &AppHandle,
+    (by, own): (Name, Option<String>),
+    chat: u64,
+    question: &str,
+    answer: &str,
+) {
     if setting(app, "name-chats") != Some(json!(true)) {
         return;
     }
-    let held = app.state::<keyring::Held>();
     let desk = app.state::<Desk>();
-    let (Some(key), Some(model)) = (held.key(by), held.light(by)) else {
-        return;
+    let (provider, key, model) = if by.is_local() {
+        let Some(found) = own.and_then(|id| local::ready(app, by, &id)) else {
+            return;
+        };
+        (by.at(Some(found.server)), String::new(), found.model)
+    } else {
+        let held = app.state::<keyring::Held>();
+        let (Some(key), Some(model)) = (held.key(by), held.light(by)) else {
+            return;
+        };
+        (provider(by), key, model)
     };
     let before = desk.now(move |chats| chats.name_of(chat)).flatten();
     let short = |text: &str| text.chars().take(MOST_TO_NAME).collect::<String>();
@@ -265,7 +316,6 @@ fn give_name(app: &AppHandle, by: Name, chat: u64, question: &str, answer: &str)
         }],
     };
     let mut name = String::new();
-    let provider = provider(by);
     let end = once(
         &*provider,
         &chat_to_name,
@@ -299,25 +349,18 @@ fn give_name(app: &AppHandle, by: Name, chat: u64, question: &str, answer: &str)
     }
 }
 
-fn setting(app: &AppHandle, key: &str) -> Option<Value> {
+pub fn setting(app: &AppHandle, key: &str) -> Option<Value> {
     let own = app.state::<settings::Held>().now().own;
     own.get(APP)?.get(key).cloned()
 }
 
-fn follow(
-    app: &AppHandle,
-    asked: Asked,
-    stop: &Stop,
-    tell: &mut dyn FnMut(News),
-) -> Option<Failure> {
-    let provider = provider(asked.provider);
-    let held = app.state::<keyring::Held>();
-    let Some(key) = held.key(asked.provider) else {
-        return Some(Failure::Key);
-    };
-    let Some(model) = held.model(asked.provider, asked.model.as_deref()) else {
-        return Some(Failure::Model);
-    };
+/// The local model that was asked, with its server.
+fn found(app: &AppHandle, asked: &Asked) -> Option<Found> {
+    local::ready(app, asked.provider, asked.model.as_deref()?)
+}
+
+/// Everything that was said, with the pictures that only this part knows.
+fn chat_of(app: &AppHandle, asked: Asked, model: Model) -> Chat {
     let pictures = app.state::<Pictures>();
     let messages = asked
         .messages
@@ -332,7 +375,7 @@ fn follow(
                 .collect(),
         })
         .collect();
-    let mut chat = Chat {
+    Chat {
         model,
         effort: setting(app, "effort")
             .and_then(|effort| serde_json::from_value::<Effort>(effort).ok())
@@ -340,14 +383,52 @@ fn follow(
         search: setting(app, "web-search") != Some(json!(false)),
         temporary: asked.temporary,
         messages,
+    }
+}
+
+fn follow(
+    app: &AppHandle,
+    asked: Asked,
+    stop: &Stop,
+    tell: &mut dyn FnMut(News),
+) -> Option<Failure> {
+    let name = asked.provider;
+    let (provider, key, model, server) = if name.is_local() {
+        let Some(found) = found(app, &asked) else {
+            return Some(Failure::Model);
+        };
+        let server = found.server.clone();
+        (
+            name.at(Some(found.server)),
+            String::new(),
+            found.model,
+            server,
+        )
+    } else {
+        let held = app.state::<keyring::Held>();
+        let Some(key) = held.key(name) else {
+            return Some(Failure::Key);
+        };
+        let Some(model) = held.model(name, asked.model.as_deref()) else {
+            return Some(Failure::Model);
+        };
+        (provider(name), key, model, String::new())
     };
+    let mut chat = chat_of(app, asked, model);
     provider::fit(&mut chat, &*provider);
     let mut paused = Vec::new();
     loop {
         match once(&*provider, &chat, &paused, &key, stop, tell) {
             End::Done => return None,
             End::Failed(failure) => return Some(failure),
-            End::Paused(parts) if paused.len() < MOST_PAUSES => paused.push(parts),
+            End::Paused(parts) if paused.len() < MOST_PAUSES => {
+                let parts = if name == Name::Ollama {
+                    local::search(app, &server, parts, &paused, stop, tell)
+                } else {
+                    parts
+                };
+                paused.push(parts);
+            }
             End::Paused(_) => return Some(Failure::Failed),
         }
     }
@@ -386,7 +467,7 @@ fn once(
             let fine = reader.read(&data, &mut |news| match news {
                 News::End(last) => end = Some(last),
                 news => {
-                    word |= matches!(news, News::Text(_) | News::Searches(_));
+                    word |= matches!(news, News::Text(_) | News::Searches(_) | News::Alive);
                     tell(news);
                 }
             });
@@ -410,7 +491,8 @@ fn once(
     });
     match end {
         Some(end) => end,
-        None if status != 0 && status != 200 => End::Failed(provider.failure(status, wait, &error)),
+        None if status == 0 => End::Failed(provider.away()),
+        None if status != 200 => End::Failed(provider.failure(status, wait, &error)),
         // The stream broke off without its last word.
         None => End::Failed(Failure::Lost),
     }

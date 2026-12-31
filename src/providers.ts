@@ -1,12 +1,16 @@
-import type { Provider } from "./apps";
+import type { Program, Provider } from "./apps";
 import texts from "./texts.json";
 
 export const providers = Object.keys(texts.providers) as Provider[];
-export const nameOfProvider = (provider: Provider) => texts.providers[provider];
+/** Who can answer: a provider with a key, or a program on this computer. */
+export type Maker = Provider | Program;
+const names: Record<Maker, string> = { ...texts.providers, ...texts.programs };
+export const nameOfProvider = (provider: Maker) => names[provider];
+export const isLocal = (provider: Maker): provider is Program => provider in texts.programs;
 
 /** Why there is no answer, or only a part of it. */
 export interface Failure {
-  why: "lost" | "overloaded" | "limited" | "empty" | "failed" | "key" | "model" | "credit" | "large" | "picture" | "stopped" | "interrupted";
+  why: "lost" | "overloaded" | "limited" | "empty" | "failed" | "key" | "model" | "credit" | "large" | "picture" | "down" | "stopped" | "interrupted";
   seconds?: number;
   /** When the waiting is over, in the time of this computer. */
   until?: number;
@@ -15,13 +19,13 @@ export interface Failure {
 export const arrived = (failure: Failure): Failure => (failure.seconds ? { ...failure, until: Date.now() + failure.seconds * 1000 } : failure);
 
 /** Without a time that is left, a limit has only its name. */
-export function textOf({ why }: Failure, provider: Provider, left = 0) {
+export function textOf({ why }: Failure, provider: Maker, left = 0) {
   if (why === "limited") return left > 0 ? texts.failures.limited.replace("{seconds}", String(left)) : texts.failures.waited;
   return texts.failures[why === "picture" ? "failed" : why].replace("{provider}", nameOfProvider(provider));
 }
 
 /** Where the user adds credit at each provider. */
-export const credit: Record<Provider, string> = {
+export const credit: Partial<Record<Maker, string>> = {
   claude: "https://platform.claude.com/settings/billing",
   chatgpt: "https://platform.openai.com/settings/organization/billing/overview",
   gemini: "https://aistudio.google.com/billing",

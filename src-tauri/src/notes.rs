@@ -51,6 +51,8 @@ pub enum Setup {
     Allow,
     Restart,
     Connect,
+    /// A model of Ollama is connected, and only its web search is missing.
+    Sign,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -10,8 +10,8 @@
   "access": ["data", "details", "copy", "link", "prompt", "work", "capture", "provider"],
   "settings": [
     { "key": "model-source", "choices": ["api-key", "local-model"], "keys": true },
-    { "key": "web-search", "on": true, "title": "answers" },
-    { "key": "effort", "choices": ["low", "medium", "high"], "first": "medium" },
+    { "key": "web-search", "on": true, "title": "answers", "signs": true },
+    { "key": "effort", "choices": ["low", "medium", "high"], "first": "medium", "keyed": true },
     { "key": "name-chats", "on": false },
     { "key": "auto-upload", "on": true, "title": "after-selection" },
     { "key": "keep-mode", "on": false }

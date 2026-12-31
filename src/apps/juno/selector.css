@@ -10,6 +10,10 @@
     visibility var(--small) step-end;
 }
 
+.selector[data-here="true"] {
+  width: var(--local-menu);
+}
+
 .selector[data-open="true"] {
   opacity: 1;
   visibility: visible;

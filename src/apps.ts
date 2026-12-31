@@ -4,13 +4,14 @@ import texts from "./texts.json";
 
 /** One setting of an app. The program draws it from this statement and saves it. */
 export type Setting =
-  | { key: string; choices: string[]; first?: string }
+  | { key: string; choices: string[]; first?: string; /** Only a provider with a key knows it. */ keyed?: true }
   /** Where the answers come from, with the keys of the providers. */
   | { key: string; choices: string[]; keys: true }
   | { key: string; fonts: string[] }
   | { key: string; history: History }
-  /** On or off. The title stands above it and above the settings that follow. */
-  | { key: string; on: boolean; title?: string };
+  /** On or off. The title stands above it and above the settings that follow. A model of Ollama needs an
+   * account for some of them, and until then a button for signing in stands in place of the switch. */
+  | { key: string; on: boolean; title?: string; signs?: true };
 
 export interface History {
   when: "time" | "off" | "never";
@@ -81,6 +82,9 @@ export type Update =
 
 export type Provider = "claude" | "chatgpt" | "gemini" | "mistral";
 
+/** The programs that run a model on this computer. */
+export type Program = "ollama" | "lm-studio";
+
 export interface Model {
   id: string;
   name: string;
@@ -97,6 +101,23 @@ export interface Offer {
   auto: Model | null;
   suggested: Model[];
   others: Model[];
+}
+
+export interface LocalModel extends Model {
+  provider: Program;
+  /** Whether its program answered last. */
+  runs: boolean;
+}
+
+/** The models on this computer, or at the address that the user typed. */
+export interface Local {
+  /** Whether they were looked for since the program was started. */
+  looked: boolean;
+  models: LocalModel[];
+  address: string | null;
+  chosen: { provider: Program; model: string } | null;
+  /** Whether Ollama may search the web. */
+  web: "unknown" | "sign-in" | "ready";
 }
 
 /** Everything that only the system part knows. */
@@ -120,6 +141,7 @@ export interface Facts {
   /** Whether macOS allows pictures of the screen, or will after a restart. */
   recording: "allowed" | "restart" | "missing";
   models: Offer[];
+  nearby: Local;
 }
 
 type View = ComponentType<ViewProps>;

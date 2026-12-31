@@ -3,12 +3,21 @@
 #[derive(Default)]
 pub struct Events {
     rest: Vec<u8>,
+    /// Every line is a piece of news, without a word before it.
+    plain: bool,
 }
 
 /// A single line is never longer. A server that sends more is broken or hostile.
 const LONGEST: usize = 16 << 20;
 
 impl Events {
+    pub fn of_lines() -> Self {
+        Self {
+            plain: true,
+            ..Self::default()
+        }
+    }
+
     /// Takes the next piece and hands over every line that is complete. False means that the stream is
     /// damaged.
     pub fn read(&mut self, data: &[u8], mut take: impl FnMut(&str)) -> bool {
@@ -18,7 +27,12 @@ impl Events {
             let line = &self.rest[from..from + length];
             from += length + 1;
             let line = line.strip_suffix(b"\r").unwrap_or(line);
-            if let Some(text) = line.strip_prefix(b"data:") {
+            let news = if self.plain {
+                Some(line).filter(|line| !line.is_empty())
+            } else {
+                line.strip_prefix(b"data:")
+            };
+            if let Some(text) = news {
                 let Ok(text) = std::str::from_utf8(text) else {
                     return false;
                 };

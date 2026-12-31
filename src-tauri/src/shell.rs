@@ -22,7 +22,7 @@ use crate::{
     keys::{self, Keys, Refusal, Shortcut},
     look::LOOK,
     math::Rows,
-    notes,
+    notes::{self, Setup},
     place::{self, Area, Beside, Layout},
     settings::{self, Settings, Theme},
     single, updates,
@@ -33,6 +33,7 @@ mod care;
 #[cfg_attr(windows, allow(dead_code))]
 mod chooser;
 mod commands;
+mod local;
 #[cfg(target_os = "macos")]
 mod mac;
 mod renew;
@@ -144,6 +145,8 @@ struct Program {
     beside: AtomicBool,
     /// Whether news for the page wait already.
     telling: AtomicBool,
+    /// Whether the model of the chat on display reads only text.
+    blind: AtomicBool,
     /// A shift of the clock in milliseconds, for tests only.
     shift: AtomicU64,
     /// What an old page has left for the new one.
@@ -211,11 +214,41 @@ fn facts(app: &AppHandle) -> Value {
         "update": app.state::<updates::Updates>().state(),
         "version": app.package_info().version.to_string(),
         "details": app.state::<details::Held>().now(),
-        "setup": system::setup(app),
+        "setup": setup(app),
         "recording": system::recording(app),
         "models": app.state::<keyring::Held>().facts(),
+        "nearby": app.state::<crate::local::Held>().facts(),
         "settings": settings,
     })
+}
+
+/// The step at which the setup of Juno stands. A permission that is there already skips its steps, and a
+/// connected model ends the setup.
+fn setup(app: &AppHandle) -> Value {
+    if cfg!(feature = "test-entrance") && std::env::var_os("TEST_CHAT").is_some() {
+        return json!({ "steps": [], "step": "done" });
+    }
+    let noted = app.state::<notes::Held>().now().setup;
+    let mut steps = system::STEPS.to_vec();
+    let is_connected = if local::is_source(app) {
+        app.state::<crate::local::Held>().chosen().is_some()
+    } else {
+        !app.state::<keyring::Held>().is_empty()
+    };
+    let step = match noted {
+        Setup::Sign if is_connected && local::is_source(app) => {
+            steps.push(Setup::Sign);
+            json!(Setup::Sign)
+        }
+        _ if is_connected => json!("done"),
+        Setup::Allow | Setup::Restart
+            if steps.contains(&noted) && system::recording(app) != "allowed" =>
+        {
+            json!(noted)
+        }
+        _ => json!(Setup::Connect),
+    };
+    json!({ "steps": steps, "step": step })
 }
 
 fn tell(app: &AppHandle) {
@@ -629,6 +662,10 @@ pub fn run() {
             commands::choose_keys,
             commands::submit_key,
             commands::delete_key,
+            commands::look_local,
+            commands::choose_local,
+            commands::sign_in,
+            commands::set_blind,
             commands::draw_tray,
             commands::close_tray,
             commands::choose_tray,
@@ -675,6 +712,7 @@ pub fn run() {
             app.manage(chooser::Pictures::new(chats.clone()));
             app.manage(Desk::new(chats.clone()));
             app.manage(chats);
+            app.manage(crate::local::Held::new(&folder));
             app.manage(keyring::Held::new(
                 &folder,
                 system::service(&app.config().identifier),

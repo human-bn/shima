@@ -1,13 +1,13 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Model, Offer, Provider } from "../../apps";
+import type { LocalModel, Model, Offer, Provider } from "../../apps";
 import { Icon } from "../../icons";
 import look from "../../look.json";
 import { Fade, Scrollbar, type Total, useLayer } from "../../parts";
 import { nameOfProvider } from "../../providers";
-import { changeSetting, setFloating } from "../../system/bridge";
+import { changeSetting, chooseLocal, setFloating } from "../../system/bridge";
 import texts from "../../texts.json";
-import { answerer, type Chosen, choose, nameOf, search } from "./choosing";
+import { type Answerer, type Chosen, choose, nameOf, search } from "./choosing";
 
 const { chat, values } = texts;
 const { sizes } = look;
@@ -15,7 +15,9 @@ const efforts = ["low", "medium", "high"] as const;
 
 interface Props {
   offers: Offer[];
-  chosen: Chosen | null;
+  /** The models on this computer, if one of them answers. */
+  here: LocalModel[] | null;
+  answers: Answerer | null;
   effort: string;
   off: boolean;
   open: boolean;
@@ -24,9 +26,8 @@ interface Props {
 }
 
 /** Who answers: a button in the message box, and its menu above it. */
-export function Selector({ offers, chosen, effort, off, open, onOpen, onChosen }: Props) {
+export function Selector({ offers, here, answers, effort, off, open, onOpen, onChosen }: Props) {
   const button = useRef<HTMLButtonElement>(null);
-  const answers = answerer(offers, chosen);
   const name = nameOf(answers);
   useLayer(open, ".selector, .model", () => onOpen(false));
   return (
@@ -46,7 +47,7 @@ export function Selector({ offers, chosen, effort, off, open, onOpen, onChosen }
         <Fade value={name}>{name}</Fade>
         <Icon name="down" />
       </button>
-      <Menu key={String(offers.length)} open={open} button={button} offers={offers} answers={answers} effort={effort} onDone={onChosen} />
+      <Menu key={here ? "here" : String(offers.length)} open={open} button={button} offers={offers} here={here} answers={answers} effort={effort} onDone={onChosen} />
     </>
   );
 }
@@ -57,12 +58,13 @@ interface Shown {
   open: boolean;
   button: React.RefObject<HTMLButtonElement | null>;
   offers: Offer[];
-  answers: ReturnType<typeof answerer>;
+  here: LocalModel[] | null;
+  answers: Answerer | null;
   effort: string;
   onDone: (chosen: Chosen) => void;
 }
 
-function Menu({ open, button, offers, answers, effort, onDone }: Shown) {
+function Menu({ open, button, offers, here, answers, effort, onDone }: Shown) {
   const [text, setText] = useState("");
   const [part, setPart] = useState<Part | null>(null);
   const [place, setPlace] = useState({ right: 0, bottom: 0, left: false });
@@ -93,19 +95,26 @@ function Menu({ open, button, offers, answers, effort, onDone }: Shown) {
     return () => setFloating(null);
   }, [open, part, place]);
 
-  const found = text.trim() ? search(offers, text) : null;
+  const { provider: by = null, model: own = null } = answers ?? {};
+  const found = text.trim() && !here ? search(offers, text) : null;
   const take = (provider: Provider, model: string | null) => {
     choose({ provider, model });
     onDone({ provider, model });
   };
   const offer = offers.find(({ provider }) => provider === part);
   const maker = part === "effort" || part === null ? null : part;
-  const { provider: by = null, model: own = null } = answers ?? {};
   const levels = answers?.is.efforts ?? false;
-  const height = sizes.option * (offers.length + 1) + sizes["selector-line"] + 2 * sizes["space-1"];
+  const wanted = text.trim().toLowerCase();
+  const height = here
+    ? Math.min(sizes.option * here.length + 2 * sizes["space-1"], sizes["selector-most"])
+    : sizes.option * (offers.length + 1) + sizes["selector-line"] + 2 * sizes["space-1"];
+  const takeHere = ({ provider, id }: LocalModel) => {
+    void chooseLocal({ provider, model: id });
+    onDone({ provider, model: id });
+  };
   return createPortal(
-    <div ref={all} className="layer selector" data-open={open} data-left={place.left} inert={!open} style={{ right: place.right, bottom: place.bottom }}>
-      <div className="menu selector-menu" role="listbox" aria-label={chat.who}>
+    <div ref={all} className="layer selector" data-open={open} data-here={here !== null} data-left={place.left} inert={!open} style={{ right: place.right, bottom: place.bottom }}>
+      <div className="menu selector-menu" role="listbox" aria-label={here ? texts.nearby.models : chat.who}>
         <div className="selector-search">
           <label className="field">
             <Icon name="search" />
@@ -125,7 +134,23 @@ function Menu({ open, button, offers, answers, effort, onDone }: Shown) {
           </label>
         </div>
         <div className="selector-list" style={{ height }}>
-          {found ? (
+          {here ? (
+            <Long>
+              {here
+                .filter(({ name }) => name.toLowerCase().includes(wanted))
+                .map((model) => {
+                  const { provider, id, name, sees } = model;
+                  const on = by === provider && own === id;
+                  return (
+                    <button key={`${provider} ${id}`} type="button" className="part item" role="option" aria-selected={on} onClick={() => takeHere(model)}>
+                      <span className="text">{name}</span>
+                      {!sees && <span className="detail">{texts.nearby["text-only"]}</span>}
+                      {on && <Icon name="check" />}
+                    </button>
+                  );
+                })}
+            </Long>
+          ) : found ? (
             <Long>
               {found.map(({ provider, model }) => (
                 <button key={`${provider} ${model.id}`} type="button" className="part item" role="option" aria-selected={false} onClick={() => take(provider, model.id)}>

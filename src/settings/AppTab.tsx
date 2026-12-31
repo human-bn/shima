@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { appOf, type History, type Offer, type Provider, type Setting } from "../apps";
+import { appOf, type Facts, type History, type Provider, type Setting } from "../apps";
 import look from "../look.json";
-import { Picker, Segmented, Switch } from "../parts";
-import { changeSetting } from "../system/bridge";
+import { Button, Picker, Segmented, Switch } from "../parts";
+import { sourceOf } from "../source";
+import { changeSetting, signIn } from "../system/bridge";
 import texts from "../texts.json";
 import { Row, Section } from "./Settings";
 import { Source } from "./Source";
@@ -15,7 +16,7 @@ const fonts: Record<string, string> = look["math-fonts"];
 interface Props {
   app: string;
   own: Record<string, unknown>;
-  models: Offer[];
+  facts: Facts;
   seen: boolean;
   onDelete: (key: Provider) => void;
 }
@@ -32,12 +33,17 @@ function groups(settings: Setting[]) {
 }
 
 /** Draws the settings that an app states in its description. */
-export function AppTab({ app, own, models, seen, onDelete }: Props) {
+export function AppTab({ app, own, facts, seen, onDelete }: Props) {
+  const source = sourceOf(own);
+  const isHere = source === "local-model";
+  const { chosen, web } = facts.nearby;
+  const { provider } = chosen ?? {};
+  const signs = isHere && provider === "ollama" && web === "sign-in";
   return groups(appOf(app)?.about.settings ?? []).map((group) => {
     const [first] = group;
     if (!first) return null;
-    if ("keys" in first) return <Source key={first.key} models={models} seen={seen} onDelete={onDelete} />;
-    const rows = group.map((setting) => <One key={setting.key} app={app} setting={setting} value={own[setting.key]} />);
+    if ("keys" in first) return <Source key={first.key} source={source} facts={facts} seen={seen} onDelete={onDelete} />;
+    const rows = group.map((setting) => ("keyed" in setting && isHere ? null : <One key={setting.key} app={app} setting={setting} value={own[setting.key]} signs={signs} />));
     return "on" in first && first.title ? (
       <Section key={first.key} title={text(first.title)}>
         {rows}
@@ -48,13 +54,19 @@ export function AppTab({ app, own, models, seen, onDelete }: Props) {
   });
 }
 
-function One({ app, setting, value }: { app: string; setting: Setting; value: unknown }) {
+function One({ app, setting, value, signs }: { app: string; setting: Setting; value: unknown; signs: boolean }) {
   const change = (next: unknown) => changeSetting(setting.key, next, app);
   const name = text(setting.key);
   if ("on" in setting) {
     return (
       <Row name={name}>
-        <Switch text={name} on={(value ?? setting.on) as boolean} onChange={change} />
+        {signs && setting.signs ? (
+          <Button look="compact" onPress={signIn}>
+            {texts.nearby["sign-in"]}
+          </Button>
+        ) : (
+          <Switch text={name} on={(value ?? setting.on) as boolean} onChange={change} />
+        )}
       </Row>
     );
   }

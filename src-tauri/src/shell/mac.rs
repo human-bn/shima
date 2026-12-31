@@ -1,4 +1,5 @@
-use serde_json::{Value, json};
+use std::sync::atomic::Ordering;
+
 use tauri::{App, AppHandle, Manager, WebviewWindow};
 
 use super::{
@@ -277,25 +278,12 @@ pub fn login(_: &AppHandle, on: bool) {
 
 /// The ways to select work only after the setup of Juno.
 pub fn switch_off(app: &AppHandle) {
-    let off = setup(app)["step"] != "done";
+    let is_blind = app.state::<super::Program>().blind.load(Ordering::Acquire);
+    let off = is_blind || super::setup(app)["step"] != "done";
     panel::with(|panel| panel.switch_off(off));
 }
 
-/// The step at which the setup of Juno stands. A permission that is there already skips its step.
-/// Until round 10 connects a model, only tests show the steps of the setup. Everyone else can use the
-/// chat.
-pub fn setup(app: &AppHandle) -> Value {
-    if !cfg!(feature = "test-entrance") || std::env::var_os("TEST_CHAT").is_some() {
-        return json!({ "steps": [], "step": "done" });
-    }
-    let step = app.state::<notes::Held>().now().setup;
-    let step = if step == Setup::Allow && recording::is_allowed() {
-        Setup::Connect
-    } else {
-        step
-    };
-    json!({ "steps": ["allow", "restart", "connect"], "step": step })
-}
+pub const STEPS: [Setup; 3] = [Setup::Allow, Setup::Restart, Setup::Connect];
 
 /// Deletes the API keys in the Keychain. Tests have a place of their own there.
 pub fn clear_secrets(identifier: &str) {

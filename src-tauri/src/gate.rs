@@ -11,7 +11,6 @@ use crate::{
     apps::{self, Access, LIBRARY},
     chats::Chat,
     details::Detail,
-    provider::Name,
     select::Mode,
     shell::Asked,
     store::Store,
@@ -73,9 +72,9 @@ pub enum Work {
     KeepPictures {
         ids: Vec<u64>,
     },
-    /// Opens the connection to the provider and sends nothing.
+    /// Opens the connection to the provider and sends nothing, or loads a local model for this chat.
     Connect {
-        provider: Name,
+        question: Asked,
     },
     /// Forgets a picture that was removed from the chat.
     ForgetPicture {

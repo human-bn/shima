@@ -143,6 +143,7 @@ pub fn delete_all(app: &AppHandle) {
     app.state::<Rows>().clear();
     app.state::<details::Held>().clear();
     app.state::<keyring::Held>().clear();
+    app.state::<crate::local::Held>().clear();
     app.state::<Desk>().now(|chats| chats.clear());
     app.state::<Updates>().forget();
     let settings = app.state::<settings::Held>().clear();

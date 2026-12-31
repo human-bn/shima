@@ -8,8 +8,8 @@ use tauri::{
 };
 
 use super::{
-    Order, Program, Target, apply, asking, care, chooser, chosen, go, held, leave, left, on_main,
-    open_first, opened, renew, return_to_start, start_again, system, take_shortcut, tell,
+    Order, Program, Target, apply, asking, care, chooser, chosen, go, held, leave, left, local,
+    on_main, open_first, opened, renew, return_to_start, start_again, system, take_shortcut, tell,
     tray_drawn,
 };
 use crate::{
@@ -19,6 +19,7 @@ use crate::{
     graph::{Point, Seen},
     keyring,
     keys::Keys,
+    local::Chosen,
     math::{self, Given, Row, Rows},
     notes::{self, Setup},
     place::Area,
@@ -276,6 +277,7 @@ pub fn setup_step(app: AppHandle, step: Setup, skip: bool) {
                 notes.change(|notes| notes.setup = Setup::Connect);
                 return start_again(app);
             }
+            Setup::Sign => notes.change(|notes| notes.setup = Setup::Connect),
             Setup::Connect => {}
         }
         tell(app);
@@ -308,6 +310,29 @@ pub fn submit_key(app: AppHandle, provider: Name, key: String) -> Option<Failure
 pub fn delete_key(app: AppHandle, held: State<keyring::Held>, provider: Name) {
     held.remove(provider);
     on_main(&app, tell);
+}
+
+/// Looks for local models, also at an address that the user typed. True means that a program runs.
+#[tauri::command(async)]
+pub fn look_local(app: AppHandle, address: Option<String>, web: bool) -> bool {
+    local::look(&app, address.as_deref(), web)
+}
+
+#[tauri::command(async)]
+pub fn choose_local(app: AppHandle, chosen: Chosen, setup: bool) {
+    local::choose(&app, chosen, setup);
+}
+
+/// The model in use reads only text, so the row above the window is dimmed.
+#[tauri::command]
+pub fn set_blind(app: AppHandle, blind: bool) {
+    app.state::<Program>().blind.store(blind, Ordering::Release);
+    on_main(&app, system::switch_off);
+}
+
+#[tauri::command(async)]
+pub fn sign_in(app: AppHandle) {
+    local::sign_in(&app);
 }
 
 /// The single place through which an app reaches the system.
@@ -374,8 +399,8 @@ pub fn ask(
             app.state::<gate::Works>().press(&from, &id);
             Value::Null
         }
-        Work::Connect { provider } => {
-            asking::connect(&app, provider);
+        Work::Connect { question } => {
+            asking::connect(&app, question);
             Value::Null
         }
         Work::ForgetPicture { id } => {
