@@ -30,6 +30,8 @@ async function juno(answer, settings = {}, by = "claude") {
   expect(await one.program.ask({ do: "key", provider: by, key: KEY })).toEqual({ failure: null });
   server.requests.length = 0;
   await one.open();
+  // Until the program knows its model, the selector is dimmed and nothing can be asked.
+  await one.use({ until: ".model:not([disabled])" });
   const { use, words, until } = one;
   const ask = (text) => use({ click: box }, { value: text, into: box }, { press: "Enter" });
   const over = () => until(async () => (await use({ look: "parts", of: ".said-model" }))[0].at(-1)?.over, "true", 10000);
