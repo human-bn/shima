@@ -13,9 +13,9 @@ flags="-arch $arch -O2 -mmacosx-version-min=14.0"
 jobs=$(sysctl -n hw.ncpu)
 own=$work/own
 # Every archive has to be the one whose checksum stands in checks/parts.json, also the ready-made one of PDFium.
-for path in $from/*; do
-  sum=$(shasum -a 256 $path | cut -d ' ' -f 1)
-  grep -q "\"vendor/converter/${path:t}\": \"$sum\"" $from/../../checks/parts.json || { echo "${path:t} has another checksum"; exit 1 }
+for archive in $from/*; do
+  sum=$(shasum -a 256 $archive | cut -d ' ' -f 1)
+  grep -q "\"vendor/converter/${archive:t}\": \"$sum\"" $from/../../checks/parts.json || { echo "${archive:t} has another checksum"; exit 1 }
 done
 unpack() { mkdir -p $work/$1 && tar -xf $from/$2 -C $work/$1 --strip-components=1 }
 library() { (cd $work/$1 && shift && CFLAGS=$flags LDFLAGS="-arch $arch" ./configure --host=${arch/arm64/aarch64}-apple-darwin --prefix=$own --disable-shared --enable-static --disable-dependency-tracking "$@" > log 2>&1 && make -j$jobs >> log 2>&1 && make install >> log 2>&1) || { tail -40 $work/$1/log; exit 1 } }
