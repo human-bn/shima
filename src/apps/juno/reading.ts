@@ -19,6 +19,12 @@ export type Block =
   | { kind: "line" };
 
 const INLINE_FORMULA = /^\$(?![\s$])((?:\\[\s\S]|[^\\$`\n])*?(?:\\[^\s]|[^\s\\$`]))\$(?!\d)/;
+/** Small models write spaces inside of the signs. Then only what looks like a formula is one. */
+const WIDE_FORMULA = /^\$[ \t]+((?:\\[^\n]|[^\\$`\n])*?)[ \t]+\$(?!\d)/;
+/** The words of a formula stand behind a backslash. All others are a normal sentence between two signs. */
+const COMMANDS = /\\(?:text|mathrm|operatorname|mbox)\{[^}]*\}?|\\[a-zA-Z]*/g;
+const isProse = (text: string) => /^\$[ \t]/.test(text) && /\p{L}{3}|\]\(/u.test(text.replace(COMMANDS, " "));
+const SIGNS = /[\\^_=]|^\p{L}$/u;
 const DISPLAY_FORMULA = /^ {0,3}\$\$([\s\S]+?)\$\$[ \t]*(?:\n+|$)/;
 const DISPLAY_INSIDE = /^\$\$([^$]+?)\$\$/;
 
@@ -28,12 +34,17 @@ const MONEY = /^\$\d[\d.,]*\s+\p{L}/u;
 const longest = (text: string) => (MONEY.test(text) ? 40 : 1000);
 
 function formulaAt(text: string): RegExpExecArray | null {
-  const found = DISPLAY_INSIDE.exec(text) ?? INLINE_FORMULA.exec(text);
+  const found = DISPLAY_INSIDE.exec(text) ?? INLINE_FORMULA.exec(text) ?? wideAt(text);
   return found && found[0].length <= longest(text) ? found : null;
 }
 
+function wideAt(text: string): RegExpExecArray | null {
+  const found = WIDE_FORMULA.exec(text);
+  return found?.[1] && SIGNS.test(found[1]) && !isProse(found[0]) ? found : null;
+}
+
 /** Whether this can still become a formula. */
-const isOpenFormula = (text: string) => text.length <= longest(text) && !/^\$[^\n]*\n|^\$\s/.test(text);
+const isOpenFormula = (text: string) => text.length <= longest(text) && !/^\$[^\n]*\n/.test(text) && !/^\$[ \t][^$]*\$/.test(text) && !isProse(text);
 
 /** Markdown with formulas, and without HTML. A line of dashes never turns the text above it into a heading, because that text stands there already. */
 const marked = new Marked({

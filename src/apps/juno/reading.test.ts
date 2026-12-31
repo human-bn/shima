@@ -37,6 +37,19 @@ test("text, formulas, tables, code and lists are read (JR38)", () => {
   expect(read("\\ce{H2O} is $\\ce{H2O}$")[0]).toMatchObject({ inside: [{ text: "\\ce{H2O} is " }, { kind: "formula", text: "\\ce{H2O}" }] });
 });
 
+test("small models write spaces inside of the signs of a formula, and prices stay prices (JR38)", () => {
+  const formula = (text: string) => ({ kind: "formula", text });
+  for (const [text, inside] of [
+    ["It is $ \\text{pH} = -\\log(1.0 \\times 10^{-7}) = 7.0 $.", [{ text: "It is " }, formula("\\text{pH} = -\\log(1.0 \\times 10^{-7}) = 7.0"), { text: "." }]],
+    ["Here $ x $ and $ x^2 = 4 $", [{ text: "Here " }, formula("x"), { text: " and " }, formula("x^2 = 4")]],
+    ["It costs 5 $ and then 6 $ more.", [{ text: "It costs 5 $ and then 6 $ more." }]],
+    ["Between $ 5 and $ 6 = cheap", [{ text: "Between $ 5 and $ 6 = cheap" }]],
+    ["Only $ the word $ here", [{ text: "Only $ the word $ here" }]],
+    ["5 $ is x_1 and 6 $ is $ \\pi $", [{ text: "5 $ is x_1 and 6 $ is " }, formula("\\pi")]],
+  ] as const)
+    expect(read(text)[0], text).toMatchObject({ inside });
+});
+
 test("no picture, no HTML and no other address leaves the text (JR39)", () => {
   expect(seen(read("![a cat](https://evil.example/pixel.png?q=secret) <img src=https://evil.example/x> <script>go()</script>"))).toBe(
     "<paragraph>a cat <img src=https://evil.example/x> <script>go()</script>",
@@ -60,6 +73,7 @@ const parts = [
   () => `*${pick(["slanted", "text here"])}*`,
   () => `\`${pick(["log10(x)", "a|b", "x ** 2", "$HOME"])}\``,
   () => `$${pick(["pK_a", "\\frac{1}{2}", "x^2+y^2=9", "\\ce{CH3COO-}", "a|b|"])}$`,
+  () => `$ ${pick(["\\text{pH} = 7.0", "x", "the price", "5 and", "[H^+] = 10^{-7}"])} $`,
   () => `[${pick(["Wikipedia", "chapter 14"])}](https://${pick(["en.wikipedia.org/wiki/PH", "openstax.org/a_(b)"])})`,
   () => `**${pick(words)} $K_a$ and \`code\`**`,
   () => `~~${pick(["old", "wrong value"])}~~`,
