@@ -319,18 +319,22 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
   }, 120000);
 
   test("a missing folder pauses the work until the user chooses another one (CR32, C5)", async () => {
-    const { program, drop, choose, start, over, words, until, place } = await converter();
-    await drop(put(newFolder(), { "a.png": png(), "b.png": png(60, 60) }), 2);
+    const { program, drop, choose, start, over, words, until, place, results } = await converter();
+    const names = ["a", "b", "c", "d", "e", "f"];
+    await drop(put(newFolder(), Object.fromEntries(names.map((name) => [`${name}.png`, png(60, 60)]))), names.length);
     renameSync(place, `${place} gone`);
     await choose("JPG");
     await start();
     await until(() => words(".converter-problem-line"), ["Folder not found"]);
     expect(await words(".converter-problem .converter-wide")).toEqual(["Choose folder"]);
+    // Only the file at which the work paused says so, also if others ran beside it.
+    await pause(500);
+    expect((await results()).map(([, note]) => note).sort()).toEqual(["Not saved", ...Array(5).fill("Waiting")]);
     const other = newFolder();
     await program.ask({ do: "save-to", folder: other });
+    await until(() => words(".converter-problem-line"), []);
     await over();
-    expect(readdirSync(other).sort()).toEqual(["a.jpg", "b.jpg"]);
-    expect(await words(".converter-problem-line")).toEqual([]);
+    expect(readdirSync(other).sort()).toEqual(names.map((name) => `${name}.jpg`));
     expect((await words(".converter-show"))[0]).toMatch(/^Show in program-/);
   }, 60000);
 

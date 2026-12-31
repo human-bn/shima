@@ -785,10 +785,14 @@ impl Work {
                 }
             }
             Err(Lost::Problem(problem)) => {
-                (one.now, one.share) = (Now::Unsaved, 0.0);
+                // Another file beside it may have met the same problem before. Only the first one tells it.
+                let is_first = state.problem.is_none();
+                one.now = if is_first { Now::Unsaved } else { Now::Waiting };
+                one.share = 0.0;
                 state.problem = Some(problem);
                 if let Some(run) = &mut state.run {
-                    run.queue.push_front(id);
+                    let place = run.queue.iter().take_while(|other| **other < id).count();
+                    run.queue.insert(place, id);
                     run.stopped = true;
                     for (_, group) in &run.running {
                         group.hold();
