@@ -73,6 +73,7 @@ I compared the chat, the row of modes, the tip and the two messages about the pe
 
 - **Windows:** The right-click panel did not close in one of seven rounds. The page tells that it rests, and the program hid its window a moment later without looking whether the panel had opened in between. This is a fault of the program. It now looks at the last moment. I found it in the code and could not repeat it here. The next run of Windows passed also without this repair, so it only happens now and then.
 - **macOS, pictures:** On the virtual Macs, some window lies above the background of the tests from time to time. The guard of your screen then refuses the picture, and the test fails. The program itself is not at fault. The refusal now tells the size of that window, without its name, so that the next run shows what it is.
+- **Intel Mac, disk image:** Twice, macOS did not eject the finished disk image in time, and the build stopped. The program was not at fault. I suspect the search of macOS, which reads every new disk, and it is now off on the build computers.
 - **Open, Intel Mac, once:** Stop during the median of 9,999 numbers needed 5.5 ms, and the limit is 5 ms (MR28). Here it needs 0.2 ms, and 0.5 ms with a program for Intel. I do not know the reason yet. The runs on GitHub now always print these times.
 
 All other failures are repaired. The real window showed the first five, and no other test could see them.
