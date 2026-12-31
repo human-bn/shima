@@ -16,8 +16,8 @@ JR23 to JR25, JR44, JR45, JR50 to JR56, A16 and A46, JR58 again with saved chats
 
 | Kind | Result |
 | --- | --- |
-| Page tests | @@PAGE@@ |
-| Rust tests of the program | @@RUST@@ |
+| Page tests | 64 of 64 |
+| Rust tests of the program | 121 of 121 |
 | All window tests, release version | 215 of 223 pass, and one more exists only for Windows. Five need the keys Option Shift S, which your open Shima holds. Two test the public version, which is built only at the hand-over. |
 | Window tests of the chats | 13 of 13 |
 | Windows | The code is checked for Windows without a warning. |
@@ -28,7 +28,10 @@ Every forced stop was tried at three moments: while the answer waits, while it s
 
 | Subject | Value | Round 9a |
 | --- | --- | --- |
-@@TIMES@@
+| Opening, page asleep, 100 times | 95 of 100 within 46 ms, slowest 61 ms | 95 of 100 within 42 ms, slowest 59 ms |
+| Opening, page awake, 100 times | 95 of 100 within 43 ms, slowest 56 ms | 95 of 100 within 42 ms, slowest 48 ms |
+| Changing the app, 100 times | Median 51 ms, slowest 68 ms | Median 52 ms, slowest 65 ms |
+| Keyboard back in the old program, 20 times | Median 13 ms, slowest 31 ms | Median 13 ms, slowest 29 ms |
 | Memory, never opened | 79 MB | 77 MB |
 | Memory, open, 12 long answers with 240 formulas | 304 MB | 331 MB |
 | Memory, closed again for 80 seconds | 109 MB | 108 MB |
