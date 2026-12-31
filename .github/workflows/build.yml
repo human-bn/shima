@@ -74,6 +74,11 @@ jobs:
       - if: runner.os == 'macOS'
         run: sudo mdutil -a -i off
       - run: npm ci
+      - if: runner.os == 'macOS'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: { name: parts }
+      - if: runner.os == 'macOS'
+        run: tar -xf parts.tar -C src-tauri
       - run: npm run page
       - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
         working-directory: src-tauri
@@ -81,11 +86,6 @@ jobs:
         working-directory: src-tauri
       - run: cargo test --locked --workspace --all-features -- --show-output
         working-directory: src-tauri
-      - if: runner.os == 'macOS'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with: { name: parts }
-      - if: runner.os == 'macOS'
-        run: tar -xf parts.tar -C src-tauri
       - run: npm run tauri build -- --target ${{ matrix.target }} --no-bundle --features test-entrance
       - run: mkdir -p out/test out/public && cp "$OUT/${{ matrix.file }}" out/test/
       - if: runner.os == 'macOS'
