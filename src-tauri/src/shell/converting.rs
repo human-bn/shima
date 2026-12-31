@@ -98,7 +98,7 @@ fn send(app: &AppHandle, news: Value) {
 /// The right-click panel shows the running work also while the page sleeps.
 fn show_details(app: &AppHandle) {
     let news = app.state::<Arc<Work>>().news();
-    let words = &TEXTS.converter;
+    let words = &TEXTS.files;
     let line = |id: &str, kind, name: String| Detail {
         id: id.into(),
         kind,
@@ -166,7 +166,7 @@ fn named(words: &str, to: Kind) -> String {
 }
 
 fn reason(now: Now) -> &'static str {
-    let words = &TEXTS.converter;
+    let words = &TEXTS.files;
     match now {
         Now::Unsupported => &words.unsupported,
         Now::Password => &words.password_needed,

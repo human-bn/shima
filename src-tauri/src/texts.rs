@@ -7,7 +7,7 @@ use serde::Deserialize;
 pub struct Texts {
     pub cancel: String,
     pub select: Select,
-    pub converter: Converter,
+    pub files: Files,
 }
 
 #[derive(Deserialize)]
@@ -22,7 +22,7 @@ pub struct Select {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub struct Converter {
+pub struct Files {
     pub runs: String,
     pub done: String,
     pub one: String,

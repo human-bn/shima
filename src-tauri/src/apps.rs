@@ -93,6 +93,9 @@ struct Setting {
     history: Option<History>,
     /// A setting that is only on or off, with its first value.
     on: Option<bool>,
+    /// A folder of the user. It is kept with the files of the app, because no page may know it.
+    #[serde(default)]
+    folder: bool,
 }
 
 impl Setting {
@@ -110,6 +113,9 @@ impl Setting {
     }
 
     fn accepts(&self, value: &Value) -> bool {
+        if self.folder {
+            return false;
+        }
         if self.history.is_some() {
             return serde_json::from_value(value.clone()).is_ok_and(|history| {
                 let (History::Time { count, .. }
@@ -225,6 +231,7 @@ pub fn first_values() -> Own {
             let own = app
                 .settings
                 .iter()
+                .filter(|setting| !setting.folder)
                 .map(|setting| (setting.key.clone(), setting.first()));
             (app.id.clone(), own.collect())
         })

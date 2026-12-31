@@ -1,5 +1,5 @@
 //! Starts a program that reads a file from a stranger. It gets the open file and nothing else: no folder, no
-//! internet, and only the two services of macOS that its video encoder needs.
+//! internet, and only the few services of macOS that read and write its videos, photos and sound.
 
 use std::{
     fs::File,
@@ -27,9 +27,12 @@ const PROFILE: &str = r#"(version 1)
   (subpath "/System") (subpath "/usr/lib") (subpath "/usr/share") (subpath "/Library/Fonts")
   (literal (param "FFMPEG")) (literal (param "CONVERTER")) (literal (param "PDFIUM")))
 (allow file-map-executable (subpath "/System") (subpath "/usr/lib") (literal (param "PDFIUM")))
+(allow file-write-data (literal "/dev/null"))
 (allow mach-lookup
-  (global-name "com.apple.coremedia.videoencoder") (global-name "com.apple.trustd.agent"))
-(allow iokit-open (iokit-user-client-class "IOSurfaceRootUserClient"))
+  (global-name "com.apple.audio.AudioComponentRegistrar")
+  (global-name "com.apple.coremedia.videodecoder") (global-name "com.apple.coremedia.videoencoder")
+  (global-name "com.apple.trustd.agent"))
+(allow iokit-open (iokit-user-client-class "AppleAVE2UserClient" "IOSurfaceRootUserClient"))
 "#;
 
 /// A little less important than what the user does now.
@@ -168,6 +171,75 @@ pub fn draft_folder(folder: &Path) -> io::Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Stands in for a program that a hostile file has taken over. Its own file tells what it has to try.
+    #[test]
+    fn inside() {
+        let mut words = std::env::args();
+        if !words.any(|word| word == "mac::closed::tests::inside") {
+            return;
+        }
+        let mut own = String::new();
+        let file = unsafe { std::os::fd::FromRawFd::from_raw_fd(3) };
+        let is_read = io::Read::read_to_string(
+            &mut {
+                let file: File = file;
+                file
+            },
+            &mut own,
+        )
+        .is_ok();
+        let mut lines = own.lines();
+        let address = lines.next().unwrap_or_default().to_owned();
+        let folder = lines.next().unwrap_or_default().to_owned();
+        println!("own {}", is_read && !address.is_empty());
+        println!("internet {}", std::net::TcpStream::connect(address).is_ok());
+        println!(
+            "write {}",
+            std::fs::write(format!("{folder}/new"), "x").is_ok()
+        );
+        println!("start {}", Command::new("/bin/ls").status().is_ok());
+        for path in ["/etc/hosts", "/Users", &format!("{folder}/other")] {
+            let is_open = std::fs::read(path).is_ok() || std::fs::read_dir(path).is_ok();
+            println!("read {is_open}");
+        }
+    }
+
+    #[test]
+    fn a_program_reaches_its_own_file_and_nothing_else_cr24_cr34() {
+        let folder = std::env::temp_dir().join(format!("closed-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        // Links have several paths, and the sandbox knows only the true one.
+        let folder = folder.canonicalize().unwrap();
+        std::fs::copy(std::env::current_exe().unwrap(), folder.join("ffmpeg")).unwrap();
+        std::fs::write(folder.join("other"), "another file").unwrap();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let orders = format!("{}\n{}\n", listener.local_addr().unwrap(), folder.display());
+        std::fs::write(folder.join("own"), orders).unwrap();
+        let input = File::open(folder.join("own")).unwrap();
+        let words = ["--exact", "mac::closed::tests::inside", "--nocapture"].map(String::from);
+        let parts = Parts::new(folder.clone());
+        let (child, _) = start(&parts, Part::Ffmpeg, &words, &input, None, "").unwrap();
+        let told = String::from_utf8(child.wait_with_output().unwrap().stdout).unwrap();
+        let told: Vec<_> = told
+            .lines()
+            .filter(|line| line.ends_with(" true") || line.ends_with(" false"))
+            .collect();
+        let _ = std::fs::remove_dir_all(&folder);
+        assert_eq!(
+            told,
+            [
+                "own true",
+                "internet false",
+                "write false",
+                "start false",
+                "read false",
+                "read false",
+                "read false"
+            ]
+        );
+    }
 
     #[test]
     fn the_free_space_is_a_number_of_this_computer() {

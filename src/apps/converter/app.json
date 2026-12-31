@@ -11,5 +11,9 @@
   "extras": false,
   "typesOnOpen": false,
   "access": ["data", "details", "copy", "link", "prompt", "work", "files"],
-  "settings": []
+  "settings": [
+    { "key": "auto-convert", "on": false },
+    { "key": "save-to", "folder": true },
+    { "key": "history", "history": { "when": "time", "count": 7, "unit": "days" } }
+  ]
 }

@@ -87,6 +87,8 @@ struct Run {
     queue: VecDeque<u64>,
     stopped: bool,
     running: Vec<(u64, Group)>,
+    /// How many files a worker has taken. Between two programs for the same file, none of them runs.
+    taken: usize,
     /// After a new start of the program, nobody works until the user presses Resume.
     has_workers: bool,
 }
@@ -229,6 +231,7 @@ impl Work {
                 queue,
                 stopped: true,
                 running: Vec::new(),
+                taken: 0,
                 has_workers: false,
             }),
             items,
@@ -550,6 +553,7 @@ impl Work {
             queue,
             stopped: false,
             running: Vec::new(),
+            taken: 0,
             has_workers: true,
         });
         state.touch();
@@ -667,10 +671,6 @@ impl Work {
         }
     }
 
-    pub fn is_running(&self) -> bool {
-        self.lock().run.as_ref().is_some_and(|run| !run.stopped)
-    }
-
     /// Where the results lie that the last Start has made.
     pub fn newest(&self) -> (PathBuf, Vec<PathBuf>) {
         let state = self.lock();
@@ -696,7 +696,7 @@ impl Work {
                     return;
                 }
                 let Some(run) = &state.run else { return };
-                if run.queue.is_empty() && run.running.is_empty() && !run.stopped {
+                if run.queue.is_empty() && run.taken == 0 && !run.stopped {
                     break None;
                 }
                 let next = run
@@ -704,7 +704,9 @@ impl Work {
                     .iter()
                     .position(|id| takes_videos || !is_large(&state, *id, run.to));
                 if let (Some(place), false) = (next, run.stopped) {
-                    break state.run.as_mut().and_then(|run| run.queue.remove(place));
+                    let Some(run) = &mut state.run else { return };
+                    run.taken += 1;
+                    break run.queue.remove(place);
                 }
                 if run.queue.is_empty() && !takes_videos {
                     return;
@@ -723,6 +725,8 @@ impl Work {
                 return;
             };
             let Some(one) = state.results.iter_mut().find(|one| one.id == id) else {
+                drop(state);
+                self.note(turn, id, Err(Lost::Ended));
                 continue;
             };
             one.now = Now::Running;
@@ -748,6 +752,7 @@ impl Work {
         let state = &mut *state;
         if let Some(run) = &mut state.run {
             run.running.retain(|(own, _)| *own != id);
+            run.taken = run.taken.saturating_sub(1);
         }
         let Some(one) = state.results.iter_mut().find(|one| one.id == id) else {
             return;
@@ -1211,5 +1216,42 @@ impl Drop for Draft {
         if let Some(around) = self.0.parent() {
             let _ = fs::remove_dir(around);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn one(now: Now, share: f64, weight: u64) -> Outcome {
+        Outcome {
+            id: 1,
+            of: 1,
+            name: String::new(),
+            now,
+            share,
+            size: 0,
+            path: None,
+            batch: 1,
+            kind: "png".into(),
+            weight,
+        }
+    }
+
+    #[test]
+    fn the_share_counts_the_bytes_of_the_sources_cr17() {
+        let all = [
+            one(Now::Done, 1.0, 100),
+            one(Now::Running, 0.5, 200),
+            one(Now::Waiting, 0.0, 600),
+            one(Now::Damaged, 1.0, 100),
+        ];
+        assert_eq!(share(&all, 1), 0.3);
+        assert_eq!(share(&all, 2), 1.0);
+    }
+
+    #[test]
+    fn one_core_always_stays_free_cr19() {
+        assert!(places() >= 1 && places() < cores().max(2));
     }
 }

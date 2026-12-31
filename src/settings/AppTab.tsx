@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { appOf, type Facts, type History, type Provider, type Setting } from "../apps";
+import { Icon } from "../icons";
 import look from "../look.json";
 import { Button, Picker, Segmented, Switch } from "../parts";
 import { sourceOf } from "../source";
-import { changeSetting, signIn } from "../system/bridge";
+import { changeSetting, library, signIn } from "../system/bridge";
 import texts from "../texts.json";
 import { Row, Section } from "./Settings";
 import { Source } from "./Source";
@@ -43,7 +44,7 @@ export function AppTab({ app, own, facts, seen, onDelete }: Props) {
     const [first] = group;
     if (!first) return null;
     if ("keys" in first) return <Source key={first.key} source={source} facts={facts} seen={seen} onDelete={onDelete} />;
-    const rows = group.map((setting) => ("keyed" in setting && isHere ? null : <One key={setting.key} app={app} setting={setting} value={own[setting.key]} signs={signs} />));
+    const rows = group.map((setting) => ("keyed" in setting && isHere ? null : <One key={setting.key} app={app} setting={setting} value={own[setting.key]} signs={signs} folder={facts.folder} />));
     return "on" in first && first.title ? (
       <Section key={first.key} title={text(first.title)}>
         {rows}
@@ -54,7 +55,7 @@ export function AppTab({ app, own, facts, seen, onDelete }: Props) {
   });
 }
 
-function One({ app, setting, value, signs }: { app: string; setting: Setting; value: unknown; signs: boolean }) {
+function One({ app, setting, value, signs, folder }: { app: string; setting: Setting; value: unknown; signs: boolean; folder: string }) {
   const change = (next: unknown) => changeSetting(setting.key, next, app);
   const name = text(setting.key);
   if ("on" in setting) {
@@ -67,6 +68,19 @@ function One({ app, setting, value, signs }: { app: string; setting: Setting; va
         ) : (
           <Switch text={name} on={(value ?? setting.on) as boolean} onChange={change} />
         )}
+      </Row>
+    );
+  }
+  if ("folder" in setting) {
+    return (
+      <Row name={name}>
+        <span className="setting-folder">
+          <Icon name="folder" />
+          <span>{folder}</span>
+          <Button look="compact" onPress={() => void library(app).ask({ do: "choose-folder" })}>
+            {values.change}
+          </Button>
+        </span>
       </Row>
     );
   }

@@ -36,6 +36,8 @@ pub struct Parts {
 impl Parts {
     /// In the bundle of macOS, libraries have a folder of their own.
     pub fn new(programs: PathBuf) -> Self {
+        // The sandbox knows only true paths, and never a shortcut.
+        let programs = programs.canonicalize().unwrap_or(programs);
         let frameworks = programs.parent().unwrap_or(&programs).join("Frameworks");
         let has_own = frameworks.join(Part::Pdfium.file()).is_file();
         Self {

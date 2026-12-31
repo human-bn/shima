@@ -12,6 +12,7 @@
     "vite"
   ],
   "one": {
+    "converter": ["src-tauri/src/convert", "src-tauri/src/shell/"],
     "@tauri-apps/api": "src/system/bridge.ts",
     "@tauri-apps/cli": "tools/tauri.mjs",
     "@mdn/browser-compat-data": "checks/features.mjs",

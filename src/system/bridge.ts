@@ -74,6 +74,8 @@ function copy(text: string, ask: () => Promise<null>) {
 
 /** Tells which mode is on, and every picture that was taken. */
 export const followSelecting = <News>(take: (news: News) => void) => invoke<void>("follow_selecting", { news: new Channel<News>(take) });
+/** Tells everything about the files, the work and its results, at once and after every change. */
+export const followConverting = <News>(take: (news: News) => void) => invoke<void>("follow_converting", { news: new Channel<News>(take) });
 /** The pixels of a picture in at most this size: first its width and height, then four bytes for each pixel. */
 export const picture = (id: number, width: number, height: number) => invoke<ArrayBuffer>("picture", { from: "juno", id, width, height });
 

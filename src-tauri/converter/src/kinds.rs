@@ -155,24 +155,24 @@ fn brand(head: &[u8]) -> Option<Kind> {
     let size = u32::from_be_bytes(head.get(..4)?.try_into().ok()?) as usize;
     let all = head.get(8..size.min(head.len()))?;
     let own = all.get(..4)?;
-    let mut brands = all.chunks_exact(4);
+    let brands = all.as_chunks::<4>().0;
     if own == b"qt  " {
         return Some(Mov);
     }
     if own.starts_with(b"M4A") || own.starts_with(b"M4B") {
         return Some(M4a);
     }
-    if brands.clone().any(|one| one == b"avif" || one == b"avis") {
+    if brands.iter().any(|one| one == b"avif" || one == b"avis") {
         return None;
     }
-    let is_heic = |one: &[u8]| [&b"heic"[..], b"heix", b"heim", b"heis"].contains(&one);
-    if brands.clone().any(is_heic) {
+    let is_heic = |one: &[u8; 4]| [b"heic", b"heix", b"heim", b"heis"].contains(&one);
+    if brands.iter().any(is_heic) {
         return Some(Heic);
     }
     if own == b"mif1" || own == b"msf1" {
         return None;
     }
-    let is_video = |one: &[u8]| {
+    let is_video = |one: &[u8; 4]| {
         let start = &one[..3];
         [
             &b"iso"[..],
@@ -188,7 +188,7 @@ fn brand(head: &[u8]) -> Option<Kind> {
         ]
         .contains(&start)
     };
-    brands.any(is_video).then_some(Mp4)
+    brands.iter().any(is_video).then_some(Mp4)
 }
 
 /// MP3 and AAC have no name. Their frames begin with a fixed pattern, sometimes after a tag.

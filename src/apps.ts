@@ -9,6 +9,8 @@ export type Setting =
   | { key: string; choices: string[]; keys: true }
   | { key: string; fonts: string[] }
   | { key: string; history: History }
+  /** A folder of the user. Only the system part knows where it lies. */
+  | { key: string; folder: true }
   /** On or off. The title stands above it and above the settings that follow. A model of Ollama needs an
    * account for some of them, and until then a button for signing in stands in place of the switch. */
   | { key: string; on: boolean; title?: string; signs?: true };
@@ -142,6 +144,8 @@ export interface Facts {
   recording: "allowed" | "restart" | "missing";
   models: Offer[];
   nearby: Local;
+  /** The name of the folder for the results of File Converter. */
+  folder: string;
 }
 
 type View = ComponentType<ViewProps>;

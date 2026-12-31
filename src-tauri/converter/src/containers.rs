@@ -50,8 +50,10 @@ pub fn is_whole(kind: Kind, file: &[u8]) -> bool {
 const PROFILE: &[u8] = b"ICC_PROFILE\0";
 const LONGEST_PIECE: usize = 65_519;
 
+type JpgPart<'a> = (u8, &'a [u8]);
+
 /// The parts of a JPG before its first line of pixels: the sign, and the content with its length.
-fn parts(jpg: &[u8]) -> Option<(Vec<(u8, &[u8])>, &[u8])> {
+fn parts(jpg: &[u8]) -> Option<(Vec<JpgPart<'_>>, &[u8])> {
     let mut rest = jpg.strip_prefix(b"\xff\xd8")?;
     let mut parts = Vec::new();
     loop {
