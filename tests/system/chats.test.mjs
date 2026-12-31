@@ -65,6 +65,8 @@ test("a chat is saved, found by its name and its texts, and opened again after a
   await one.over();
   await one.close();
   await one.open();
+  // Until the program knows its model, the selector is dimmed and nothing can be asked.
+  await one.use({ until: ".model:not([disabled])" });
   expect(await one.said()).toEqual([[], []]);
   expect(await one.menu()).toEqual(["What is the molar mass?", "Where is the equivalence point?"]);
   expect(await one.words(".chats-day")).toEqual(["Today"]);
