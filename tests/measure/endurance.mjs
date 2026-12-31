@@ -1,6 +1,7 @@
 // Uses the program at random for hours, only with invented data: a model that the test itself plays on this
 // computer, files that it makes itself, no key, and no connection to the internet.
 // Use: TEST_PARTS=<folder of the parts> node endurance.mjs <program> <file for the numbers> <hours> <seed>
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,12 +44,32 @@ writeFileSync(join(place, "home", "settings.json"), JSON.stringify({ form: 1, co
 const { program, now } = await opened(path, { TEST_CHAT: "1", TEST_ALLOWED: "1", TEST_LOCAL: `${model.address} http://127.0.0.1:9`, TEST_PARTS: process.env.TEST_PARTS }, join(place, "home"));
 let longest = 0;
 let actions = 0;
+let slept = 0;
+let last = Date.now();
+setInterval(() => {
+  if (Date.now() - last > 5000) slept++;
+  last = Date.now();
+}, 1000).unref();
+const far = (told) => told.split("\n").filter((line) => line.includes("->") && !/->(127\.0\.0\.1|\[::1\]):\d+$/.test(line));
+if (far("p1\nn127.0.0.1:5->127.0.0.1:6\nn*:*\nn[::1]:5->[::1]:6").length || far("n10.0.0.2:5->93.184.216.34:443\nn[2001:db8::1]:5->[2001:db8::2]:443").length !== 2) throw new Error("the watch over the connections is blind");
+/** Every connection of the program has to end on this computer. */
+const watch = async () => {
+  const { stdout } = spawnSync("lsof", ["-nP", "-a", "-i", "-F", "n", "-p", (await now()).join(",")], { encoding: "utf8" });
+  if (far(stdout).length) throw new Error(`the program has a connection to another computer after ${actions} actions`);
+};
 /** What a step waits by itself is no slowness of the program. */
 const ask = async (request, waits = 0) => {
   const begin = performance.now();
-  const answer = await Promise.race([program.ask(request), program.ended.then(() => "ended"), pause(60_000, "silent")]);
+  const comes = program.ask(request);
+  const look = async () => {
+    const before = slept;
+    const answer = await Promise.race([comes, program.ended.then(() => "ended"), pause(60_000, "silent")]);
+    return answer === "silent" && slept > before ? look() : answer;
+  };
+  const nights = slept;
+  const answer = await look();
   if (typeof answer === "string") throw new Error(`the program ${answer} after ${actions} actions at ${JSON.stringify(request).slice(0, 200)}`);
-  longest = Math.max(longest, performance.now() - begin - waits);
+  if (slept === nights) longest = Math.max(longest, performance.now() - begin - waits);
   actions++;
   return answer;
 };
@@ -137,6 +158,7 @@ const things = [
 ];
 
 const memory = [];
+let seen = 0;
 let next = Date.now();
 const close = async () => {
   const { open, tray } = await ask({ do: "state" });
@@ -164,6 +186,10 @@ while (Date.now() < until) {
     await nobodyThere(60);
   }
   await one(things)();
+  if (actions >= seen + 25) {
+    await watch();
+    seen = actions;
+  }
   await pause(random(400));
   if (random(20) === 0) {
     await close();
@@ -176,5 +202,5 @@ const crashes = existsSync(notes) ? readFileSync(notes, "utf8").split("\n").filt
 await program.quit();
 model.end();
 rmSync(place, { recursive: true, force: true });
-save(target, { endurance: { hours: Number(wanted), seed: Number(seed), actions, crashes: crashes.length, slowestAnswerMs: Math.round(longest), memoryMb: memory } });
+save(target, { endurance: { hours: Number(wanted), seed: Number(seed), actions, slept, crashes: crashes.length, slowestAnswerMs: Math.round(longest), memoryMb: memory } });
 process.stdout.write(`${crashes.length} crashes, slowest answer ${longest < slowest ? "in time" : "TOO LATE"}\n`);
