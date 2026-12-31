@@ -19,21 +19,23 @@ async function programs(one, other) {
 /** The orders that every test here needs. */
 function hands(one) {
   const { use, words, until, settings } = one;
-  const rows = async () => {
-    const own = await words(".local-row .setting-name");
+  /** The settings and the setup show the same list. */
+  const rowsIn = (of) => async () => {
+    const own = await words(`${of} .local-row .setting-name`);
     return own.flatMap((name, at) => (at % 2 ? [] : [[name, own[at + 1]]]));
   };
-  const chosen = async () => (await use({ look: "parts", of: '.local-row[aria-selected="true"]' }))[0].map(({ text }) => text);
+  const rows = rowsIn(".settings-view");
+  const offered = rowsIn(".steps");
+  const chosen = async () => (await use({ look: "parts", of: '.settings-view .local-row[aria-selected="true"]' }))[0].map(({ text }) => text);
   const local = async () => {
     await settings("Juno");
     await use({ click: ".source-card", at: 1 }, { until: '.source-card:nth-child(2)[aria-checked="true"]' });
   };
   const back = () => use({ click: '.app[aria-label="Juno"]' }, { wait: 300 });
   const step = async () => (await words('.steps li[aria-current="step"] .step-name'))[0];
-  const connect = (address) => use({ click: '[aria-label="Server address"]' }, { value: address, into: '[aria-label="Server address"]' }, { wait: 50 }, { click: ".key-submit .button" });
-  const pick = async (name) => use({ click: ".local-row", at: (await rows()).findIndex(([own]) => own === name) }, { wait: 100 });
+  const connect = (address) => use({ click: '.settings-view [aria-label="Server address"]' }, { value: address, into: '.settings-view [aria-label="Server address"]' }, { wait: 50 }, { click: ".settings-view .key-submit .button" });
   const reply = () => until(async () => (await use({ look: "parts", of: ".said-model" }))[0].at(-1)?.over, "true", 10000);
-  return { ...one, rows, chosen, local, back, step, connect, pick, reply };
+  return { ...one, rows, offered, chosen, local, back, step, connect, reply };
 }
 
 /** Juno with a model on this computer, and with a key that nobody may use. */
@@ -65,9 +67,9 @@ test("local models are found by themselves in both programs, in one and in none 
   await until(rows, [["Gemma 4", "LM Studio"], ["Small", "LM Studio · Text only"]]);
   await other.end();
   await use({ click: ".source-card", at: 0 }, { wait: 100 }, { click: ".source-card", at: 1 });
-  await until(() => words(".local-none-line .setting-name"), ["No local model is running"]);
+  await until(() => words(".settings-view .local-none-line .setting-name"), ["No local model is running"]);
   await one.start();
-  await use({ click: ".local-none-line .button" });
+  await use({ click: ".settings-view .local-none-line .button" });
   await until(rows, names);
 }, 60000);
 
@@ -75,17 +77,18 @@ test("an address counts if a program answers there, and only in the own network 
   const far = await ollama({ models: [qwen] });
   servers.push(far);
   const folder = newFolder();
-  const { connect, rows, words, until, use } = await here({ folder });
-  await until(() => words(".local-none-line .setting-name"), ["No local model is running"]);
+  const { program, connect, rows, words, until, use } = await here({ folder });
+  await until(() => words(".settings-view .local-none-line .setting-name"), ["No local model is running"]);
   for (const wrong of ["http://8.8.8.8:11434", "http://example.org", await nobody()]) {
     await connect(wrong);
-    await until(() => words(".key-note[data-wrong]"), ["Local model not running"], 8000);
-    await use({ value: "", into: '[aria-label="Server address"]' }, { wait: 50 });
-    expect([await words(".key-note[data-wrong]"), await words(".key-submit .button")]).toEqual([[], []]);
+    await until(() => words(".settings-view .key-note[data-wrong]"), ["Local model not running"], 8000);
+    await use({ value: "", into: '.settings-view [aria-label="Server address"]' }, { wait: 50 });
+    expect([await words(".settings-view .key-note[data-wrong]"), await words(".settings-view .key-submit .button")]).toEqual([[], []]);
   }
   await connect(far.address.replace("http://", ""));
   await until(rows, [names[0]]);
   // The address is still known after a new start.
+  await program.stop();
   const again = await here({ folder, given: [] });
   await until(again.rows, [names[0]]);
 }, 60000);
@@ -137,7 +140,7 @@ test("a model of Ollama searches the web only after signing in (JR67, JR40)", as
     },
   });
   const { program, folder, back, use, words, until, reply, local } = await here({ server });
-  const sign = '.setting .button.compact';
+  const sign = '.tab-page[data-seen="true"] .setting .button.compact';
   await until(() => words(sign), ["Sign in to Ollama"]);
   await back();
   await use({ click: box }, { value: "News?", into: box }, { press: "Enter" });
@@ -241,14 +244,14 @@ test("the model in the memory names a chat, and no other one is loaded (JR51)", 
 
 test.runIf(onMac)("the setup connects a local model and asks for the account of Ollama, and Skip ends it (A62, JR67)", async () => {
   const server = await ollama({ signed: false });
-  const { step, use, words, until, rows } = await fresh(await programs(server));
+  const { step, use, words, until, offered } = await fresh(await programs(server));
   expect(await step()).toBe("Allow Screen Recording");
   await use({ click: ".step-buttons button", at: 1 });
   await until(step, "Connect a model");
   await use({ click: ".source-card", at: 1 });
-  await until(rows, names);
+  await until(offered, names);
   expect(await words(".local-buttons .button")).toEqual(["Connect", "Other address"]);
-  await use({ click: ".local-row", at: 1 }, { wait: 50 }, { click: ".local-buttons .button" });
+  await use({ click: ".steps .local-row", at: 1 }, { wait: 50 }, { click: ".local-buttons .button" });
   await until(step, "Sign in to Ollama for web search");
   expect(await words(".step-model")).toEqual(["gemma3:12b"]);
   await until(() => words(".step-buttons button"), ["Sign in to Ollama", "Skip"]);
@@ -259,10 +262,10 @@ test.runIf(onMac)("the setup connects a local model and asks for the account of 
 
 test("signing in ends the setup by itself (A62, A63, JR67)", async () => {
   const server = await ollama({ signed: false });
-  const { program, step, use, words, until, rows } = await fresh({ TEST_ALLOWED: "1", ...(await programs(server)) });
+  const { program, step, use, words, until, offered } = await fresh({ TEST_ALLOWED: "1", ...(await programs(server)) });
   expect(await step()).toBe("Connect a model");
   await use({ click: ".source-card", at: 1 });
-  await until(rows, names);
+  await until(offered, names);
   await use({ click: ".local-buttons .button" });
   await until(() => words(".step-buttons button"), ["Sign in to Ollama", "Skip"]);
   await use({ click: ".step-buttons button" });
@@ -277,7 +280,7 @@ test("a key ends the setup, and after its deletion the setup is back, with the s
   await one.program.stop();
   const { program, step, use, words, until, settings } = await fresh({ TEST_ALLOWED: "1", TEST_PROVIDER: one.server.address }, folder);
   expect(await step()).toBe("Connect a model");
-  await use({ click: ".key-field input" }, { value: keys.claude, into: ".key-field input" }, { wait: 50 }, { click: ".key-submit .button" });
+  await use({ click: ".steps .key-field input" }, { value: keys.claude, into: ".steps .key-field input" }, { wait: 50 }, { click: ".steps .key-submit .button" });
   await until(async () => (await words(".model .fade-holder > span:last-child"))[0], "Claude Auto");
   await use({ click: box }, { value: "One question", into: box }, { press: "Enter" });
   await until(async () => (await words(".reply")).length, 1);
@@ -288,7 +291,7 @@ test("a key ends the setup, and after its deletion the setup is back, with the s
   await until(step, "Connect a model");
   expect((await program.state()).facts.setup.step).toBe("connect");
   await use({ click: '.juno-bar [aria-label="Chats"]' }, { until: '.chats[data-open="true"]' }, { wait: 250 });
-  expect(await words(".chats-name")).toEqual(["One question"]);
+  await until(() => words(".chats-name"), ["One question"]);
   await use({ click: ".chats-name" }, { wait: 300 });
   expect(await words(".bubble")).toEqual(["One question"]);
   expect((await use({ look: "parts", of: ".send:disabled" }))[0]).toHaveLength(1);

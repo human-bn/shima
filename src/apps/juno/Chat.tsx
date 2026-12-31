@@ -5,7 +5,7 @@ import look from "../../look.json";
 import { Button, Fade, Prompt } from "../../parts";
 import { library, lookLocal, setupStep } from "../../system/bridge";
 import texts from "../../texts.json";
-import { begin, chat as now, closed, edit, fork, isRunning, nameFor, opened, remove, repaired, send, spoken, stop, use, useChat, watch, write } from "./asking";
+import { begin, chat as now, edit, fork, isRunning, nameFor, remove, repaired, send, spoken, stop, use, useChat, watch, write } from "./asking";
 import { Chats } from "./Chats";
 import { answersOf, choose as chooseModel, useChosen } from "./choosing";
 import { Field } from "./Field";
@@ -29,7 +29,7 @@ const useOnline = () => useSyncExternalStore(follow, () => navigator.onLine);
 type Asks = { what: "delete-chat" | "fork-temporary"; id: number };
 
 /** One chat with its selections and the message box. */
-export function Chat({ shown, open, facts, settings, item, onSettings }: ViewProps) {
+export function Chat({ shown, open, facts, settings, onSettings }: ViewProps) {
   const { list } = useSelecting();
   const chat = useChat();
   const { messages, waiting, temporary } = chat;
@@ -60,27 +60,13 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
     return () => clearInterval(timer);
   }, [here, seen, down]);
 
-  const wanted = useRef(item);
-  wanted.current = item;
-  const was = useRef(false);
   useEffect(() => {
-    if (open) {
-      was.current = true;
-      clear();
-      void opened(wanted.current);
-      return;
-    }
-    if (!was.current) return;
-    was.current = false;
-    closed();
+    if (open) return;
     setSelects(false);
     setMenu(false);
     setEdits(null);
     setAsks((before) => ({ ...before, open: false }));
   }, [open]);
-  useEffect(() => {
-    if (open && item) void opened(item);
-  }, [open, item]);
   // Every chat has a text of its own that was not sent.
   const { id } = chat;
   useEffect(() => {

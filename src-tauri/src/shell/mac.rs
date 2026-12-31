@@ -238,11 +238,8 @@ pub fn copy(text: &str) {
 
 pub fn open_link(_: &AppHandle, address: &str) {
     panel::with(panel::Panel::step_behind);
-    // A test must not open the browser of the user.
     #[cfg(feature = "test-entrance")]
-    if super::notes_link(address) {
-        return;
-    }
+    super::note_link(address);
     wishes::open(address);
 }
 

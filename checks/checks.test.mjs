@@ -205,6 +205,12 @@ test("the bundle for macOS never shows itself in the Dock, also not while it sta
   expect(text("src-tauri/Info.plist")).toMatch(/<key>LSUIElement<\/key>\s*<true\/>/);
 });
 
+test("the bundle for macOS may talk to a local model without encryption, and to nobody else (JR63)", () => {
+  const plist = text("src-tauri/Info.plist");
+  expect(plist).toMatch(/<key>NSAllowsLocalNetworking<\/key>\s*<true\/>/);
+  expect(plist).not.toMatch(/NSAllowsArbitraryLoads|NSExceptionDomains/);
+});
+
 test("the program is built for macOS 14 and later (A99)", () => {
   expect(json("src-tauri/tauri.conf.json").bundle.macOS.minimumSystemVersion).toBe("14.0");
   expect(json("checks/allowed.json").targets).toEqual(expect.arrayContaining(["aarch64-apple-darwin", "x86_64-apple-darwin"]));

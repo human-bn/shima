@@ -29,11 +29,16 @@ impl Ollama {
         Self(server.unwrap_or_default())
     }
 
-    /// How long the question with its answer may be. Ollama would cut the beginning without a word.
+    /// How long the question with its answer may be. Ollama would cut the beginning without a word. A model
+    /// that can search keeps the same length for a question without a search, or it would load again.
     fn length(&self, chat: &Chat) -> u64 {
         let messages = chat.messages.iter().map(|one| weight_of(one, self));
         let all = messages.sum::<u64>() + words(INSTRUCTIONS);
-        let least = if searches(chat) { LEAST_WITH_SEARCH } else { 0 };
+        let least = if chat.model.search.is_some() {
+            LEAST_WITH_SEARCH
+        } else {
+            0
+        };
         let fits = |length: &&u64| **length >= least && all + self.answer(**length) <= **length;
         let length = LENGTHS.iter().find(fits).unwrap_or(&LENGTHS[2]);
         (*length).min(chat.model.room)
@@ -279,7 +284,10 @@ mod tests {
             says(From::Model, "At 25 mL."),
             says(From::User, "Why?"),
         ];
-        let whole = body(&chat(128_000, all), &[]);
+        let mut chat = chat(128_000, all);
+        assert_eq!(body(&chat, &[])["options"]["num_ctx"], 16_384);
+        chat.model.search = None;
+        let whole = body(&chat, &[]);
         assert_eq!(whole["model"], "qwen2.5vl:7b");
         assert_eq!(whole["messages"][0]["role"], "system");
         assert_eq!(whole["messages"][0]["content"], INSTRUCTIONS.trim_end());
@@ -300,8 +308,11 @@ mod tests {
     #[test]
     fn the_length_grows_with_the_chat_and_never_over_the_model_jr30_jr31() {
         let long = |bytes: usize| vec![says(From::User, &"a".repeat(bytes))];
-        let length =
-            |room, bytes| body(&chat(room, long(bytes)), &[])["options"]["num_ctx"].clone();
+        let length = |room, bytes| {
+            let mut chat = chat(room, long(bytes));
+            chat.model.search = None;
+            body(&chat, &[])["options"]["num_ctx"].clone()
+        };
         assert_eq!(length(128_000, 1_000), 8_192);
         assert_eq!(length(128_000, 20_000), 16_384);
         assert_eq!(length(128_000, 40_000), 32_768);

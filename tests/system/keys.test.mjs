@@ -266,7 +266,6 @@ test("a button that repairs turns into Retry, and returns if the question fails 
   let status = 401;
   const { program, server, ask, until, failed, use, words, view } = await begin({
     given: ["claude"],
-    settings: { TEST_LINKS: "1" },
     answer: async ({ fail, text, end }) => (status ? fail(status, "") : (text("Yes."), end())),
   });
   await ask("Where?");
@@ -328,7 +327,6 @@ test("the search suggestions of Google stand under the sources, run nothing and 
     <form action="${spy.address}/claude/form"><button>send</button></form><img src="${spy.address}/claude/picture"><script>fetch("${spy.address}/claude/script")</script></div>`;
   const { program, ask, over, texts, until, folder, use } = await begin({
     given: ["gemini"],
-    settings: { TEST_LINKS: "1" },
     answer: async ({ searches, found, text, source, end }) => {
       searches();
       found(drawn);

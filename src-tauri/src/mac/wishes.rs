@@ -64,6 +64,10 @@ pub fn version() -> String {
 }
 
 pub fn open(address: &str) {
+    // A test never opens the browser of the user.
+    if cfg!(feature = "test-entrance") {
+        return;
+    }
     if let Some(address) = NSURL::URLWithString(&NSString::from_str(address)) {
         NSWorkspace::sharedWorkspace().openURL(&address);
     }

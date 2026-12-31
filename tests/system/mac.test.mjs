@@ -78,7 +78,7 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
   }, 120000);
 
   test("the program steps behind the window of its own link, until another program is used (A38)", async () => {
-    const program = await ready({ TEST_LINKS: "1" });
+    const program = await ready();
     await program.ask({ do: "toggle" });
     await expect.poll(program.state).toMatchObject({ visible: true });
     const { canvas, panes } = (await program.ask({ do: "layout" })).layout;

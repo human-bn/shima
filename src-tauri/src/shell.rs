@@ -117,12 +117,10 @@ enum Order {
 static LINKS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 #[cfg(feature = "test-entrance")]
-fn notes_link(address: &str) -> bool {
-    let is_test = std::env::var_os("TEST_LINKS").is_some();
-    if let (true, Ok(mut links)) = (is_test, LINKS.lock()) {
+fn note_link(address: &str) {
+    if let Ok(mut links) = LINKS.lock() {
         links.push(address.into());
     }
-    is_test
 }
 
 /// The folder in which everything is saved.

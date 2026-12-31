@@ -107,6 +107,10 @@ pub fn login(name: &str, on: bool) {
 }
 
 pub fn open(address: &str) {
+    // A test never opens the browser of the user.
+    if cfg!(feature = "test-entrance") {
+        return;
+    }
     unsafe {
         ShellExecuteW(
             None,
