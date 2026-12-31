@@ -273,6 +273,11 @@ pub fn state(app: &AppHandle) -> (bool, bool) {
 pub fn copy(_: &str) {}
 
 pub fn open_link(_: &AppHandle, address: &str) {
+    // A test must not open the browser of the user.
+    #[cfg(feature = "test-entrance")]
+    if super::notes_link(address) {
+        return;
+    }
     wishes::open(address);
 }
 

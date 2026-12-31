@@ -42,9 +42,27 @@ JR26, JR46 to JR48, JR57 to JR62, JR65, JR69, and JR27 to JR34 for the other thr
 - **Models:** The strong, the default and a light model of each provider stand first, and all others follow by their age. No version stands in the program, only the names of the lines. A new model therefore appears by itself.
 - **The file `claude-key.txt`** of round 9a is no longer read.
 
-@@TESTS@@
+## Tests
 
-@@NUMBERS@@
+| Kind | Result |
+| --- | --- |
+| Page tests | 55 of 55 |
+| Rust tests of the program | 117 of 117. Every row of the table of failures is asked for each of the four providers. |
+| Window tests of this round | 31 of 31, and the 18 tests of selecting |
+| All window tests | They ran with round 9c, which holds everything of this round. The result stands in its report. |
+| Windows | The code is checked for Windows without a warning. The store for keys has a test that only Windows can run, on GitHub. |
+
+The test server behaves like all four providers. A test key was searched in all files, in everything that the page gets, and in the Keychain after ×. It was never found where it must not be. One test uses the real Keychain of this Mac under a name of its own and leaves nothing there.
+
+## Numbers
+
+| Subject | Value |
+| --- | --- |
+| Checking a key | One request for the list of models, and none with a question |
+| Requests after each of 11 kinds of failure | One for each question, at all four providers |
+| Reading the list of models | Once a day, and once after a missing model |
+
+The times and the memory were measured with round 9c.
 
 ## Boards beside the program
 
@@ -62,11 +80,23 @@ As in round 9a, my pictures show only the page, without the glass of macOS. I me
 
 ## Failures
 
-@@OPEN@@
+Nothing is open that the tests of this round can see. These faults were found and repaired:
+
+1. **After deleting the key in use, the next provider answered by itself,** if the user had never chosen a model. J12 forbids this. The provider of the first question now counts as chosen.
+2. **The dots of a key became small boxes** while it was typed. The web part of macOS draws wrong signs if the kind of letters changes in a field. The field now has its small dots from the beginning.
+3. **Letters typed into the search for models did not arrive,** because the program took them for keys of its own.
+4. **The menu told macOS its place while it still moved,** 8 points beside the final one.
+5. **Google's row stood 12 points under the sources** instead of 4, and had white corners.
+6. In my tests: one read a file through which programs talk to each other, one expected a text without its last space, and one was skipped without a word because of a wrong import. It was the one with the Keychain, and it now runs.
 
 ## Changed tests
 
-@@CHANGED@@
+| Test | Old | New | Reason |
+| --- | --- | --- | --- |
+| All tests of the chat | The key lies in a file | The key is given and checked as in the settings | This round builds the settings for keys |
+| A silent server and a lost connection (JR46) | “Answer failed” for an overloaded model and for an empty answer | “Model overloaded” and “Empty answer” | This round builds all messages |
+| Without a key, nobody is asked | “Answer failed” | “API key rejected” | The same reason |
+| The two settings are saved (JR9, JR10) | The settings of Juno are exactly these two | They hold these two | Juno has four more settings now |
 
 ## Decisions of mine
 
