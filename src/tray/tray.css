@@ -239,7 +239,8 @@
   font-size: var(--text-small);
 }
 
-.tip {
+.tip,
+.mode-tip {
   position: absolute;
   z-index: 5;
   display: flex;
@@ -257,7 +258,8 @@
   transition: opacity var(--small) var(--curve);
 }
 
-.tip[data-open="true"] {
+.tip[data-open="true"],
+.mode-tip[data-open="true"] {
   opacity: 1;
   transition: none;
   animation: tip-in var(--medium) var(--curve) backwards;
@@ -270,7 +272,8 @@
   }
 }
 
-.tip-arrow {
+.tip-arrow,
+.mode-tip-arrow {
   position: absolute;
   top: var(--tip-arrow-mac);
   right: calc(var(--tip-arrow) / -2);

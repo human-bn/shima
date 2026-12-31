@@ -38,8 +38,8 @@ export function Modes({ off }: { off: boolean }) {
           </span>
         </button>
       ))}
-      <span className="tip again" role="status" data-open={again}>
-        <span className="tip-arrow" aria-hidden="true" />
+      <span className="mode-tip" role="status" aria-hidden={!again} data-open={again}>
+        <span className="mode-tip-arrow" aria-hidden="true" />
         {texts.select.again}
       </span>
     </div>

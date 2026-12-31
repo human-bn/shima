@@ -61,12 +61,12 @@
   }
 }
 
-.again {
+.mode-tip {
   left: calc(100% + var(--border) + var(--tip-gap));
   z-index: 5;
 }
 
-.again .tip-arrow {
+.mode-tip .mode-tip-arrow {
   top: calc((var(--tip) - var(--tip-arrow)) / 2);
   right: auto;
   left: calc(var(--tip-arrow) / -2);

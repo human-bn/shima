@@ -113,7 +113,6 @@ pub fn set_mode(app: &AppHandle, mode: Option<Mode>) {
 /// Juno always opens with an empty chat, so the closed program keeps no picture.
 pub fn forget_all(app: &AppHandle) {
     app.state::<Pictures>().drop_all();
-    system::give_back();
     tell(app, json!({ "empty": true }));
 }
 
@@ -183,10 +182,7 @@ pub fn arrived(
         } }),
     );
     on_main(app, system::take_keyboard);
-    std::thread::spawn(move || {
-        taken.write();
-        system::give_back();
-    });
+    std::thread::spawn(move || taken.write());
 }
 
 /// There is no picture. Without the permission, the window says so.

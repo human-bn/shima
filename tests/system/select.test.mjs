@@ -39,7 +39,7 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
     const one = await launch({ TEST_CHAT: "1", TEST_ALLOWED: "1", ...settings }, folder);
     running.push(one.program);
     const { program, use } = one;
-    await expect.poll(() => program.ask({ do: "cover", process: cover.pid }), { timeout: 10000 }).toEqual({ covered: true });
+    await expect.poll(() => program.ask({ do: "cover", process: cover.pid }), { timeout: 10000 }).toEqual({ covered: true, above: [] });
     const layer = async () => (await program.ask({ do: "layer" })).layer;
     const mode = async () => (await layer()).mode;
     const mouse = async (kind, x, y) => {
@@ -65,8 +65,11 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
     await one.open();
     const { layout } = await program.ask({ do: "layout" });
     const chat = layout.panes.juno.window;
+    // Without the permission, no mode is on.
+    if (!("TEST_ALLOWED" in settings)) await expect.poll(mode, { interval: 20 }).toBe("box");
+    const scale = (await layer()).displays[0]?.scale;
     const window = { x: layout.canvas.x + chat.x, y: layout.canvas.y + chat.y, width: chat.width, height: chat.height };
-    return { ...one, folder, layer, mode, mouse, glide, draw, gone, cards, picture, window };
+    return { ...one, folder, layer, mode, mouse, glide, draw, gone, cards, picture, window, scale };
   }
 
   test("Juno opens with the mode Box, and without the permission it says so (JR1, JR2, JR66)", async () => {
@@ -98,7 +101,7 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
   }, 60000);
 
   test("a box from all four corners holds the page behind the program, and never the program (JR3, JR6, JR14, JR18, A42)", async () => {
-    const { draw, mouse, program, gone, cards, picture, until, window, words, layer, use } = await juno({ "keep-mode": true });
+    const { draw, mouse, program, gone, cards, picture, until, window, words, layer, use, scale } = await juno({ "keep-mode": true });
     const [left, top, right, bottom] = [window.x + 20, window.y + 40, window.x + 260, window.y + 220].map(Math.round);
     const corners = [[left, top, right, bottom], [right, top, left, bottom], [left, bottom, right, top], [right, bottom, left, top]];
     for (const [index, [x, y, to, down]] of corners.entries()) {
@@ -111,10 +114,10 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
       await draw([x, y], [to, down]);
       await until(async () => (await cards()).length, index + 1);
       const id = (await cards()).at(-1);
-      const at = [[4, 4], [240, 180], [476, 356]];
+      const at = [[4, 4], [120 * scale, 90 * scale], [236 * scale, 176 * scale]];
       const { width, height, colors } = await picture(id, at);
-      expect([width, height]).toEqual([480, 360]);
-      colors.forEach((color, place) => expect(isAt(color, left + at[place][0] / 2, top + at[place][1] / 2), `${color} at ${at[place]}`).toBe(true));
+      expect([width, height]).toEqual([240 * scale, 180 * scale]);
+      colors.forEach((color, place) => expect(isAt(color, left + at[place][0] / scale, top + at[place][1] / scale), `${color} at ${at[place]}`).toBe(true));
     }
     expect((await words(".card-title"))[0]).toBe("Titration curve");
     expect((await words(".card-size"))[0]).toBe("240 × 180");
@@ -169,16 +172,16 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
   }, 60000);
 
   test("an area that the system blacks out is used as it is (JR19)", async () => {
-    const { draw, until, cards, picture } = await juno({}, {}, "film");
+    const { draw, until, cards, picture, scale } = await juno({}, {}, "film");
     await draw([320, 320], [560, 500]);
     await until(async () => (await cards()).length, 1);
-    const { width, height, colors } = await picture((await cards())[0], [[10, 10], [240, 180], [470, 350]]);
-    expect([width, height]).toEqual([480, 360]);
+    const { width, height, colors } = await picture((await cards())[0], [[10, 10], [120 * scale, 90 * scale], [235 * scale, 175 * scale]]);
+    expect([width, height]).toEqual([240 * scale, 180 * scale]);
     expect(colors).toEqual([[0, 0, 0, 255], [0, 0, 0, 255], [0, 0, 0, 255]]);
   }, 60000);
 
   test("a free line closes by itself, and everything outside is removed (JR4)", async () => {
-    const { use, mouse, until, cards, picture, mode, words } = await juno();
+    const { use, mouse, until, cards, picture, mode, words, scale } = await juno();
     await use({ click: '.mode[aria-label="Freeform"]' });
     await until(mode, "freeform");
     const [x, y] = [400, 400];
@@ -193,16 +196,16 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
     const [id] = await cards();
     const left = Math.min(...star.map(([px]) => px));
     const top = Math.min(...star.map(([, py]) => py));
-    const look = [[x, y], [x + 120, y], [x + 40, y + 10], [x + 110, y + 70], [left + 2, top + 2]].map(([px, py]) => [Math.round((px - left) * 2), Math.round((py - top) * 2)]);
+    const look = [[x, y], [x + 120, y], [x + 40, y + 10], [x + 110, y + 70], [left + 2, top + 2]].map(([px, py]) => [Math.round((px - left) * scale), Math.round((py - top) * scale)]);
     const { width, colors } = await picture(id, look);
-    expect(width).toBeGreaterThan(500);
+    expect(width).toBeGreaterThan(250 * scale);
     expect([isAt(colors[0], x, y), isAt(colors[1], x + 120, y), isAt(colors[2], x + 40, y + 10)]).toEqual([true, true, true]);
     expect([colors[3][3], colors[4][3]]).toEqual([0, 0]);
     expect((await words(".card-size"))[0]).toMatch(/^\d+ × \d+$/);
   }, 60000);
 
   test("one click takes the display under the pointer, at most 1,568 pixels long (JR5, JR15)", async () => {
-    const { use, mouse, until, mode, layer, cards, picture, words } = await juno();
+    const { use, mouse, until, mode, layer, cards, picture, words, scale: pixels } = await juno();
     await use({ click: '.mode[aria-label="Screen"]' });
     await until(mode, "screen");
     await mouse("move", 300, 500);
@@ -212,17 +215,20 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
     await mouse("up", 300, 500);
     await until(async () => (await cards()).length, 1);
     const [id] = await cards();
-    const { width, height, colors } = await picture(id, [[300, 400], [1200, 900]]);
-    expect(Math.max(width, height)).toBe(1568);
+    const { width, height } = await picture(id);
+    expect(Math.max(width, height)).toBe(Math.min(1568, display.place.width * pixels));
     const scale = display.place.width / width;
-    expect([isAt(colors[0], 300 * scale, 400 * scale), isAt(colors[1], 1200 * scale, 900 * scale)]).toEqual([true, true]);
+    // The middle of a square, so that no neighbor is mixed in.
+    const spots = [[330, 450], [870, 690]];
+    const { colors } = await picture(id, spots.map((spot) => spot.map((place) => Math.round(place / scale))));
+    expect(spots.map(([x, y], place) => isAt(colors[place], x, y))).toEqual([true, true]);
     expect((await words(".card-size"))[0]).toBe(`${display.place.width} × ${display.place.height}`);
     expect((await words(".card-title"))[0]).toBe("Display 1");
   }, 60000);
 
   test("less than four units only turn the mode off like every click, and the tip shows a single time (JR7, JR8, A22)", async () => {
     const { draw, use, until, mode, cards, texts, window } = await juno();
-    const tip = async () => (await texts(".again"))[0].opacity;
+    const tip = async () => (await texts(".mode-tip"))[0].opacity;
     const numbers = async () => (await use({ look: "parts", of: '.badge[data-seen="true"]' }))[0].length;
     expect(await numbers()).toBe(3);
     for (const [far, count] of [[0, 0], [3, 0], [5, 1]]) {

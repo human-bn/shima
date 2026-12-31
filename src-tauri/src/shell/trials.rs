@@ -311,7 +311,13 @@ mod only_here {
         ask(app, |_| {
             panel::with(|panel| measure::above_cover().map(|level| panel.lift(level)))
         });
-        json!({ "covered": measure::is_covered() })
+        let covered = measure::is_covered();
+        let above = if covered {
+            Vec::new()
+        } else {
+            measure::above()
+        };
+        json!({ "covered": covered, "above": above })
     }
 
     pub fn mouse(app: &AppHandle, kind: String, at: (f64, f64)) -> Value {

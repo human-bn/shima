@@ -1298,7 +1298,7 @@ impl Layer {
             .iter()
             .map(|sight| {
                 serde_json::json!({
-                    "place": sight.screen.place, "bar": sight.screen.bar, "sign": sight.sign.seen.get(),
+                    "place": sight.screen.place, "scale": sight.screen.scale, "bar": sight.screen.bar, "sign": sight.sign.seen.get(),
                     "card": sight.card.seen.get(), "drawing": sight.drawing.opacity() > 0.0,
                     "waits": !sight.bar.ground.isHidden(), "buttons": sight.bar.places.get(),
                     "takes": !sight.ground.ignoresMouseEvents(), "number": sight.ground.windowNumber(),

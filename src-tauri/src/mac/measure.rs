@@ -232,7 +232,22 @@ pub fn is_covered() -> bool {
         && listed().is_some_and(|windows| is_hidden(&windows, &displays()))
 }
 
+/// What lies above the cover, if it is not certain. Only the name of the program and the size are told.
+pub fn above() -> Vec<(String, f64, f64)> {
+    let windows = read_windows(|window, name| (window, name)).unwrap_or_default();
+    windows
+        .into_iter()
+        .take_while(|(window, _)| !window.cover)
+        .filter(|(window, _)| !window.own)
+        .map(|(window, name)| (name, window.place.width, window.place.height))
+        .collect()
+}
+
 fn listed() -> Option<Vec<Listed>> {
+    read_windows(|window, _| window)
+}
+
+fn read_windows<T>(make: impl Fn(Listed, String) -> T) -> Option<Vec<T>> {
     let all = CGWindowListCopyWindowInfo(CGWindowListOption::OptionOnScreenOnly, 0)?;
     let all: CFRetained<CFArray<CFDictionary<CFString, CFType>>> =
         unsafe { CFRetained::cast_unchecked(all) };
@@ -249,7 +264,7 @@ fn listed() -> Option<Vec<Listed>> {
             let owner = number("kCGWindowOwnerPID")? as i64;
             let name = value("kCGWindowOwnerName")
                 .and_then(|name| Some(name.downcast_ref::<CFString>()?.to_string()));
-            read.then_some(Listed {
+            let known = Listed {
                 number: number("kCGWindowNumber")? as i64,
                 own: owner == own,
                 cover: owner == trusted,
@@ -261,7 +276,8 @@ fn listed() -> Option<Vec<Listed>> {
                     rect.size.width,
                     rect.size.height,
                 ),
-            })
+            };
+            read.then(|| make(known, name.unwrap_or_default()))
         })
         .collect()
 }

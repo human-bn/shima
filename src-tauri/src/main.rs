@@ -31,6 +31,10 @@ mod win;
 #[cfg(feature = "test-entrance")]
 mod work;
 
+#[cfg(target_os = "macos")]
+#[global_allocator]
+static MEMORY: mac::memory::Direct = mac::memory::Direct;
+
 fn main() {
     shell::run();
 }

@@ -114,8 +114,6 @@ pub fn set_goes(_: &AppHandle, goes: bool) {
     layer::with(|layer| layer.set_goes(goes));
 }
 
-pub use crate::mac::memory::give_back;
-
 pub fn vanish(_: &AppHandle, gone: bool) {
     panel::with(|panel| panel.vanish(gone));
 }
