@@ -764,7 +764,7 @@ impl Panel {
 
     /// The opacity, the way and the height of the right-click panel, as they are seen now.
     #[cfg(feature = "test-entrance")]
-    pub fn tray_shown(&self) -> Option<[f64; 3]> {
+    pub fn tray_shown(&self) -> Option<[f64; 4]> {
         self.stage.tray_shown(&self.sheet)
     }
 
