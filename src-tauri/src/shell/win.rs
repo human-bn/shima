@@ -301,7 +301,11 @@ pub fn login(app: &AppHandle, on: bool) {
     wishes::login(&app.package_info().name, on);
 }
 
+/// Until round 10 connects a model, only tests show the steps of the setup, as on macOS.
 pub fn setup(app: &AppHandle) -> Value {
+    if !cfg!(feature = "test-entrance") || std::env::var_os("TEST_CHAT").is_some() {
+        return json!({ "steps": [], "step": "done" });
+    }
     let step = app.state::<notes::Held>().now().setup;
     let step = if matches!(step, Setup::Allow | Setup::Restart) {
         Setup::Connect
