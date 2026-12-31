@@ -360,12 +360,14 @@ describe("Delete all", () => {
   test("Cancel, Esc and a click outside delete nothing (A103, SR8)", async () => {
     const folder = newFolder();
     const { use, words, texts, until, open: _, program } = await filled(folder);
-    const veil = async () => (await texts(".veil"))[0].opacity;
-    for (const way of [{ click: ".prompt .secondary" }, { press: "Escape" }, "outside"]) {
+    // The setup of Juno has a prompt of its own.
+    const own = ".settings-view + .veil";
+    const veil = async () => (await texts(own))[0].opacity;
+    for (const way of [{ click: `${own} .secondary` }, { press: "Escape" }, "outside"]) {
       await use({ click: ".button.danger" });
       await until(veil, "1");
-      expect(await words(".prompt-text span, .prompt .button")).toEqual(["Delete all stored data?", "Chats, rows, API keys and settings", "Cancel", "Delete all"]);
-      if (way === "outside") await program.ask({ do: "trial", order: { trial: "down", of: ".veil" } });
+      expect(await words(`${own} .prompt-text span, ${own} .button`)).toEqual(["Delete all stored data?", "Chats, rows, API keys and settings", "Cancel", "Delete all"]);
+      if (way === "outside") await program.ask({ do: "trial", order: { trial: "down", of: own } });
       else await use(way);
       await until(veil, "0");
     }

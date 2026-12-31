@@ -4,6 +4,10 @@ permissions:
   contents: read
 env:
   RUST: 1.99.0
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   checks:
     runs-on: ubuntu-24.04
