@@ -163,6 +163,8 @@ pub enum Failure {
     },
     Empty,
     Failed,
+    /// The model does not want to answer. Asking again would change nothing.
+    Refused,
     Key,
     Model,
     Credit,

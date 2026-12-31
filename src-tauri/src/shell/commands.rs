@@ -316,8 +316,18 @@ pub fn delete_key(app: AppHandle, held: State<keyring::Held>, provider: Name) {
 
 /// Looks for local models, also at an address that the user typed. True means that a program runs.
 #[tauri::command(async)]
-pub fn look_local(app: AppHandle, address: Option<String>, web: bool) -> bool {
-    local::look(&app, address.as_deref(), web)
+pub fn look_local(app: AppHandle, address: Option<String>, web: bool) -> &'static str {
+    if address
+        .as_deref()
+        .is_some_and(|typed| local::read_address(typed).is_none())
+    {
+        return "forbidden";
+    }
+    if local::look(&app, address.as_deref(), web) {
+        "runs"
+    } else {
+        "down"
+    }
 }
 
 #[tauri::command(async)]

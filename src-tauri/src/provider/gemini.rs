@@ -171,6 +171,7 @@ fn named(code: &str) -> Failure {
         "rate_limit_exceeded" | "quota_exceeded" | "too_many_requests" | "service_unavailable" => {
             Failure::Overloaded
         }
+        "safety" => Failure::Refused,
         _ => Failure::Failed,
     }
 }
@@ -319,7 +320,7 @@ mod tests {
             ("rate_limit_exceeded", Failure::Overloaded),
             ("quota_exceeded", Failure::Overloaded),
             ("service_unavailable", Failure::Overloaded),
-            ("safety", Failure::Failed),
+            ("safety", Failure::Refused),
             ("api_error", Failure::Failed),
         ] {
             let error = json!({ "event_type": "error", "error": { "code": code, "message": "" } });

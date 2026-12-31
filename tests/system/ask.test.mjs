@@ -356,3 +356,20 @@ test("the message box waits for a click, and keys before it write nothing (JR20)
   await use({ press: "a" }, { wait: 50 });
   expect(await written()).toEqual([1, 0]);
 }, 60000);
+
+test("a refusal has words of its own and no button, and the chat goes on without it (JR46)", async () => {
+  let refuses = true;
+  const { server, ask, over, failed, words, use } = await juno(({ text, end }) => {
+    text(refuses ? "I" : "Yes.");
+    end(refuses ? "refusal" : "end_turn");
+  });
+  await ask("What is this?");
+  await over();
+  expect(await failed()).toEqual(["Claude refused to answer"]);
+  expect(await words(".failed-button")).toEqual([]);
+  refuses = false;
+  await ask("And that?");
+  await over();
+  expect(server.asked().at(-1).body.messages.map(({ content }) => content.at(-1).text)).toEqual(["And that?"]);
+  expect((await use({ look: "parts", of: ".said-model" }))[0]).toHaveLength(2);
+}, 60000);

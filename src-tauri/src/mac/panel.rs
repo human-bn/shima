@@ -773,6 +773,14 @@ impl Panel {
         !self.watchers.borrow().is_empty() && !self.front.ignoresMouseEvents()
     }
 
+    /// What the open program covers on its display.
+    pub fn covers(&self) -> Option<Area> {
+        if !self.program.get() || self.gone.get() {
+            return None;
+        }
+        self.layout.borrow().as_ref()?.covers(&self.view.borrow())
+    }
+
     /// Whether the program can be seen, and whether the keyboard belongs to it or to the panel.
     pub fn state(&self) -> (bool, bool) {
         (

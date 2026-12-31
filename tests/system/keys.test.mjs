@@ -21,7 +21,7 @@ test("each key is checked once with its provider, and only its end is seen again
   expect(await words(".key-row .setting-name")).toEqual(Object.values(names));
   expect(server.listed().map((one) => one.provider)).toEqual(Object.keys(keys));
   expect(server.asked()).toEqual([]);
-  expect(await words(".key-free")).toEqual(["With a free Gemini key, Google may read and use what you send.", "With a free Mistral key, Mistral may use what you send."]);
+  expect(await words(".key-free")).toEqual(["With a free Gemini key, Google may read and use what you send."]);
   const told = JSON.stringify(await program.state());
   const files = written(folder).filter(([name]) => !name.startsWith("keys/"));
   expect(files.map(([name]) => name)).toContain("models.json");

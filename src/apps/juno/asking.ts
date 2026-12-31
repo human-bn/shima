@@ -72,11 +72,14 @@ export const isRunning = (messages: Message[]) => messages.some((one) => one.fro
 /** Whether the provider refused the pictures of a question. They are left out later, so that the chat goes on. */
 const isRefused = (answer: Message | undefined) => answer?.from === "model" && (answer.failure?.why === "large" || answer.failure?.why === "picture");
 
-/** What the provider gets: everything that was said, without an answer that has no word. */
-export const spoken = (messages: Message[]) =>
+/** Whether the model did not want to answer. It would refuse again as long as the question stands in the chat. */
+const isDeclined = (answer: Message | undefined) => answer?.from === "model" && answer.failure?.why === "refused";
+
+/** What the provider gets: everything that was said, without an answer that has no word. What Google has found goes only to Google. */
+export const spoken = (messages: Message[], to: Maker) =>
   messages.flatMap((one, at): { from: Message["from"]; text: string; pictures: number[] }[] => {
-    if (one.from === "model") return one.text.trim() ? [{ from: one.from, text: one.text, pictures: [] }] : [];
-    if (one.expired) return [];
+    if (one.from === "model") return one.text.trim() && !isDeclined(one) && !(one.google && to !== "gemini") ? [{ from: one.from, text: one.text, pictures: [] }] : [];
+    if (one.expired || isDeclined(messages[at + 1])) return [];
     return [{ from: one.from, text: one.text, pictures: isRefused(messages[at + 1]) ? [] : one.pictures.map(({ id }) => id) }];
   });
 
@@ -188,7 +191,7 @@ function answerTo(chat: Chat, question: Question, { provider, model }: Chosen) {
   if (!next) return;
   save(next);
   const { temporary } = next;
-  void ask({ do: "send-request", id, chat: temporary ? null : next.id, question: { provider, model, messages: spoken(next.messages), temporary } });
+  void ask({ do: "send-request", id, chat: temporary ? null : next.id, question: { provider, model, messages: spoken(next.messages, provider), temporary } });
   tellPanel();
 }
 

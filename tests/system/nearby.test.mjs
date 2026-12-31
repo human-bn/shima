@@ -79,9 +79,9 @@ test("an address counts if a program answers there, and only in the own network 
   const folder = newFolder();
   const { program, connect, rows, words, until, use } = await here({ folder });
   await until(() => words(".settings-view .local-none-line .setting-name"), ["No local model is running"]);
-  for (const wrong of ["http://8.8.8.8:11434", "http://example.org", await nobody()]) {
+  for (const [wrong, reason] of [["http://8.8.8.8:11434", "Address not allowed"], ["http://example.org", "Address not allowed"], [await nobody(), "Local model not running"]]) {
     await connect(wrong);
-    await until(() => words(".settings-view .key-note[data-wrong]"), ["Local model not running"], 8000);
+    await until(() => words(".settings-view .key-note[data-wrong]"), [reason], 8000);
     await use({ value: "", into: '.settings-view [aria-label="Server address"]' }, { wait: 50 });
     expect([await words(".settings-view .key-note[data-wrong]"), await words(".settings-view .key-submit .button")]).toEqual([[], []]);
   }
@@ -120,6 +120,8 @@ test("LM Studio answers through the interface of OpenAI, without a web search (J
   const other = await studio({ answer: "It rises." });
   const { back, model, use, reply, words, until, chosen } = await here({ other });
   await until(async () => (await chosen()).length, 1);
+  // LM Studio has no search, so its switch is dimmed.
+  await until(() => words('.settings-view .setting[data-off="true"] .setting-name'), ["Web search"]);
   await back();
   expect(await model()).toBe("Gemma 4");
   await use({ click: box }, { value: "Why?", into: box }, { press: "Enter" });
@@ -254,13 +256,23 @@ test.runIf(onMac)("the setup connects a local model and asks for the account of 
   await use({ click: ".source-card", at: 1 });
   await until(offered, names);
   expect(await words(".local-buttons .button")).toEqual(["Connect", "Other address"]);
-  await use({ click: ".steps .local-row", at: 1 }, { wait: 50 }, { click: ".local-buttons .button" });
+  await use({ click: ".steps .local-row", at: 0 }, { wait: 50 }, { click: ".local-buttons .button" });
   await until(step, "Sign in to Ollama for web search");
-  expect(await words(".step-model")).toEqual(["gemma3:12b"]);
+  expect(await words(".step-model")).toEqual([qwen]);
   await until(() => words(".step-buttons button"), ["Sign in to Ollama", "Skip"]);
   expect((await use({ look: "parts", of: ".mode:disabled" }))[0]).toHaveLength(3);
   await use({ click: ".step-buttons button", at: 1 });
+  await until(async () => (await words(".model .fade-holder > span:last-child"))[0], qwen);
+}, 60000);
+
+test("the setup asks for no account if the model cannot search (A62, JR67)", async () => {
+  const server = await ollama({ signed: false });
+  const { use, words, until, offered } = await fresh({ TEST_ALLOWED: "1", ...(await programs(server)) });
+  await use({ click: ".source-card", at: 1 });
+  await until(offered, names);
+  await use({ click: ".steps .local-row", at: 1 }, { wait: 50 }, { click: ".local-buttons .button" });
   await until(async () => (await words(".model .fade-holder > span:last-child"))[0], "gemma3:12b");
+  expect(await words(".step-buttons button")).toEqual([]);
 }, 60000);
 
 test("signing in ends the setup by itself (A62, A63, JR67)", async () => {

@@ -148,6 +148,10 @@ section > .setting:last-child {
   padding-bottom: calc(var(--text-rise) * 2);
 }
 
+.setting[data-off="true"] > * {
+  opacity: var(--off);
+}
+
 .setting-name {
   flex: 1;
   min-width: 0;

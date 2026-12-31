@@ -96,19 +96,19 @@ export function LocalSource({ local, seen, setup = false }: Props) {
 function Address({ address, titled, onDone }: { address: string | null; titled: boolean; onDone?: () => void }) {
   const [text, setText] = useState(address ?? "");
   const [checks, setChecks] = useState(false);
-  const [wrong, setWrong] = useState(false);
+  const [wrong, setWrong] = useState<"down" | "forbidden" | null>(null);
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => field.current?.focus(), []);
   const connect = async (event: FormEvent) => {
     event.preventDefault();
     if (checks || !text.trim()) return;
-    setWrong(false);
+    setWrong(null);
     setChecks(true);
-    const runs = await lookLocal(text, true).catch(() => false);
+    const found = await lookLocal(text, true).catch(() => "down" as const);
     setChecks(false);
-    if (runs) onDone?.();
+    if (found === "runs") onDone?.();
     else {
-      setWrong(true);
+      setWrong(found);
       field.current?.focus();
     }
   };
@@ -121,14 +121,14 @@ function Address({ address, titled, onDone }: { address: string | null; titled: 
             ref={field}
             type="text"
             aria-label={words.address}
-            aria-invalid={wrong}
+            aria-invalid={wrong !== null}
             value={text}
             readOnly={checks}
             spellCheck={false}
             autoComplete="off"
             onChange={(event) => {
               setText(event.target.value);
-              setWrong(false);
+              setWrong(null);
             }}
           />
         </label>
@@ -142,7 +142,7 @@ function Address({ address, titled, onDone }: { address: string | null; titled: 
       </div>
       {wrong && (
         <div className="key-note" data-wrong role="alert">
-          {failures.down}
+          {failures[wrong]}
         </div>
       )}
     </form>

@@ -23,7 +23,7 @@ export const submitKey = <Provider, Failure>(provider: Provider, key: string) =>
 export const deleteKey = <Provider>(provider: Provider) => void invoke("delete_key", { provider });
 
 /** Looks for local models, also at an address that the user typed. Tells whether a program runs. */
-export const lookLocal = (address: string | null, web: boolean) => invoke<boolean>("look_local", { address, web });
+export const lookLocal = (address: string | null, web: boolean) => invoke<"runs" | "down" | "forbidden">("look_local", { address, web });
 export const chooseLocal = (chosen: { provider: string; model: string }, setup = false) => invoke<void>("choose_local", { chosen, setup });
 export const signIn = () => void invoke("sign_in");
 /** The model in use reads only text, so nothing can be selected. */

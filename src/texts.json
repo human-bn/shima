@@ -220,8 +220,7 @@
     "remove": "Remove {provider} key",
     "rejected": "Rejected",
     "free": {
-      "gemini": "With a free Gemini key, Google may read and use what you send.",
-      "mistral": "With a free Mistral key, Mistral may use what you send."
+      "gemini": "With a free Gemini key, Google may read and use what you send."
     }
   },
   "programs": {
@@ -239,6 +238,10 @@
     "text-only": "Text only",
     "sign-in": "Sign in to Ollama"
   },
+  "system-asks": {
+    "NSDownloadsFolderUsageDescription": "{name} saves converted files here.",
+    "NSLocalNetworkUsageDescription": "{name} needs this to reach the local model at the address you entered."
+  },
   "failures": {
     "lost": "Connection lost",
     "overloaded": "Model overloaded",
@@ -246,11 +249,13 @@
     "waited": "Requests limited",
     "empty": "Empty answer",
     "failed": "Answer failed",
+    "refused": "{provider} refused to answer",
     "key": "API key rejected",
     "model": "Model no longer available",
     "credit": "{provider} out of credit",
     "large": "Selection too large, select a smaller area",
     "down": "Local model not running",
+    "forbidden": "Address not allowed",
     "blind": "This model cannot see images",
     "stopped": "Stopped",
     "interrupted": "Response interrupted"

@@ -402,7 +402,7 @@ function Failed({ answer, ways }: { answer: Answer; ways: Ways }) {
 function Repair({ answer, waits, ways: { online, by, onSettings, onSelect } }: { answer: Answer; waits: boolean; ways: Ways }) {
   const { provider } = answer;
   const why = answer.repaired ? "failed" : answer.failure?.why;
-  if (why === "large") return null;
+  if (why === "large" || why === "refused") return null;
   const repairs = {
     key: { text: chat["open-settings"], press: () => (repaired(["key"]), onSettings()) },
     credit: { text: chat["add-credit"], press: () => (repaired(["credit"]), void openLink(credit[provider] ?? "")) },

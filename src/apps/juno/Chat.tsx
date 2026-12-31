@@ -88,7 +88,7 @@ export function Chat({ shown, open, facts, settings, onSettings }: ViewProps) {
   const type = (next: string) => {
     if (next && !text && by) {
       const { provider, model } = by;
-      void ask({ do: "connect", question: { provider, model, messages: here ? spoken(messages) : [], temporary } });
+      void ask({ do: "connect", question: { provider, model, messages: here ? spoken(messages, provider) : [], temporary } });
     }
     setText(next);
     write(next);
@@ -198,7 +198,7 @@ export function Chat({ shown, open, facts, settings, onSettings }: ViewProps) {
               </button>
             )}
             {(!running || text.trim() || count > 0) && (
-              <button type="button" className="part send" data-ready={Boolean(text.trim() && by && !isBlind)} aria-label={words.send} disabled={!by || isBlind || (!text.trim() && !count)} onClick={go}>
+              <button type="button" className="part send" data-ready={Boolean((text.trim() || count) && by && !isBlind)} aria-label={words.send} disabled={!by || isBlind || (!text.trim() && !count)} onClick={go}>
                 <Icon name="send" />
               </button>
             )}

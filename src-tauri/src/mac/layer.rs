@@ -36,7 +36,7 @@ use super::{
 };
 use crate::{
     look::LOOK,
-    place::Area,
+    place::{self, Area},
     select::{self, Hold, Mode, Point},
     settings::{Font, times},
     texts::TEXTS,
@@ -345,6 +345,8 @@ struct Card {
     ground: Retained<CALayer>,
     title: Text,
     size: Text,
+    /// The width and the height of the ground.
+    extent: Cell<(f64, f64)>,
     seen: Cell<bool>,
 }
 
@@ -380,6 +382,7 @@ impl Card {
             ground,
             title,
             size,
+            extent: Cell::default(),
             seen: Cell::default(),
         }
     }
@@ -421,16 +424,25 @@ impl Card {
         self.edge
             .setFrame(plain(Area::new(0.0, 0.0, width, height)));
         let middle = |all: f64, own: f64| ((all - own) / 2.0 * screen.scale).round() / screen.scale;
-        self.ground.setFrame(plain(Area::new(
-            middle(width, wide),
-            middle(height, high),
-            wide,
-            high,
-        )));
+        self.extent.set((wide, high));
+        self.stand(Area::new(0.0, 0.0, width, height), screen.scale);
         self.title
             .place(middle(wide, title), border + end, screen.scale);
         self.size
             .place(middle(wide, size), border + end + first + gap, screen.scale);
+    }
+
+    /// The words stand in the middle of the free place, so that the program never covers them.
+    fn stand(&self, free: Area, scale: f64) {
+        let (wide, high) = self.extent.get();
+        let middle =
+            |from: f64, all: f64, own: f64| ((from + (all - own) / 2.0) * scale).round() / scale;
+        self.ground.setFrame(plain(Area::new(
+            middle(free.x, free.width, wide),
+            middle(free.y, free.height, high),
+            wide,
+            high,
+        )));
     }
 
     fn show(&self, seen: bool) {
@@ -1002,7 +1014,20 @@ impl Layer {
                     sight.sign.place(&TEXTS.select.hint, at, &sight.screen);
                 }
                 sight.sign.show(hint);
-                sight.card.show(here && mode == Some(Mode::Screen));
+                let card = here && mode == Some(Mode::Screen);
+                if card && !sight.card.seen.get() {
+                    let screen = &sight.screen;
+                    let covered = panel::with(panel::Panel::covers).flatten();
+                    let free = place::free(screen.place, covered);
+                    let own = Area::new(
+                        free.x - screen.place.x,
+                        free.y - screen.place.y,
+                        free.width,
+                        free.height,
+                    );
+                    sight.card.stand(own, screen.scale);
+                }
+                sight.card.show(card);
                 let over = sight.bar.at(at);
                 if sight.bar.over.replace(over) != over {
                     let look = self.look.get();
@@ -1299,7 +1324,7 @@ impl Layer {
             .map(|sight| {
                 serde_json::json!({
                     "place": sight.screen.place, "scale": sight.screen.scale, "bar": sight.screen.bar, "sign": sight.sign.seen.get(),
-                    "card": sight.card.seen.get(), "drawing": sight.drawing.opacity() > 0.0,
+                    "card": sight.card.seen.get(), "words": { "x": sight.card.ground.frame().origin.x, "width": sight.card.ground.frame().size.width }, "drawing": sight.drawing.opacity() > 0.0,
                     "waits": !sight.bar.ground.isHidden(), "buttons": sight.bar.places.get(),
                     "takes": !sight.ground.ignoresMouseEvents(), "number": sight.ground.windowNumber(),
                 })

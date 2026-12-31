@@ -40,11 +40,12 @@ export function AppTab({ app, own, facts, seen, onDelete }: Props) {
   const { chosen, web } = facts.nearby;
   const { provider } = chosen ?? {};
   const signs = isHere && provider === "ollama" && web === "sign-in";
+  const cannotSearch = isHere && provider === "lm-studio";
   return groups(appOf(app)?.about.settings ?? []).map((group) => {
     const [first] = group;
     if (!first) return null;
     if ("keys" in first) return <Source key={first.key} source={source} facts={facts} seen={seen} onDelete={onDelete} />;
-    const rows = group.map((setting) => ("keyed" in setting && isHere ? null : <One key={setting.key} app={app} setting={setting} value={own[setting.key]} signs={signs} folder={facts.folder} />));
+    const rows = group.map((setting) => ("keyed" in setting && isHere ? null : <One key={setting.key} app={app} setting={setting} value={own[setting.key]} signs={signs} off={cannotSearch && "on" in setting && setting.signs === true} folder={facts.folder} />));
     return "on" in first && first.title ? (
       <Section key={first.key} title={text(first.title)}>
         {rows}
@@ -55,12 +56,12 @@ export function AppTab({ app, own, facts, seen, onDelete }: Props) {
   });
 }
 
-function One({ app, setting, value, signs, folder }: { app: string; setting: Setting; value: unknown; signs: boolean; folder: string }) {
+function One({ app, setting, value, signs, off, folder }: { app: string; setting: Setting; value: unknown; signs: boolean; off: boolean; folder: string }) {
   const change = (next: unknown) => changeSetting(setting.key, next, app);
   const name = text(setting.key);
   if ("on" in setting) {
     return (
-      <Row name={name}>
+      <Row name={name} off={off}>
         {signs && setting.signs ? (
           <Button look="compact" onPress={signIn}>
             {texts.nearby["sign-in"]}

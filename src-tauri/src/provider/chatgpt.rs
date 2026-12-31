@@ -11,8 +11,8 @@ use super::{
 use crate::sixtyfour;
 
 const SERVER: &str = "https://api.openai.com";
-/// How many tokens fit into the models since GPT-5.4, and into the small and the older ones.
-const ROOM: (u64, u64) = (1_050_000, 400_000);
+/// A chat is filled up to so many tokens. More would fit, but then the whole question costs twice as much.
+const MOST: u64 = 272_000;
 /// The model sees a picture in squares of this many pixels, and five of them are six tokens.
 const SQUARE: u32 = 32;
 /// Models that hear, draw or only search, and models without the interface of the others.
@@ -90,11 +90,7 @@ fn read(id: &str, made: u64) -> Option<Model> {
         efforts: !words.contains(&"pro"),
         sees: true,
         search: Some("web_search".into()),
-        room: if small || version < (5, 4) {
-            ROOM.1
-        } else {
-            ROOM.0
-        },
+        room: MOST + u64::from(LONGEST_ANSWER),
         made,
     })
 }
@@ -192,7 +188,8 @@ fn named(code: &str) -> Option<Failure> {
 }
 
 #[derive(Default)]
-struct Answer(Speech);
+/// The speech, and whether the model has refused. What it says then is no answer.
+struct Answer(Speech, bool);
 
 impl Hears for Answer {
     fn hear(&mut self, event: &Value, tell: &mut dyn FnMut(News)) -> Option<End> {
@@ -206,7 +203,9 @@ impl Hears for Answer {
                 self.0.part();
                 tell(News::Searches(false));
             }
-            "response.output_text.delta" | "response.refusal.delta" => {
+            "response.refusal.delta" => self.1 = true,
+            "response.completed" if self.1 => return Some(End::Failed(Failure::Refused)),
+            "response.output_text.delta" => {
                 self.0
                     .say(event["delta"].as_str().unwrap_or_default(), tell);
             }
@@ -214,8 +213,8 @@ impl Hears for Answer {
             "response.completed" => return Some(self.0.end()),
             "response.incomplete" => {
                 let reason = &event["response"]["incomplete_details"]["reason"];
-                return Some(if reason == "content_filter" {
-                    End::Failed(Failure::Failed)
+                return Some(if reason == "content_filter" || self.1 {
+                    End::Failed(Failure::Refused)
                 } else {
                     self.0.end()
                 });
@@ -283,8 +282,13 @@ mod tests {
         assert_eq!(last(&[cut("max_output_tokens")]), end(Failure::Empty));
         assert_eq!(
             last(&[word.clone(), cut("content_filter")]),
-            end(Failure::Failed)
+            end(Failure::Refused)
         );
+        let refuses = json!({ "type": "response.refusal.delta", "delta": "I cannot help" });
+        let done = json!({ "type": "response.completed" });
+        assert_eq!(last(&[refuses.clone(), done]), end(Failure::Refused));
+        let all = read(Name::Chatgpt, &stream(&[refuses]), 9);
+        assert!(!all.iter().any(|one| matches!(one, News::Text(_))));
         for (code, failure) in [
             ("server_error", Failure::Failed),
             ("rate_limit_exceeded", Failure::Overloaded),
@@ -371,7 +375,15 @@ mod tests {
             ]
         );
         assert!(!models[5].efforts);
-        assert_eq!((models[0].room, models[4].room), (1_050_000, 400_000));
+        // From 272,000 tokens on, a whole question costs twice as much.
+        for model in &models {
+            assert_eq!(
+                model.room - u64::from(LONGEST_ANSWER),
+                272_000,
+                "{}",
+                model.name
+            );
+        }
     }
 
     #[test]

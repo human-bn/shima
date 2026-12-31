@@ -215,6 +215,13 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
     await mouse("move", 300, 500);
     const [display] = (await layer()).displays;
     expect(display).toMatchObject({ card: true, sign: false });
+    // The words stand in the middle of what the program leaves free.
+    const { row, panes, canvas } = (await program.ask({ do: "layout" })).layout;
+    const covered = [row, panes.juno.window, panes.juno.extras].map(({ x, width }) => [canvas.x + x, canvas.x + x + width]);
+    const [left, right] = [Math.min(...covered.map(([from]) => from)), Math.max(...covered.map(([, to]) => to))];
+    const free = left > display.place.width - right ? [0, left] : [right, display.place.width];
+    expect(display.words.x + display.words.width / 2).toBeCloseTo((free[0] + free[1]) / 2, 0);
+    expect(display.words.x + display.words.width).toBeLessThanOrEqual(free[1]);
     await mouse("down", 300, 500);
     await mouse("up", 300, 500);
     await until(async () => (await cards()).length, 1);
@@ -390,6 +397,9 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
       expect(await program.ask({ do: "key", provider: "claude", key: "sk-ant-only-a-test" })).toEqual({ failure: null });
       await draw([200, 300], [500, 420]);
       await until(async () => (await cards()).length, 1);
+      // A selection alone is enough for an orange Send.
+      const ready = async () => (await use({ look: "parts", of: ".send" }))[0].map((one) => one.ready);
+      await until(ready, ["true"]);
       const box = ".message-line textarea";
       await use({ click: box }, { press: "Enter" });
       await until(() => words(".reply"), ["At 25 mL."], 10000);

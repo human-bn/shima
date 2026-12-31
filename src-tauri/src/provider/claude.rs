@@ -228,7 +228,7 @@ impl Hears for Answer {
             "message_stop" => {
                 return Some(match self.reason.as_deref() {
                     Some("pause_turn") => End::Paused(std::mem::take(&mut self.parts).into()),
-                    Some("refusal") => End::Failed(Failure::Failed),
+                    Some("refusal") => End::Failed(Failure::Refused),
                     _ => self.speech.end(),
                 });
             }
@@ -461,7 +461,7 @@ mod tests {
         );
         assert_eq!(
             last(text(0, "half") + &ends("refusal")),
-            failed(Failure::Failed)
+            failed(Failure::Refused)
         );
         for (kind, failure) in [
             ("overloaded_error", Failure::Overloaded),

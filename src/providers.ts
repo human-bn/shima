@@ -10,7 +10,7 @@ export const isLocal = (provider: Maker): provider is Program => provider in tex
 
 /** Why there is no answer, or only a part of it. */
 export interface Failure {
-  why: "lost" | "overloaded" | "limited" | "empty" | "failed" | "key" | "model" | "credit" | "large" | "picture" | "down" | "stopped" | "interrupted";
+  why: "lost" | "overloaded" | "limited" | "empty" | "failed" | "refused" | "key" | "model" | "credit" | "large" | "picture" | "down" | "stopped" | "interrupted";
   seconds?: number;
   /** When the waiting is over, in the time of this computer. */
   until?: number;

@@ -102,9 +102,9 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-export function Row({ name, item, children }: { name: string; item?: string; children: ReactNode }) {
+export function Row({ name, item, off = false, children }: { name: string; item?: string; off?: boolean; children: ReactNode }) {
   return (
-    <div className="setting" data-item={item}>
+    <div className="setting" data-item={item} data-off={off} inert={off}>
       <span className="setting-name">{name}</span>
       {children}
     </div>

@@ -111,6 +111,47 @@ pub struct Layout {
     pub tip: Area,
 }
 
+impl Layout {
+    /// What the program covers on the display while this view is shown.
+    pub fn covers(&self, view: &str) -> Option<Area> {
+        let parts = self.views.get(view)?;
+        let all = parts
+            .extras
+            .into_iter()
+            .fold(self.row.join(parts.window), Area::join);
+        Some(all.moved(self.canvas.x, self.canvas.y))
+    }
+}
+
+/// The largest free part of a display beside the program. Without the program, all of it is free.
+pub fn free(display: Area, covered: Option<Area>) -> Area {
+    let touches = |one: &Area| {
+        one.x < display.right()
+            && one.right() > display.x
+            && one.y < display.bottom()
+            && one.bottom() > display.y
+    };
+    let Some(own) = covered.filter(touches) else {
+        return display;
+    };
+    let (left, top) = (own.x - display.x, own.y - display.y);
+    let (right, below) = (
+        display.right() - own.right(),
+        display.bottom() - own.bottom(),
+    );
+    let sides = [
+        Area::new(display.x, display.y, left, display.height),
+        Area::new(own.right(), display.y, right, display.height),
+        Area::new(display.x, own.bottom(), display.width, below),
+        Area::new(display.x, display.y, display.width, top),
+    ];
+    let size = |one: &Area| one.width.max(0.0) * one.height.max(0.0);
+    sides
+        .into_iter()
+        .max_by(|one, two| size(one).total_cmp(&size(two)))
+        .unwrap_or(display)
+}
+
 /// The second part of an app, such as the graph. Its room is kept free also while it is closed, so that
 /// nothing has to jump when it opens.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -415,6 +456,41 @@ mod tests {
         let back = |place: Area| place.moved(layout.canvas.x, layout.canvas.y);
         let parts = layout.views[name];
         (back(layout.row), back(parts.window), parts.extras.map(back))
+    }
+
+    #[test]
+    fn the_free_part_of_a_display_lies_beside_the_program_jr5() {
+        let display = Area::new(0.0, 0.0, 1440.0, 900.0);
+        let own = |x, y| Some(Area::new(x, y, 420.0, 588.0));
+        assert_eq!(free(display, None), display);
+        assert_eq!(
+            free(display, own(900.0, 40.0)),
+            Area::new(0.0, 0.0, 900.0, 900.0)
+        );
+        assert_eq!(
+            free(display, own(100.0, 40.0)),
+            Area::new(520.0, 0.0, 920.0, 900.0)
+        );
+        // On a narrow display, more is free below the program than beside it.
+        let narrow = Area::new(0.0, 0.0, 700.0, 1400.0);
+        assert_eq!(
+            free(narrow, own(140.0, 40.0)),
+            Area::new(0.0, 628.0, 700.0, 772.0)
+        );
+        // The program stands on another display.
+        let other = Area::new(1440.0, 0.0, 1920.0, 1080.0);
+        assert_eq!(free(other, own(900.0, 40.0)), other);
+        let layout = on(1440.0, 900.0, Edge::Top, 28.0, Some((960.0, 14.0)));
+        let (row, window, extras) = seen(&layout, "juno");
+        let all = layout.covers("juno").unwrap();
+        for part in [row, window, extras.unwrap()] {
+            assert!(
+                all.x <= part.x
+                    && all.y <= part.y
+                    && all.right() >= part.right()
+                    && all.bottom() >= part.bottom()
+            );
+        }
     }
 
     #[test]

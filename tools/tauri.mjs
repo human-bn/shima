@@ -1,11 +1,16 @@
 import { spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { json, root } from "../checks/read.mjs";
 
 const { name, identifier } = json("branding.json");
-const brand = JSON.stringify({ productName: name, identifier });
+// What macOS says when it asks the user about a folder or the network.
+const asks = Object.entries(json("src/texts.json")["system-asks"]).map(([key, text]) => `<key>${key}</key><string>${text.replace("{name}", name)}</string>`);
+mkdirSync(join(root, "src-tauri/gen"), { recursive: true });
+writeFileSync(join(root, "src-tauri/gen/Asks.plist"), `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>${asks.join("")}</dict></plist>\n`);
+const brand = JSON.stringify({ productName: name, identifier, bundle: { macOS: { infoPlist: "gen/Asks.plist" } } });
 const cli = fileURLToPath(import.meta.resolve("@tauri-apps/cli/tauri.js"));
 const [command, ...rest] = process.argv.slice(2);
 const extra = ["build", "bundle", "dev"].includes(command) ? ["--config", brand] : [];

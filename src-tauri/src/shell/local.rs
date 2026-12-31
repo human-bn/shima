@@ -289,10 +289,12 @@ pub fn sign_in(app: &AppHandle) {
     });
 }
 
-/// The user has chosen a model. In the setup, a model of Ollama is followed by one more step.
+/// The user has chosen a model. In the setup, a model of Ollama that can search is followed by one more step.
 pub fn choose(app: &AppHandle, chosen: Chosen, in_setup: bool) {
     let held = app.state::<Held>();
-    let asks = in_setup && chosen.provider == Name::Ollama;
+    let model = held.find(chosen.provider, &chosen.model);
+    let can_search = model.is_some_and(|found| found.model.search.is_some());
+    let asks = in_setup && chosen.provider == Name::Ollama && can_search;
     if asks && held.web() == Web::Unknown {
         note_web(app, account(app).0);
     }

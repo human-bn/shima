@@ -26,7 +26,7 @@ const texts = () => chat().messages.map(({ text }) => text);
 const queue = () => chat().waiting.map(({ text }) => text);
 const answer = () => requests().at(-1)?.id ?? 0;
 const says = (text: string, id = answer()) => hearAnswer({ answer: id, text });
-const ends = (why?: "large" | "picture" | "failed" | "lost" | "stopped" | "key" | "overloaded", id = answer()) => hearAnswer({ answer: id, end: why ? { why } : null });
+const ends = (why?: "large" | "picture" | "refused" | "failed" | "lost" | "stopped" | "key" | "overloaded", id = answer()) => hearAnswer({ answer: id, end: why ? { why } : null });
 const last_ = () => chat().messages.at(-1) as Answer;
 
 beforeEach(() => {
@@ -62,7 +62,7 @@ test("a question is sent once with everything that was said, and nothing is repe
   ends("stopped");
   expect(requests()).toHaveLength(2);
   // An answer without a word is no part of the chat.
-  expect(spoken(chat().messages)).toHaveLength(3);
+  expect(spoken(chat().messages, "claude")).toHaveLength(3);
   expect(chat().name).toBe("Notes");
 });
 
@@ -138,6 +138,44 @@ test("a refused picture is left out of later questions, and Retry sends it again
     expect(requests().at(-1)?.question).toMatchObject({ messages: [{ text: "What is this?", pictures: [9] }] });
     ends();
     begin();
+  }
+});
+
+test("a refused question is left out of later ones, so that the chat goes on (JR46)", () => {
+  send("What is this?", [], by);
+  ends();
+  send("Something else", [picture(9)], by);
+  says("half an answer");
+  ends("refused");
+  send("And this?", [], by);
+  expect(requests().at(-1)?.question.messages.map(({ text }) => text)).toEqual(["What is this?", "And this?"]);
+});
+
+test("an answer with a search of Google goes to nobody else (JR70)", () => {
+  const gemini = { provider: "gemini" as const, model: null };
+  send("Who won?", [], gemini);
+  hearAnswer({ answer: answer(), searches: true });
+  says("Found by Google.");
+  ends();
+  send("And before?", [], gemini);
+  expect(requests().at(-1)?.question.messages.map(({ text }) => text)).toEqual(["Who won?", "Found by Google.", "And before?"]);
+  says("From memory.");
+  ends();
+  for (const other of [by, { provider: "ollama" as const, model: "a" }]) {
+    send("Why?", [], other);
+    expect(requests().at(-1)?.question.messages.map(({ text }) => text).slice(0, 4)).toEqual(["Who won?", "And before?", "From memory.", "Why?"]);
+    ends("failed");
+    retry(last_().id, gemini);
+    expect(requests().at(-1)?.question.messages.map(({ text }) => text)).toContain("Found by Google.");
+    ends("failed");
+    begin();
+    send("Who won?", [], gemini);
+    hearAnswer({ answer: answer(), searches: true });
+    says("Found by Google.");
+    ends();
+    send("And before?", [], gemini);
+    says("From memory.");
+    ends();
   }
 });
 
