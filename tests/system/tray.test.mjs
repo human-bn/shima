@@ -130,6 +130,8 @@ describe("the right-click panel", () => {
     await set("converter", [converting(20)]);
     await program.ask({ do: "right-click" });
     await until(() => words(".tray-row .tray-text"), [working.name, converting(20).name]);
+    // The panel itself has to rest first, which takes longer on a slow computer.
+    if (onMac) await until(async () => (await program.ask({ do: "layout" })).layout.panel.slice(0, 2), [1, 0]);
     await pause(300);
     const height = async () => (await texts(".tray"))[0].height;
     const before = await height();

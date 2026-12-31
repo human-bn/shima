@@ -340,8 +340,13 @@ test("the search suggestions of Google stand under the sources, run nothing and 
   await ask("Why?");
   await over();
   await until(async () => (await texts(".suggestions"))[0]?.height, 30);
-  const [[line], [row], [tools]] = [await texts(".sources-line"), await texts(".suggestions"), await texts(".said-model .message-tools")];
-  expect(Math.round(row.y - (line.y + line.height))).toBe(4);
+  const places = async () => [(await texts(".sources-line"))[0], (await texts(".suggestions"))[0], (await texts(".said-model .message-tools"))[0]];
+  // The row grows into its place.
+  await until(async () => {
+    const [line, row] = await places();
+    return Math.round(row.y - (line.y + line.height));
+  }, 4);
+  const [, row, tools] = await places();
   expect(tools.y).toBeGreaterThanOrEqual(row.y + row.height - 1);
   const click = async (x) => {
     await use({ tap: ".suggestions-cover", by: [x, 14] }, { wait: 200 });
