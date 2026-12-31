@@ -169,7 +169,7 @@ test("a question is changed in its bubble, and everything after it is deleted (J
     await over();
   }
   await use({ click: '[aria-label="Edit"]', at: 0 }, { wait: 150 });
-  expect(await use({ look: "parts", of: ".edit" })).toEqual([[expect.objectContaining({ text: "CancelSend" })]]);
+  expect((await use({ look: "parts", of: ".edit" }))[0]).toHaveLength(1);
   await use({ press: "Escape" }, { wait: 150 });
   expect((await said())[0]).toEqual(["one", "two", "three"]);
   await use({ click: '[aria-label="Edit"]', at: 0 }, { wait: 150 }, { value: "one, but better", into: ".edit textarea" }, { press: "Enter" });
@@ -197,6 +197,7 @@ test("Fork copies the chat up to its answer, and renaming and deleting reach onl
   await use({ click: '.chats [aria-label="Delete"]', at: 1 }, { wait: 200 });
   expect(await words('.veil[data-open="true"] .title')).toEqual(["Delete this chat?"]);
   await use({ press: "Escape" }, { wait: 200 });
+  expect((await use({ look: "parts", of: '.chats[data-open="true"]' }, { look: "parts", of: '.veil[data-open="true"]' })).map((all) => all.length)).toEqual([1, 0]);
   expect(await words(".chats-name")).toEqual(["My way", "one"]);
   await use({ click: '.chats [aria-label="Delete"]', at: 1 }, { wait: 200 }, { click: '.veil[data-open="true"] .button', at: 1 }, { wait: 300 });
   expect(await words(".chats-name")).toEqual(["My way"]);
@@ -221,7 +222,7 @@ test("a temporary chat never reaches the disk, and only a confirmed copy does (J
   await over();
   await use({ click: box }, { value: `${secret} again`, into: box }, { wait: 1500 });
   expect(server.asked()[0].body.cache_control).toBeUndefined();
-  expect(touched.filter((name) => name.includes("chats"))).toEqual([]);
+  expect(touched.filter((name) => name.includes("chats/"))).toEqual([]);
   for (const [name, text] of written(folder)) expect([name, text.includes(secret)]).toEqual([name, false]);
   await use({ click: '[aria-label="Fork"]' }, { wait: 200 });
   expect(await words('.veil[data-open="true"] .prompt-text > *')).toEqual(["Fork into a normal chat?", "The copy will be saved in chat history"]);

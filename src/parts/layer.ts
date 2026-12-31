@@ -11,7 +11,8 @@ export function useLayer(open: boolean, own: string, onClose: () => void, byPres
       if (!(event.target instanceof Element && event.target.closest(own))) close.current();
     };
     const take = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return false;
+      // A prompt above the menu is asked first.
+      if (event.key !== "Escape" || layers.prompt) return false;
       close.current();
       return true;
     };

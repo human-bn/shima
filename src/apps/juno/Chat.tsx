@@ -53,7 +53,8 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
   useEffect(() => {
     if (open) {
       was.current = true;
-      void opened(wanted.current).then(() => clear());
+      clear();
+      void opened(wanted.current);
       return;
     }
     if (!was.current) return;

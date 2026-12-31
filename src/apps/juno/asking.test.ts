@@ -250,3 +250,18 @@ test("the program opens with a new chat, except after a running answer (A16)", a
   await opened(null);
   expect(chat().messages).toEqual([]);
 });
+
+test("a deleted chat is gone before the menu reads the list again, and the lightest model can name one (JR51, JR53)", () => {
+  send("one", [], by);
+  ends();
+  const own = chat().id;
+  it.named({ chat: own, name: "A better name" });
+  expect(chat().name).toBe("A better name");
+  let gone = false;
+  const before = chat();
+  it.remove(own + 1);
+  gone = asked.at(-1)?.do === "delete-chat";
+  expect([gone, chat() === before, chat().id]).toEqual([true, false, own]);
+  it.remove(own);
+  expect(chat().messages).toEqual([]);
+});

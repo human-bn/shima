@@ -62,7 +62,7 @@ export interface Entry {
   time: number;
 }
 
-export type Said = { answer: number } & ({ text: string } | { searches: boolean } | { source: Source } | { suggestions: string } | { end: Failure | null } | { name: string });
+export type Said = { answer: number } & ({ text: string } | { searches: boolean } | { source: Source } | { suggestions: string } | { end: Failure | null });
 
 /** So many answers can run at the same time, each one in a chat of its own. */
 const most = 3;
@@ -227,7 +227,6 @@ export const unqueue = (id: number) => save(change(now.id, (one) => ({ ...one, w
 export function hearAnswer(said: Said) {
   const chat = talks().find(({ messages }) => messages.some(({ id }) => id === said.answer));
   if (!chat) return;
-  if ("name" in said) return void rename(chat.id, said.name);
   const next = change(chat.id, (one) => ({ ...one, messages: heard(one.messages, said) }));
   if (!next || !("end" in said)) return;
   save(next);
@@ -329,6 +328,9 @@ export function fork(id: number) {
   show();
 }
 
+/** The lightest model has named a chat, and the system part has saved it. */
+export const named = ({ chat, name }: { chat: number; name: string }) => change(chat, (one) => ({ ...one, name }));
+
 export function rename(id: number, name: string) {
   const own = change(id, (one) => ({ ...one, name }));
   if (own) save(own);
@@ -341,11 +343,10 @@ export function remove(id: number) {
   if (answer?.from === "model" && !answer.ended) void ask({ do: "stop-work", id: String(answer.id) });
   behind.delete(id);
   crowded.delete(id);
-  if (now.id === id) {
-    now = empty();
-    show();
-  }
+  // The menu reads the list again after this, and then the chat has to be gone.
   void ask({ do: "delete-chat", id });
+  now = now.id === id ? empty() : { ...now };
+  show();
 }
 
 /** Who answers in this chat from now on. */

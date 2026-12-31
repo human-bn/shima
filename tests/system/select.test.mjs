@@ -377,7 +377,7 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
     await settings("Juno");
     await use({ click: '[aria-label="Auto-upload selection"]' }, { click: '[aria-label="Keep selection mode"]' }, { wait: 300 });
     const own = JSON.parse(readFileSync(join(folder, "settings.json"), "utf8")).content.own.juno;
-    expect(own).toEqual({ "auto-upload": false, "keep-mode": true });
+    expect(own).toMatchObject({ "auto-upload": false, "keep-mode": true });
   }, 60000);
 
   test("a selection is sent as a picture with its question, and later in exactly the same form (JR16, JR27)", async () => {

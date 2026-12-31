@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { followSelecting, library } from "../../system/bridge";
-import { hearAnswer, pictures, rested, type Said } from "./asking";
+import { hearAnswer, named, pictures, rested, type Said } from "./asking";
 
 export type Mode = "box" | "freeform" | "screen";
 export const modes: Mode[] = ["box", "freeform", "screen"];
@@ -24,7 +24,7 @@ export interface Selecting {
   list: Selection[];
 }
 
-type News = { mode: Mode | null } | { again: boolean } | { taken: Selection } | { rest: true } | Said;
+type News = { mode: Mode | null } | { again: boolean } | { taken: Selection } | { rest: true } | Said | { named: { chat: number; name: string } };
 
 export const start: Selecting = { mode: null, again: false, list: [] };
 
@@ -50,6 +50,7 @@ function change(to: Selecting) {
 /** The tenth selection turns the mode off. One that was drawn before that is given up. */
 export function hear(news: News) {
   if ("answer" in news) return hearAnswer(news);
+  if ("named" in news) return void named(news.named);
   // The closed program forgets the chat, except while its answer still runs.
   if ("rest" in news) {
     rested();
