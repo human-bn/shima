@@ -14,6 +14,7 @@ serde_json = "=1.0.157"
 tauri-build = { version = "=2.8.1", default-features = false , features = [] }
 
 [dependencies]
+converter = { path = "converter", version = "=0.1.0" }
 engine = { path = "engine", version = "=0.1.0" }
 minisign-verify = "=0.3.2"
 serde = { version = "=1.0.230", features = ["derive"] }
@@ -24,10 +25,10 @@ tauri = { version = "=2.13.1", default-features = false, features = ["wry", "com
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "=0.6.2"
 objc2 = "=0.6.5"
-objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSAccessibilityProtocols", "NSAnimation", "NSAnimationContext", "NSAppearance", "NSBitmapImageRep", "NSGraphicsContext", "NSImageRep", "NSImageView", "NSImageCell", "NSApplication", "NSButton", "NSCell", "NSColor", "NSControl", "NSCursor", "NSEvent", "NSFont", "NSFontDescriptor", "NSGraphics", "NSImage", "NSPanel", "NSPasteboard", "NSResponder", "NSRunningApplication", "NSScreen", "NSStatusBar", "NSStatusBarButton", "NSStatusItem", "NSStringDrawing", "NSTrackingArea", "NSView", "NSVisualEffectView", "NSWindow", "NSWorkspace", "block2", "objc2-core-foundation", "objc2-core-graphics", "objc2-quartz-core"] }
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSAccessibilityProtocols", "NSAnimation", "NSAnimationContext", "NSAppearance", "NSBitmapImageRep", "NSGraphicsContext", "NSImageRep", "NSImageView", "NSImageCell", "NSOpenPanel", "NSSavePanel", "NSApplication", "NSButton", "NSCell", "NSColor", "NSControl", "NSCursor", "NSEvent", "NSFont", "NSFontDescriptor", "NSGraphics", "NSImage", "NSPanel", "NSPasteboard", "NSResponder", "NSRunningApplication", "NSScreen", "NSStatusBar", "NSStatusBarButton", "NSStatusItem", "NSStringDrawing", "NSTrackingArea", "NSView", "NSVisualEffectView", "NSWindow", "NSWorkspace", "block2", "objc2-core-foundation", "objc2-core-graphics", "objc2-quartz-core"] }
 objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFArray", "CFCGTypes", "CFData", "CFDictionary", "CFNumber", "CFString"] }
 objc2-core-graphics = { version = "=0.3.2", default-features = false, features = ["std", "CGBitmapContext", "CGColor", "CGColorSpace", "CGContext", "CGDataProvider", "CGDirectDisplay", "CGError", "CGGeometry", "CGImage", "CGPath", "CGRemoteOperation", "CGWindow", "CGWindowLevel", "libc"] }
-objc2-foundation = { version = "=0.3.2", default-features = false, features = ["NSArray", "NSBundle", "NSData", "NSDate", "NSDictionary", "NSDistributedNotificationCenter", "NSError", "NSGeometry", "NSKeyValueCoding", "NSNotification", "NSOperation", "NSProcessInfo", "NSString", "NSTimer", "NSURL", "NSURLRequest", "NSURLResponse", "NSURLSession", "NSUndoManager", "NSValue", "block2", "objc2-core-foundation", "std"] }
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["NSArray", "NSBundle", "NSData", "NSDate", "NSDictionary", "NSDistributedNotificationCenter", "NSError", "NSFileManager", "NSGeometry", "NSKeyValueCoding", "NSNotification", "NSOperation", "NSPathUtilities", "NSProcessInfo", "NSString", "NSTimer", "NSURL", "NSURLRequest", "NSURLResponse", "NSURLSession", "NSUndoManager", "NSValue", "block2", "objc2-core-foundation", "std"] }
 objc2-web-kit = { version = "=0.3.2", default-features = false, features = ["std", "WKSnapshotConfiguration", "WKWebView", "block2", "objc2-app-kit", "objc2-core-foundation"] }
 objc2-screen-capture-kit = { version = "=0.3.2", default-features = false, features = ["std", "SCError", "SCScreenshotManager", "SCShareableContent", "SCStream", "block2", "objc2-core-foundation", "objc2-core-graphics"] }
 objc2-quartz-core = { version = "=0.3.2", default-features = false, features = ["std", "block2", "CABase", "CAAnimation", "CALayer", "CATransform3D", "CAMediaTiming", "CAMediaTimingFunction", "CAShapeLayer", "CATextLayer", "CATransaction", "objc2-core-foundation", "objc2-core-graphics"] }
@@ -62,4 +63,4 @@ opt-level = 3
 opt-level = 3
 
 [workspace]
-members = ["engine"]
+members = ["converter", "engine"]

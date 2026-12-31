@@ -1,4 +1,7 @@
-use std::sync::atomic::Ordering;
+use std::{
+    path::{Path, PathBuf},
+    sync::atomic::Ordering,
+};
 
 use tauri::{App, AppHandle, Manager, WebviewWindow};
 
@@ -298,4 +301,25 @@ pub fn service(identifier: &str) -> String {
 pub fn ask_for_recording(_: &AppHandle) {
     #[cfg(not(feature = "test-entrance"))]
     recording::ask();
+}
+
+/// Lets the user choose files or one folder. The dialog belongs to macOS, and it stands above the program.
+#[cfg_attr(feature = "test-entrance", allow(unused_variables))]
+pub fn choose_files(folder: bool, then: impl FnOnce(Vec<PathBuf>) + 'static) {
+    #[cfg(not(feature = "test-entrance"))]
+    crate::mac::files::choose(folder, then);
+}
+
+/// Shows the results in the Finder. A test only notes their names.
+pub fn show_files(_: &AppHandle, folder: &Path, files: &[PathBuf]) {
+    #[cfg(feature = "test-entrance")]
+    for path in files.iter().map(PathBuf::as_path).chain([folder]) {
+        super::note_link(&path.file_name().unwrap_or_default().to_string_lossy());
+    }
+    #[cfg(not(feature = "test-entrance"))]
+    crate::mac::files::show(folder, files);
+}
+
+pub fn open_storage(app: &AppHandle) {
+    open_link(app, "x-apple.systempreferences:com.apple.settings.Storage");
 }

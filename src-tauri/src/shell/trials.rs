@@ -501,6 +501,21 @@ pub fn open_entrance(app: AppHandle) {
                 json!({ "pressed": true })
             }
             Request::Details { app: own, list } => show_details(&app, &own, list),
+            Request::Drag { paths, drop } => {
+                let position = tauri::PhysicalPosition::new(0.0, 0.0);
+                let event = match (paths, drop) {
+                    (Some(paths), true) => tauri::DragDropEvent::Drop { paths, position },
+                    (Some(paths), false) => tauri::DragDropEvent::Enter { paths, position },
+                    (None, _) => tauri::DragDropEvent::Leave,
+                };
+                super::converting::drag(&app, &event);
+                json!({ "dragged": true })
+            }
+            Request::SaveTo { folder } => {
+                app.state::<std::sync::Arc<crate::convert::work::Work>>()
+                    .set_folder(folder);
+                json!({ "saved": true })
+            }
             Request::Key { provider, key } => {
                 json!({ "failure": super::asking::submit(&app, provider, &key).err() })
             }

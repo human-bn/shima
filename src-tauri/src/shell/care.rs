@@ -93,6 +93,7 @@ pub fn look_after(app: &AppHandle) {
     if app.state::<Rows>().forget_old() {
         super::tell_cleared(app);
     }
+    super::converting::clear_old(app);
     app.state::<Updates>().check(false);
     let now = epoch() as u64;
     app.state::<Desk>().later(move |chats| chats.expire(now));
@@ -144,6 +145,7 @@ pub fn delete_all(app: &AppHandle) {
     app.state::<details::Held>().clear();
     app.state::<keyring::Held>().clear();
     app.state::<crate::local::Held>().clear();
+    super::converting::forget(app);
     app.state::<Desk>().now(|chats| chats.clear());
     app.state::<Updates>().forget();
     let settings = app.state::<settings::Held>().clear();

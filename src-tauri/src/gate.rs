@@ -76,6 +76,35 @@ pub enum Work {
     Connect {
         question: Asked,
     },
+    /// Lets the user choose files. They join the list, and the page hears of their names.
+    ChooseFiles {},
+    RemoveFile {
+        id: u64,
+    },
+    ClearFiles {},
+    /// Tries the password of a PDF. It is never saved.
+    UnlockFile {
+        id: u64,
+        password: String,
+    },
+    /// How many results there would be, and how much space they need.
+    EstimateFiles {
+        to: String,
+        ids: Vec<u64>,
+    },
+    StartFiles {
+        to: String,
+        ids: Vec<u64>,
+    },
+    /// Files that were added during the work are converted too.
+    JoinFiles {
+        ids: Vec<u64>,
+    },
+    StopFiles {},
+    ResumeFiles {},
+    ShowResults {},
+    ChooseFolder {},
+    OpenStorage {},
     /// Forgets a picture that was removed from the chat.
     ForgetPicture {
         id: u64,
@@ -83,7 +112,7 @@ pub enum Work {
 }
 
 /// The name of every request and the access that it needs. Some are built with the app that needs them.
-const REQUESTS: [(&str, Access); 20] = [
+const REQUESTS: [(&str, Access); 31] = [
     ("save", Access::Data),
     ("load", Access::Data),
     ("details", Access::Details),
@@ -103,7 +132,18 @@ const REQUESTS: [(&str, Access); 20] = [
     ("save-chat", Access::Data),
     ("rename-chat", Access::Data),
     ("delete-chat", Access::Data),
-    ("read-file", Access::Files),
+    ("choose-files", Access::Files),
+    ("remove-file", Access::Files),
+    ("clear-files", Access::Files),
+    ("unlock-file", Access::Files),
+    ("estimate-files", Access::Files),
+    ("start-files", Access::Files),
+    ("join-files", Access::Files),
+    ("stop-files", Access::Files),
+    ("resume-files", Access::Files),
+    ("show-results", Access::Files),
+    ("choose-folder", Access::Files),
+    ("open-storage", Access::Files),
 ];
 
 pub const REFUSED: &str = "refused";
@@ -120,7 +160,7 @@ pub fn check(from: &str, library: u32, order: Value) -> Result<Work, &'static st
     if library != LIBRARY || !app.may(*access) {
         return Err(REFUSED);
     }
-    const BUILT: [&str; 17] = [
+    const BUILT: [&str; 29] = [
         "save",
         "load",
         "details",
@@ -138,6 +178,18 @@ pub fn check(from: &str, library: u32, order: Value) -> Result<Work, &'static st
         "save-chat",
         "rename-chat",
         "delete-chat",
+        "choose-files",
+        "remove-file",
+        "clear-files",
+        "unlock-file",
+        "estimate-files",
+        "start-files",
+        "join-files",
+        "stop-files",
+        "resume-files",
+        "show-results",
+        "choose-folder",
+        "open-storage",
     ];
     if !BUILT.contains(&name) {
         return Err(NOT_BUILT);

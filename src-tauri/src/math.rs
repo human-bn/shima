@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::{
-    apps::{History, Unit},
+    apps::History,
     details::{Button, Detail, Kind},
     graph::{Graph, Point, Seen},
     settings::Settings,
@@ -23,8 +23,6 @@ pub const APP: &str = "math";
 /// The number of the form of the saved rows.
 const FORM: u64 = 1;
 const REST: Duration = Duration::from_millis(500);
-const HOUR: Duration = Duration::from_secs(60 * 60);
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Row {
     pub id: u64,
@@ -116,19 +114,11 @@ impl Held {
         if self.saved.rows.is_empty() {
             return false;
         }
-        match self.history {
-            Some(History::Time { count, unit }) => {
-                let hours = match unit {
-                    Unit::Hours => 1,
-                    Unit::Days => 24,
-                    Unit::Weeks => 7 * 24,
-                };
-                let age = Duration::from_millis(self.now().saturating_sub(self.saved.changed));
-                age >= HOUR * hours * count
-            }
-            Some(History::Off { .. }) => self.saved.boot != self.boot,
-            _ => false,
-        }
+        let age = Duration::from_millis(self.now().saturating_sub(self.saved.changed));
+        let was_off = self.saved.boot != self.boot;
+        self.history
+            .as_ref()
+            .is_some_and(|history| history.is_over(age, was_off))
     }
 
     /// The answer of the row that was changed last, or the lowest answer if this row has none.

@@ -1,0 +1,445 @@
+//! Sound, videos and moving pictures. FFmpeg converts them, and this part knows what it has to be told.
+
+use converter::kinds::Kind;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Is {
+    Video,
+    Sound,
+    Words,
+    /// The cover of a song, which looks like a video of one picture.
+    Cover,
+    /// Data of a camera, such as the places where it was.
+    Other,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Stream {
+    pub number: usize,
+    pub is: Is,
+    pub codec: String,
+    pub language: Option<String>,
+    /// How each sample or pixel is stored, such as “s16” or “yuv420p10le”.
+    pub form: String,
+}
+
+/// What FFmpeg tells about a file before it does anything.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Facts {
+    pub seconds: Option<f64>,
+    pub streams: Vec<Stream>,
+    pub tags: Vec<(String, String)>,
+}
+
+/// The only tags that a result keeps. All others can name a person or a place.
+const KEPT: [&str; 6] = ["title", "artist", "album", "track", "disc", "language"];
+/// Films keep only when they were made.
+const MADE: &str = "creation_time";
+
+fn seconds(time: &str) -> Option<f64> {
+    let mut all = time.split(':');
+    let mut next = || all.next()?.parse::<f64>().ok();
+    let (hours, minutes, seconds) = (next()?, next()?, next()?);
+    Some(hours * 3600.0 + minutes * 60.0 + seconds)
+}
+
+fn stream(line: &str) -> Option<Stream> {
+    let rest = line.strip_prefix("Stream #0:")?;
+    let digits = rest.find(|one: char| !one.is_ascii_digit())?;
+    let number = rest[..digits].parse().ok()?;
+    let (head, facts) = rest.split_once(": ")?;
+    let language = head
+        .rsplit_once('(')
+        .map(|(_, own)| own.trim_end_matches(')').to_owned());
+    let (is, facts) = facts.split_once(": ")?;
+    let mut parts = facts.split(", ");
+    let codec = parts.next()?.split(' ').next()?.to_owned();
+    let is = match is {
+        "Video" if facts.contains("(attached pic)") => Is::Cover,
+        "Video" => Is::Video,
+        "Audio" => Is::Sound,
+        "Subtitle" => Is::Words,
+        _ => Is::Other,
+    };
+    let form = parts
+        .nth(if is == Is::Sound { 2 } else { 0 })
+        .unwrap_or_default();
+    let form = form.split(['(', ' ']).next().unwrap_or_default().to_owned();
+    Some(Stream {
+        number,
+        is,
+        codec,
+        language: language.filter(|own| own != "und" && own.len() == 3),
+        form,
+    })
+}
+
+impl Facts {
+    pub fn read(told: &str) -> Self {
+        let mut facts = Self::default();
+        for line in told.lines() {
+            let own = line.trim_start();
+            if let Some(rest) = own.strip_prefix("Duration: ") {
+                facts.seconds = rest.split(',').next().and_then(seconds);
+            } else if let Some(stream) = stream(own) {
+                facts.streams.push(stream);
+            } else if facts.streams.is_empty()
+                && let Some((name, value)) = own.split_once(": ")
+            {
+                let name = name.trim_end().to_lowercase();
+                if (KEPT.contains(&&*name) || name == MADE) && !value.is_empty() {
+                    facts.tags.push((name, value.into()));
+                }
+            }
+        }
+        facts
+    }
+
+    fn first(&self, is: Is) -> Option<&Stream> {
+        self.streams.iter().find(|stream| stream.is == is)
+    }
+}
+
+/// So many bits of a second are enough for everybody.
+const SOUND: &str = "160k";
+
+struct Order(Vec<String>);
+
+impl Order {
+    fn say(&mut self, words: &[&str]) {
+        self.0.extend(words.iter().map(|word| (*word).to_owned()));
+    }
+
+    fn take(&mut self, stream: &Stream) {
+        self.say(&["-map", &format!("0:{}", stream.number)]);
+    }
+
+    fn sound(&mut self, codec: &str) {
+        self.say(&["-c:a", codec, "-b:a", SOUND]);
+    }
+
+    /// The colors and the size that every player can show.
+    fn h264(&mut self, filter: &str) {
+        let end = "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p";
+        let all = if filter.is_empty() {
+            end.into()
+        } else {
+            format!("{filter},{end}")
+        };
+        self.say(&[
+            "-vf",
+            &all,
+            "-c:v",
+            "h264_videotoolbox",
+            "-allow_sw",
+            "1",
+            "-q:v",
+            "65",
+            "-profile:v",
+            "high",
+            "-tag:v",
+            "avc1",
+        ]);
+    }
+
+    fn vp9(&mut self) {
+        self.say(&[
+            "-pix_fmt",
+            "yuv420p",
+            "-c:v",
+            "libvpx-vp9",
+            "-deadline",
+            "realtime",
+            "-cpu-used",
+            "6",
+            "-row-mt",
+            "1",
+            "-b:v",
+            "0",
+            "-crf",
+            "32",
+        ]);
+    }
+}
+
+/// A whole number of bits for a result without any loss.
+fn plain_sound(form: &str) -> &'static str {
+    match form {
+        "s32" | "s32p" | "s24" => "pcm_s24le",
+        // A song that was pressed has no more than this.
+        _ => "pcm_s16le",
+    }
+}
+
+/// The words after the input. Nothing means that this file cannot become this kind.
+pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<String>> {
+    use Kind::*;
+    let (video, sound) = (facts.first(Is::Video), facts.first(Is::Sound));
+    let mut order = Order(Vec::new());
+    // Nothing is copied by itself: no names, no places, no numbers of a device.
+    order.say(&[
+        "-map_metadata",
+        "-1",
+        "-dn",
+        "-fflags",
+        "+bitexact",
+        "-flags",
+        "+bitexact",
+    ]);
+    order.say(&["-threads", &threads.to_string()]);
+    let is_copied = |own: Option<&Stream>, codecs: &[&str]| {
+        own.is_some_and(|own| codecs.contains(&&*own.codec))
+    };
+    let form = match to {
+        Wav | Flac | M4a | Ogg | Aac => {
+            let sound = sound?;
+            order.take(sound);
+            match to {
+                Wav => order.say(&["-c:a", plain_sound(&sound.form)]),
+                Flac => order.say(&["-c:a", "flac"]),
+                Ogg if sound.codec == "vorbis" => order.say(&["-c:a", "copy"]),
+                Ogg => order.sound("libvorbis"),
+                _ if sound.codec == "aac" => order.say(&["-c:a", "copy"]),
+                _ => order.sound("aac_at"),
+            }
+            if let (M4a | Flac, Some(cover)) = (to, facts.first(Is::Cover))
+                && ["mjpeg", "png"].contains(&&*cover.codec)
+            {
+                order.take(cover);
+                order.say(&["-c:v", "copy", "-disposition:v:0", "attached_pic"]);
+            }
+            match to {
+                Wav => "wav",
+                Flac => "flac",
+                M4a => "ipod",
+                Ogg => "ogg",
+                _ => "adts",
+            }
+        }
+        // Only a part under the LGPL can write an MP3, and nobody has decided about it yet.
+        Mp3 => return None,
+        Mp4 if from.is_sound() => {
+            let sound = sound?;
+            order.say(&[
+                "-filter_complex",
+                "color=c=black:s=1280x720:r=5,format=yuv420p[black]",
+                "-map",
+                "[black]",
+            ]);
+            order.take(sound);
+            order.say(&[
+                "-c:v",
+                "h264_videotoolbox",
+                "-allow_sw",
+                "1",
+                "-b:v",
+                "50k",
+                "-tag:v",
+                "avc1",
+                "-shortest",
+            ]);
+            if sound.codec == "aac" {
+                order.say(&["-c:a", "copy"])
+            } else {
+                order.sound("aac_at")
+            }
+            "mp4"
+        }
+        Mp4 | Webm | Mkv => {
+            let video = video?;
+            order.take(video);
+            for stream in facts.streams.iter().filter(|stream| stream.is == Is::Sound) {
+                order.take(stream);
+            }
+            match to {
+                Mkv => order.say(&["-c", "copy"]),
+                Webm => {
+                    if is_copied(Some(video), &["vp8", "vp9", "av1"]) {
+                        order.say(&["-c:v", "copy"])
+                    } else {
+                        order.vp9()
+                    }
+                    if is_copied(sound, &["vorbis", "opus"]) {
+                        order.say(&["-c:a", "copy"])
+                    } else {
+                        order.sound("libvorbis")
+                    }
+                }
+                _ => {
+                    match &*video.codec {
+                        "h264" if video.form.starts_with("yuv") && !video.form.contains("10") => {
+                            order.say(&["-c:v", "copy"])
+                        }
+                        "hevc" => order.say(&["-c:v", "copy", "-tag:v", "hvc1"]),
+                        // The transparent parts of a GIF would become black.
+                        _ => order.h264(""),
+                    }
+                    if is_copied(sound, &["aac", "mp3", "alac"]) {
+                        order.say(&["-c:a", "copy"])
+                    } else {
+                        order.sound("aac_at")
+                    }
+                    order.say(&["-movflags", "+faststart"]);
+                }
+            }
+            match to {
+                Mkv => "matroska",
+                Webm => "webm",
+                _ => "mp4",
+            }
+        }
+        Webp if from == Gif => {
+            order.take(video?);
+            order.say(&[
+                "-c:v",
+                "libwebp_anim",
+                "-lossless",
+                "1",
+                "-loop",
+                "0",
+                "-fps_mode",
+                "passthrough",
+            ]);
+            "webp"
+        }
+        Gif => {
+            let number = video?.number;
+            let filter = format!(
+                "[0:{number}]fps=12,scale='min(480,iw)':-2:flags=lanczos,split[one][two];[one]palettegen=stats_mode=diff[colors];[two][colors]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle[all]"
+            );
+            order.say(&["-filter_complex", &filter, "-map", "[all]", "-loop", "0"]);
+            "gif"
+        }
+        _ => return None,
+    };
+    let is_film = matches!(to, Mp4 | Webm | Mkv);
+    for (name, value) in &facts.tags {
+        if (name == MADE) == is_film || from.is_sound() && name != MADE {
+            order.say(&["-metadata", &format!("{name}={value}")]);
+        }
+    }
+    let sounds = facts.streams.iter().filter(|stream| stream.is == Is::Sound);
+    for (place, stream) in sounds.enumerate() {
+        if let (true, Some(language)) = (is_film || place == 0, &stream.language) {
+            order.say(&[
+                &format!("-metadata:s:a:{place}"),
+                &format!("language={language}"),
+            ]);
+        }
+    }
+    order.say(&["-f", form]);
+    Some(order.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FILM: &str = "Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'fd:':
+  Metadata:
+    major_brand     : qt
+    creation_time   : 2026-12-20T12:40:00.000000Z
+    com.apple.quicktime.location.ISO6709: +43.4643-080.5204+331.000/
+    com.apple.quicktime.make: Apple
+    author          : Somebody
+    title           : A titration
+  Duration: 00:01:03.50, start: 0.000000, bitrate: 8213 kb/s
+  Stream #0:0[0x1](und): Video: hevc (Main) (hvc1 / 0x31637668), yuv420p(tv, bt709), 1920x1080, 8000 kb/s, 30 fps, 30 tbr, 600 tbn (default)
+    Metadata:
+      handler_name    : Core Media Video
+      title           : not this one
+  Stream #0:1[0x2](eng): Audio: aac (LC) (mp4a / 0x6134706D), 44100 Hz, stereo, fltp, 192 kb/s (default)
+  Stream #0:2[0x3](und): Data: none (mebx / 0x7862656D), 0 kb/s (default)
+At least one output file must be specified";
+    const SONG: &str = "Input #0, flac, from 'fd:':
+  Metadata:
+    ARTIST          : A band
+    comment         : bought by somebody@example.org
+    track           : 3/12
+  Duration: 00:03:00.00, start: 0.000000, bitrate: 900 kb/s
+  Stream #0:0: Audio: flac, 96000 Hz, stereo, s32 (24 bit)
+  Stream #0:1: Video: mjpeg (Baseline), yuvj420p(pc, bt470bg/unknown/unknown), 500x500, 90k tbr, 90k tbn (attached pic)";
+
+    #[test]
+    fn what_ffmpeg_tells_is_read() {
+        let film = Facts::read(FILM);
+        assert_eq!(film.seconds, Some(63.5));
+        let kinds: Vec<_> = film
+            .streams
+            .iter()
+            .map(|one| (one.is, &*one.codec, &*one.form))
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                (Is::Video, "hevc", "yuv420p"),
+                (Is::Sound, "aac", "fltp"),
+                (Is::Other, "none", "0")
+            ]
+        );
+        assert_eq!(film.streams[1].language.as_deref(), Some("eng"));
+        assert_eq!(film.streams[0].language, None);
+        assert_eq!(
+            film.tags,
+            [
+                ("creation_time".into(), "2026-12-20T12:40:00.000000Z".into()),
+                ("title".into(), "A titration".into())
+            ]
+        );
+        let song = Facts::read(SONG);
+        let kinds: Vec<_> = song
+            .streams
+            .iter()
+            .map(|one| (one.is, &*one.form))
+            .collect();
+        assert_eq!(kinds, [(Is::Sound, "s32"), (Is::Cover, "yuvj420p")]);
+        assert_eq!(
+            song.tags,
+            [
+                ("artist".into(), "A band".into()),
+                ("track".into(), "3/12".into())
+            ]
+        );
+        assert_eq!(
+            Facts::read("nonsense\nDuration: N/A, start"),
+            Facts::default()
+        );
+    }
+
+    #[test]
+    fn a_video_whose_content_fits_is_only_copied_t16() {
+        let film = Facts::read(FILM);
+        let words = |from, to, facts: &Facts| order(from, to, facts, 7).unwrap().join(" ");
+        let mp4 = words(Kind::Mov, Kind::Mp4, &film);
+        assert!(
+            mp4.contains("-map 0:0 -map 0:1 -c:v copy -tag:v hvc1 -c:a copy")
+                && mp4.ends_with("-metadata:s:a:0 language=eng -f mp4")
+        );
+        // Neither the place, the maker, the author nor the track of the camera comes along.
+        assert!(
+            mp4.contains("-map_metadata -1 -dn") && !mp4.contains("0:2") && !mp4.contains("title=")
+        );
+        assert!(mp4.contains("creation_time=2026-12-20"));
+        assert!(words(Kind::Mov, Kind::Webm, &film).contains("libvpx-vp9"));
+        assert!(words(Kind::Mov, Kind::Mkv, &film).contains("-c copy"));
+        assert!(words(Kind::Mov, Kind::M4a, &film).contains("-map 0:1 -c:a copy"));
+        assert!(words(Kind::Mov, Kind::Gif, &film).contains("[0:0]fps=12"));
+        assert_eq!(order(Kind::Mov, Kind::Mp3, &film, 7), None);
+        assert_eq!(order(Kind::Mov, Kind::Pdf, &film, 7), None);
+    }
+
+    #[test]
+    fn a_song_keeps_its_name_and_its_cover_and_not_its_buyer_cr38() {
+        let song = Facts::read(SONG);
+        let words = |to| order(Kind::Flac, to, &song, 7).unwrap().join(" ");
+        assert!(words(Kind::Wav).contains("-c:a pcm_s24le"));
+        let m4a = words(Kind::M4a);
+        assert!(m4a.contains("aac_at -b:a 160k -map 0:1 -c:v copy -disposition:v:0 attached_pic"));
+        assert!(
+            m4a.contains("-metadata artist=A band -metadata track=3/12")
+                && !m4a.contains("somebody")
+        );
+        assert!(words(Kind::Mp4).contains("color=c=black"));
+        assert_eq!(order(Kind::Flac, Kind::Webm, &song, 7), None);
+    }
+}

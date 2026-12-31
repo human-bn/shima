@@ -47,6 +47,10 @@ impl Store {
         }
     }
 
+    pub fn folder(&self) -> &Path {
+        self.newest.parent().unwrap_or(&self.newest)
+    }
+
     pub fn save(&self, content: &impl Serialize) -> io::Result<()> {
         let copy = Copy {
             form: self.form,

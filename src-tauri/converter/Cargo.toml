@@ -1,0 +1,27 @@
+[package]
+name = "converter"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[features]
+# The main program needs only what both programs share.
+program = ["dep:miniz_oxide", "dep:objc2-core-foundation", "dep:objc2-core-graphics", "dep:objc2-image-io", "dep:resvg", "dep:svg2pdf"]
+
+[[bin]]
+name = "converter"
+required-features = ["program"]
+
+[dependencies]
+miniz_oxide = { version = "=0.8.9", default-features = false, features = ["with-alloc"], optional = true }
+resvg = { version = "=0.45.1", default-features = false, features = ["text", "system-fonts", "raster-images"], optional = true }
+svg2pdf = { version = "=0.13.0", default-features = false, features = ["image", "text"], optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFArray", "CFCGTypes", "CFData", "CFDictionary", "CFNumber", "CFString"], optional = true }
+objc2-core-graphics = { version = "=0.3.2", default-features = false, features = ["std", "CGBitmapContext", "CGColor", "CGColorSpace", "CGContext", "CGDataProvider", "CGGeometry", "CGImage", "libc"], optional = true }
+objc2-image-io = { version = "=0.3.2", default-features = false, features = ["std", "CGImageSource", "CGImageDestination", "CGImageProperties", "objc2-core-graphics"], optional = true }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"

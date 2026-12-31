@@ -1,6 +1,9 @@
 pub mod capture;
 pub mod clipboard;
+pub mod closed;
 pub mod crash;
+#[cfg(not(feature = "test-entrance"))]
+pub mod files;
 pub mod icon;
 pub mod install;
 pub mod keys;

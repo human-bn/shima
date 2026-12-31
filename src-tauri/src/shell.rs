@@ -11,13 +11,14 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tauri::{
-    App, AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, generate_context, generate_handler,
-    ipc::Channel, utils::config::BackgroundThrottlingPolicy,
+    App, AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent, generate_context,
+    generate_handler, ipc::Channel, utils::config::BackgroundThrottlingPolicy,
 };
 
 use crate::{
     apps,
     chats::{Chats, Desk},
+    convert::work::Work,
     details, gate, keyring,
     keys::{self, Keys, Refusal, Shortcut},
     look::LOOK,
@@ -33,6 +34,7 @@ mod care;
 #[cfg_attr(windows, allow(dead_code))]
 mod chooser;
 mod commands;
+mod converting;
 mod local;
 #[cfg(target_os = "macos")]
 mod mac;
@@ -136,6 +138,7 @@ struct Program {
     orders: Mutex<Option<Channel<Order>>>,
     math: Mutex<Option<Channel<Value>>>,
     juno: Mutex<Option<Channel<Value>>>,
+    files: Mutex<Option<Channel<Value>>>,
     tray: AtomicBool,
     tray_run: AtomicU64,
     tip: AtomicBool,
@@ -216,6 +219,7 @@ fn facts(app: &AppHandle) -> Value {
         "recording": system::recording(app),
         "models": app.state::<keyring::Held>().facts(),
         "nearby": app.state::<crate::local::Held>().facts(),
+        "folder": app.state::<Arc<Work>>().folder(),
         "settings": settings,
     })
 }
@@ -298,6 +302,7 @@ fn enter(app: &AppHandle, target: Option<Target>) {
     if app.state::<Rows>().forget_old() {
         tell_cleared(app);
     }
+    converting::clear_old(app);
     let Some(display) = system::display(app) else {
         return;
     };
@@ -334,6 +339,9 @@ fn tell_cleared(app: &AppHandle) {
 
 /// Finished and failed work leaves the panel when its app is opened.
 fn opened(app: &AppHandle, view: &str) {
+    if view == converting::APP {
+        converting::seen(app);
+    }
     if app.state::<details::Held>().opened(view) {
         tell(app);
     }
@@ -677,6 +685,7 @@ pub fn run() {
             commands::read,
             commands::follow_math,
             commands::follow_selecting,
+            commands::follow_converting,
             commands::picture,
             commands::set_rows,
             commands::read_text,
@@ -702,7 +711,8 @@ pub fn run() {
             let settings = settings::Held::new(&folder);
             let notes = notes::Held::new(&folder);
             let boot = format!("{} {}", system::boot(), notes.now().turned_off);
-            app.manage(Rows::new(&folder, boot, &settings.now()));
+            app.manage(Rows::new(&folder, boot.clone(), &settings.now()));
+            converting::begin(app.handle(), &folder, boot);
             app.manage(settings);
             app.manage(notes);
             app.manage(gate::Works::new(&folder));
@@ -735,6 +745,7 @@ pub fn run() {
     app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
             app.state::<Desk>().finish();
+            app.state::<Arc<Work>>().finish();
             app.state::<Rows>().finish();
         }
         #[cfg(target_os = "macos")]
@@ -759,6 +770,12 @@ fn build(app: &App) -> tauri::Result<()> {
         .build()?;
     let handle = app.handle();
     let settings = chosen(handle);
+    let own = handle.clone();
+    window.on_window_event(move |event| {
+        if let WindowEvent::DragDrop(drag) = event {
+            converting::drag(&own, drag);
+        }
+    });
     system::build(app, &window, settings.accent)?;
     apply(handle, &settings);
     let notes = app.state::<notes::Held>().now();

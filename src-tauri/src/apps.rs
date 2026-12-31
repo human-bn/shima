@@ -1,4 +1,4 @@
-use std::{collections::BTreeMap, sync::LazyLock};
+use std::{collections::BTreeMap, sync::LazyLock, time::Duration};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -41,6 +41,8 @@ pub struct Wide {
     pub least: f64,
 }
 
+const HOUR: Duration = Duration::from_secs(60 * 60);
+
 /// When saved work of an app is cleared.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "when", rename_all = "kebab-case")]
@@ -56,6 +58,25 @@ pub enum Unit {
     Hours,
     Days,
     Weeks,
+}
+
+impl History {
+    /// Whether something that was changed so long ago has to be cleared. The computer may have been turned
+    /// off since then.
+    pub fn is_over(&self, age: Duration, was_off: bool) -> bool {
+        match self {
+            Self::Time { count, unit } => {
+                let hours = match unit {
+                    Unit::Hours => 1,
+                    Unit::Days => 24,
+                    Unit::Weeks => 7 * 24,
+                };
+                age >= HOUR * hours * *count
+            }
+            Self::Off { .. } => was_off,
+            Self::Never { .. } => false,
+        }
+    }
 }
 
 pub const MOST_UNITS: u32 = 999;

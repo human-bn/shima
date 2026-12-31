@@ -1,5 +1,6 @@
-use std::sync::atomic::Ordering;
+use std::sync::{Arc, atomic::Ordering};
 
+use converter::kinds::Kind;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tauri::{
@@ -8,12 +9,13 @@ use tauri::{
 };
 
 use super::{
-    Order, Program, Target, apply, asking, care, chooser, chosen, go, held, leave, left, local,
-    on_main, open_first, opened, renew, return_to_start, start_again, system, take_shortcut, tell,
-    tray_drawn,
+    Order, Program, Target, apply, asking, care, chooser, chosen, converting, go, held, leave,
+    left, local, on_main, open_first, opened, renew, return_to_start, start_again, system,
+    take_shortcut, tell, tray_drawn,
 };
 use crate::{
     chats::Desk,
+    convert::work::Work as Converting,
     details,
     gate::{self, Work},
     graph::{Point, Seen},
@@ -345,6 +347,7 @@ pub fn ask(
 ) -> Result<Value, &'static str> {
     let work = gate::check(&from, library, order)?;
     let works = app.state::<gate::Works>();
+    let files = app.state::<Arc<Converting>>();
     Ok(match work {
         Work::Save { content } => json!(works.save(&from, &content)),
         Work::Load {} => works.load(&from),
@@ -392,7 +395,11 @@ pub fn ask(
             app.state::<Desk>().later(move |chats| chats.delete(id));
             Value::Null
         }
-        Work::Chats {} | Work::OpenChat { .. } | Work::SearchChats { .. } => {
+        Work::Chats {}
+        | Work::OpenChat { .. }
+        | Work::SearchChats { .. }
+        | Work::UnlockFile { .. }
+        | Work::EstimateFiles { .. } => {
             return Err(gate::REFUSED);
         }
         Work::End { id } => {
@@ -401,6 +408,47 @@ pub fn ask(
         }
         Work::Connect { question } => {
             asking::connect(&app, question);
+            Value::Null
+        }
+        Work::ChooseFiles {} => {
+            converting::choose_files(&app);
+            Value::Null
+        }
+        Work::RemoveFile { id } => {
+            files.remove(id);
+            Value::Null
+        }
+        Work::ClearFiles {} => {
+            files.clear();
+            Value::Null
+        }
+        Work::StartFiles { to, ids } => {
+            let to = Kind::of(&to).ok_or(gate::REFUSED)?;
+            files.start(to, &ids);
+            Value::Null
+        }
+        Work::JoinFiles { ids } => {
+            files.join(&ids);
+            Value::Null
+        }
+        Work::StopFiles {} => {
+            files.stop();
+            Value::Null
+        }
+        Work::ResumeFiles {} => {
+            files.resume();
+            Value::Null
+        }
+        Work::ShowResults {} => {
+            converting::show(&app);
+            Value::Null
+        }
+        Work::ChooseFolder {} => {
+            converting::choose_folder(&app);
+            Value::Null
+        }
+        Work::OpenStorage {} => {
+            on_main(&app, system::open_storage);
             Value::Null
         }
         Work::ForgetPicture { id } => {
@@ -425,6 +473,14 @@ pub fn read(
         }
         Work::OpenChat { id } => desk.now(move |chats| json!(chats.open(id))),
         Work::SearchChats { text } => desk.now(move |chats| json!(chats.search(&text))),
+        Work::UnlockFile { id, password } => {
+            let files = app.state::<Arc<Converting>>();
+            Some(json!(files.unlock(id, &password)))
+        }
+        Work::EstimateFiles { to, ids } => {
+            let to = Kind::of(&to).ok_or(gate::REFUSED)?;
+            Some(app.state::<Arc<Converting>>().estimate(to, &ids))
+        }
         _ => return Err(gate::REFUSED),
     };
     Ok(read.unwrap_or_default())
@@ -434,6 +490,17 @@ pub fn read(
 #[tauri::command]
 pub fn follow_selecting(program: State<Program>, news: Channel<Value>) {
     *held(&program.juno) = Some(news);
+}
+
+/// Tells the page everything about the files and their results, at once and after every change.
+#[tauri::command]
+pub fn follow_converting(
+    program: State<Program>,
+    files: State<Arc<Converting>>,
+    news: Channel<Value>,
+) {
+    let _ = news.send(json!({ "facts": files.facts() }));
+    *held(&program.files) = Some(news);
 }
 
 /// The pixels of a picture that waits in the chat: its width, its height, and four bytes for each one.

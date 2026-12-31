@@ -7,6 +7,7 @@ use serde::Deserialize;
 pub struct Texts {
     pub cancel: String,
     pub select: Select,
+    pub converter: Converter,
 }
 
 #[derive(Deserialize)]
@@ -17,6 +18,19 @@ pub struct Select {
     pub display_size: String,
     pub display_name: String,
     pub upload: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct Converter {
+    pub runs: String,
+    pub done: String,
+    pub one: String,
+    pub damaged: String,
+    pub unsupported: String,
+    pub unsaved: String,
+    pub password_needed: String,
+    pub slow: String,
 }
 
 pub static TEXTS: LazyLock<Texts> = LazyLock::new(|| {

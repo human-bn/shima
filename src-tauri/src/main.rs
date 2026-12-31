@@ -2,6 +2,7 @@
 
 mod apps;
 mod chats;
+mod convert;
 mod crash;
 mod details;
 #[cfg(feature = "test-entrance")]

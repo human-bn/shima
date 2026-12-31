@@ -1,4 +1,9 @@
-use std::{sync::Mutex, thread, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    sync::Mutex,
+    thread,
+    time::Duration,
+};
 
 use tauri::{
     App, AppHandle, LogicalPosition, LogicalSize, Manager, Theme, WebviewWindow, WindowEvent,
@@ -317,4 +322,13 @@ pub fn clear_secrets(_: &str) {}
 
 pub fn service(_: &str) -> String {
     String::new()
+}
+
+/// File Converter is only built on Windows so far.
+pub fn choose_files(_: bool, _: impl FnOnce(Vec<PathBuf>) + 'static) {}
+
+pub fn show_files(_: &AppHandle, _: &Path, _: &[PathBuf]) {}
+
+pub fn open_storage(app: &AppHandle) {
+    open_link(app, "ms-settings:storagesense");
 }

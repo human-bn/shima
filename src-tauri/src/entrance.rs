@@ -43,6 +43,16 @@ pub enum Request {
     Crash {
         kind: String,
     },
+    /// Files are held over the window, dropped there, or moved away again.
+    Drag {
+        paths: Option<Vec<std::path::PathBuf>>,
+        #[serde(default)]
+        drop: bool,
+    },
+    /// The folder that the user would have chosen for the results.
+    SaveTo {
+        folder: std::path::PathBuf,
+    },
     /// Stores a secret in the Keychain, or reads it without asking the user.
     Secret {
         store: Option<String>,
