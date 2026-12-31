@@ -68,6 +68,8 @@ Without internet, the message box is not off yet. This belongs to JR26 in round 
 5. **The fractions of Math lost their line** and became 2 pixels lower. The chat used two values of the look under a name that Math already had. The comparison with the boards of Math found it before you could. The build now stops if a name of the look occurs twice.
 6. In 300 played answers, words that already stood there could still change in eleven kinds of places, such as a table without its second line, a star between two letters, or “$5”. Now nothing changes any more.
 
+7. **Windows noticed a silent connection too late,** after 1.5 seconds instead of 0.4 in the test, because it measures its own waiting time only coarsely. The program now watches the time itself. GitHub found this.
+
 ## Changed tests
 
 | Test | Old | New | Reason |

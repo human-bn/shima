@@ -1,9 +1,10 @@
 use std::{
     ffi::c_void,
     sync::{
-        Arc, OnceLock,
+        Arc, Condvar, Mutex, OnceLock, PoisonError,
         atomic::{AtomicPtr, Ordering},
     },
+    thread,
     time::{Duration, Instant},
 };
 
@@ -244,6 +245,46 @@ impl Drop for Open {
     }
 }
 
+/// Closes a request as soon as its time is over. Windows measures its own times too coarsely.
+struct Watch(Arc<(Mutex<Option<Instant>>, Condvar)>);
+
+impl Watch {
+    fn new(place: Arc<AtomicPtr<c_void>>, time: Duration) -> Self {
+        let until = Mutex::new(Some(Instant::now() + time));
+        let shared = Arc::new((until, Condvar::new()));
+        let own = shared.clone();
+        thread::spawn(move || {
+            let (until, changed) = &*own;
+            let mut held = until.lock().unwrap_or_else(PoisonError::into_inner);
+            while let Some(end) = *held {
+                let left = end.saturating_duration_since(Instant::now());
+                if left.is_zero() {
+                    return Open::close(&place);
+                }
+                let waited = changed.wait_timeout(held, left);
+                held = waited.unwrap_or_else(PoisonError::into_inner).0;
+            }
+        });
+        Self(shared)
+    }
+
+    fn set(&self, until: Option<Instant>) {
+        let (held, changed) = &*self.0;
+        *held.lock().unwrap_or_else(PoisonError::into_inner) = until;
+        changed.notify_one();
+    }
+
+    fn rest(&self, time: Duration) {
+        self.set(Some(Instant::now() + time));
+    }
+}
+
+impl Drop for Watch {
+    fn drop(&mut self) {
+        self.set(None);
+    }
+}
+
 fn open(address: &str, method: PCWSTR, patience: Patience) -> Result<(Open, Handle), Lost> {
     let (host, port, path, safe) = parts(address)?;
     let server = Handle::new(unsafe { WinHttpConnect(session()?, &host, port, 0) })?;
@@ -298,6 +339,7 @@ pub fn send(
     };
     let (request, _server) = open(&question.address, method, patience)?;
     let place = request.0.clone();
+    let watch = Watch::new(place.clone(), patience.open);
     stop.on_press(move || Open::close(&place));
     for (name, value) in &question.headers {
         let line: Vec<u16> = format!("{name}: {value}").encode_utf16().collect();
@@ -316,6 +358,9 @@ pub fn send(
             0,
         )
         .map_err(|_| Lost)?;
+    }
+    watch.rest(patience.rest);
+    unsafe {
         WinHttpReceiveResponse(request.now()?, std::ptr::null_mut()).map_err(|_| Lost)?;
     }
     let read = |kind| header_of(request.now().ok()?, kind);
@@ -330,7 +375,7 @@ pub fn send(
     if take(begin) == Go::End {
         return Ok(());
     }
-    let mut until = Instant::now() + patience.rest;
+    watch.rest(patience.rest);
     loop {
         let mut ready = 0;
         unsafe { WinHttpQueryDataAvailable(request.now()?, &mut ready) }.map_err(|_| Lost)?;
@@ -344,8 +389,7 @@ pub fn send(
         data.truncate(count as usize);
         match take(Part::Data(data)) {
             Go::End => return Ok(()),
-            Go::Word => until = Instant::now() + patience.rest,
-            Go::On if Instant::now() > until => return Err(Lost),
+            Go::Word => watch.rest(patience.rest),
             Go::On => {}
         }
     }
