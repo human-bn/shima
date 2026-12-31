@@ -159,6 +159,15 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
     await expect.poll(() => memory() - before, { timeout: 20000, interval: 1000 }).toBeLessThan(30);
   }, 90000);
 
+  test("a picture that arrives after closing is thrown away (A15)", async () => {
+    const { draw, cards, program, mode, picture } = await juno();
+    await draw([20, 40], [1420, 880], 1);
+    await program.ask({ do: "toggle" });
+    await expect.poll(program.state).toMatchObject({ open: false, visible: false });
+    await pause(500);
+    expect([await cards(), await mode(), await picture(1)]).toEqual([[], null, null]);
+  }, 60000);
+
   test("an area that the system blacks out is used as it is (JR19)", async () => {
     const { draw, until, cards, picture } = await juno({}, {}, "film");
     await draw([320, 320], [560, 500]);

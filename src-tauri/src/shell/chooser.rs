@@ -171,6 +171,9 @@ pub fn arrived(
     size: (f64, f64),
     pixels: Pixels,
 ) {
+    if !app.state::<Program>().is_open() {
+        return;
+    }
     let (number, taken) = app.state::<Pictures>().add(pixels);
     tell(
         app,
