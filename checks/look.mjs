@@ -30,6 +30,35 @@ export function foreign(path, code, packages) {
   return found;
 }
 
+/** Every look has one owner. Two apps never share a name, and no app gives a name of the shared parts another look. */
+export function twice(styles) {
+  const plain = (content) => content.replace(/\/\*[\s\S]*?\*\//g, "").replace(/url\([^)]*\)|"[^"]*"/g, "");
+  /** All selectors, and whether each stands inside of another one. */
+  const selectors = (content) => {
+    const around = [];
+    const found = [];
+    for (const [, head, sign] of plain(content).matchAll(/([^{};]*)([{};])/g)) {
+      if (sign === "}") around.pop();
+      if (sign !== "{") continue;
+      const isRule = !head.trim().startsWith("@");
+      if (isRule) found.push(...head.split(",").map((one) => ({ one: one.trim(), inside: around.includes(true) })));
+      around.push(isRule);
+    }
+    return found;
+  };
+  const alone = (content) => new Set(selectors(content).flatMap(({ one, inside }) => (inside ? [] : (/^\.([\w-]+)$/.exec(one)?.[1] ?? []))));
+  const every = (content) => new Set(selectors(content).flatMap(({ one }) => [...one.matchAll(/\.([a-zA-Z][\w-]*)/g)].map(([, name]) => name)));
+  const owner = (path) => path.match(/^src\/apps\/[^/]+\//)?.[0] ?? "";
+  const shared = new Set(styles.filter(({ path }) => !owner(path)).flatMap(({ content }) => [...every(content)]));
+  return styles.filter(({ path }) => owner(path)).flatMap(({ path, content }) => {
+    const others = styles.filter((one) => owner(one.path) && owner(one.path) !== owner(path)).flatMap((one) => [...every(one.content)]);
+    return [
+      ...[...every(content)].filter((name) => !shared.has(name) && others.includes(name)),
+      ...[...alone(content)].filter((name) => shared.has(name)),
+    ].map((name) => `${path} uses the name .${name}, which belongs to another part`);
+  });
+}
+
 export function look() {
   const { everywhere, one } = json("checks/places.json");
   const app = (path) => path.match(/^src\/apps\/[^/]+\//)?.[0];
@@ -37,6 +66,7 @@ export function look() {
   const code = files("src", [".ts", ".tsx"]).filter((path) => !path.startsWith("src/trial/") && !/\.(test|d)\.ts$/.test(path));
   return [
     ...[...files("src", [".css"]), ...code].filter((path) => !free.includes(path)).flatMap((path) => typed(path, text(path))),
+    ...twice(files("src", [".css"]).map((path) => ({ path, content: text(path) }))),
     ...code.filter(app).flatMap((path) => foreign(path, text(path), packages(app(path)))),
   ];
 }

@@ -1,10 +1,10 @@
 import { memo, type PointerEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { Icon } from "../../icons";
 import { library } from "../../system/bridge";
 import texts from "../../texts.json";
+import { CopyButton } from "./CopyButton";
 import type { Block, Inline } from "./reading";
 
-const { copy, openLink } = library("juno");
+const { openLink } = library("juno");
 
 type Draw = typeof import("./formula").draw;
 let drawing: Draw | null = null;
@@ -24,7 +24,7 @@ const Formula = memo(function Formula({ text, display }: { text: string; display
   useLayoutEffect(() => {
     if (part.current) drawing?.(text, part.current, display);
   }, [text, display]);
-  return <span ref={part} className={display ? "formula-display" : "formula"} />;
+  return <span ref={part} className={display ? "reply-display" : "reply-formula"} />;
 });
 
 /** While an answer arrives, each new word fades in. Later, the text is one piece again. */
@@ -32,7 +32,7 @@ function Words({ text, lively }: { text: string; lively: boolean }) {
   if (!lively) return text;
   return text.split(/(\s+)/).map((piece, at) =>
     piece.trim() ? (
-      <span key={at} className="word">
+      <span key={at} className="reply-word">
         {piece}
       </span>
     ) : (
@@ -108,9 +108,7 @@ function Code({ language, text }: { language: string; text: string }) {
     <div className="code-block">
       <div className="code-bar">
         <span className="code-name">{language && language[0]?.toUpperCase() + language.slice(1)}</span>
-        <button type="button" className="part card-remove" data-label={texts.chat["copy-code"]} aria-label={texts.chat["copy-code"]} onClick={() => copy(text)}>
-          <Icon name="copy" />
-        </button>
+        <CopyButton className="card-remove" label={texts.chat["copy-code"]} text={text} />
       </div>
       <Wide className="code-text">
         <pre>{text}</pre>

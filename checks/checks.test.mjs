@@ -9,7 +9,7 @@ import { codeProblems, styleProblems } from "./features.mjs";
 import { moduleHoles, partHoles } from "./holes.mjs";
 import { wrongKinds } from "./kinds.mjs";
 import { fits, wrongModules, wrongParts as wrongLicenses } from "./licenses.mjs";
-import { foreign, typed } from "./look.mjs";
+import { foreign, twice, typed } from "./look.mjs";
 import { named } from "./names.mjs";
 import { direct, strangers } from "./places.mjs";
 import { json, root, text } from "./read.mjs";
@@ -209,4 +209,13 @@ test("the program is built for macOS 14 and later (A99)", () => {
   expect(json("src-tauri/tauri.conf.json").bundle.macOS.minimumSystemVersion).toBe("14.0");
   expect(json("checks/allowed.json").targets).toEqual(expect.arrayContaining(["aarch64-apple-darwin", "x86_64-apple-darwin"]));
   expect(text(".github/workflows/build.yml")).toContain("universal-apple-darwin");
+});
+
+test("two parts never give one name two looks", () => {
+  const shared = { path: "src/parts/parts.css", content: ".tip,\n.button { color: red }" };
+  const math = { path: "src/apps/math/math.css", content: ".word { display: block }\n.math .button:hover { color: blue }" };
+  const juno = (content) => twice([shared, math, { path: "src/apps/juno/talk.css", content }]).filter((one) => one.startsWith("src/apps/juno"));
+  expect(juno(".reply-word { opacity: 0 }\n.juno .button { width: 1px }")).toEqual([]);
+  expect(juno(".reply .word { opacity: 0 }")).toEqual(["src/apps/juno/talk.css uses the name .word, which belongs to another part"]);
+  expect(juno(".a,\n.tip { opacity: 0 }")).toEqual(["src/apps/juno/talk.css uses the name .tip, which belongs to another part"]);
 });

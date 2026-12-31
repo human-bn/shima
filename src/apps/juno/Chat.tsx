@@ -107,7 +107,7 @@ export function Chat({ shown, open, facts, item }: ViewProps) {
               <Icon name="down" />
             </button>
             {running ? (
-              <button type="button" className="part send stop" aria-label={chat.stop} onClick={stop}>
+              <button type="button" className="part send send-stop" aria-label={chat.stop} onClick={stop}>
                 <Icon name="stop" />
               </button>
             ) : (

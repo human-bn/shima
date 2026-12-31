@@ -143,7 +143,7 @@ export function Answer({ answer, asFraction, tall, onFraction }: Props) {
           const [before, after] = text.split(answer.name);
           return [
             place > 0 && (
-              <span key={`or ${text}`} className="aside">
+              <span key={`or ${text}`} className="answer-aside">
                 {texts.or}
               </span>
             ),
@@ -175,12 +175,12 @@ export function Answer({ answer, asFraction, tall, onFraction }: Props) {
             value ? (
               <Value key={place} value={value} asFraction={asFraction} />
             ) : (
-              <span key={place} className="aside">
+              <span key={place} className="answer-aside">
                 {texts["undefined-value"]}
               </span>
             ),
           )}
-          {values.length > boxes && <span className="aside">{texts.more}</span>}
+          {values.length > boxes && <span className="answer-aside">{texts.more}</span>}
         </span>
       ))}
     </span>

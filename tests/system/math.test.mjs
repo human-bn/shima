@@ -60,11 +60,11 @@ const many = (count) => Array.from({ length: count }, (_, place) => `a_${place}=
 test("an exercise from the first key to the copied fraction (MR1, MR2, MR3, MR9, MR34, MR35)", async () => {
   const { use, show, answers, copied } = await math();
   expect(await show()).toEqual([{ number: "1", active: true, answer: "", drawn: false }]);
-  const [parts, bar] = await use({ look: "parts", of: ".delete" }, { look: "parts", of: clear });
+  const [parts, bar] = await use({ look: "parts", of: ".line-delete" }, { look: "parts", of: clear });
   expect([parts, bar]).toEqual([[], []]);
   await use({ type: "3x^2" }, { press: "ArrowRight" }, { type: "-5x-4=0" }, settle);
   expect(await show()).toEqual([{ number: "1", active: true, answer: "x = −0.590667 2.25733", drawn: true }]);
-  expect((await use({ look: "parts", of: clear }, { look: "parts", of: ".delete" })).map((list) => list.length)).toEqual([1, 1]);
+  expect((await use({ look: "parts", of: clear }, { look: "parts", of: ".line-delete" })).map((list) => list.length)).toEqual([1, 1]);
   await use({ click: ".answer", at: 1 });
   expect(await copied()).toBe("2.25733395755292");
   await use({ press: "Enter" }, { type: "5/6" }, { press: "ArrowRight" }, { type: "+1/4" }, settle);

@@ -346,6 +346,8 @@
     "newest-bottom": 16,
     "table-row": 32,
     "source": 34,
+    "sources-gap": 6,
+    "sources-room": 22,
     "message-edge": 1,
     "title-cap": 10,
     "send-line": 2.2,
@@ -552,6 +554,8 @@
   },
   "chat": {
     "code-font": "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",
-    "bubble-most": "80%"
+    "bubble-most": "80%",
+    "formula-fraction": "0.84em",
+    "formula-line": 1.15
   }
 }

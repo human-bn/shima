@@ -27,7 +27,7 @@ export type Step =
 
 const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
 const text = (part: Element | null | undefined) => part?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-const visible = ".equals, .answer-text, .aside, .word, .offer, .slider-end, .dots";
+const visible = ".equals, .answer-text, .answer-aside, .word, .offer, .slider-end, .dots";
 
 export function part(selector: string, at = 0) {
   const found = document.querySelectorAll<HTMLElement>(selector)[at];

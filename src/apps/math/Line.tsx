@@ -80,7 +80,7 @@ export const Line = memo(function Line(props: Props) {
               </button>
             )}
             {!alone && (
-              <button type="button" className="delete" data-label={texts.delete} aria-label={texts.delete} onClick={() => run({ do: "remove", id })}>
+              <button type="button" className="line-delete" data-label={texts.delete} aria-label={texts.delete} onClick={() => run({ do: "remove", id })}>
                 <Icon name="close" />
               </button>
             )}

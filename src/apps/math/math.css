@@ -210,7 +210,7 @@
 }
 
 .graph-icon,
-.delete,
+.line-delete,
 .answer,
 .fraction-button,
 .offer,
@@ -236,7 +236,7 @@
   border-radius: var(--label-corner);
 }
 
-.delete {
+.line-delete {
   width: var(--compact);
   height: var(--compact);
   margin-right: calc(var(--delete-edge) * -1);
@@ -244,12 +244,12 @@
   color: var(--faint);
 }
 
-.line[data-active="true"] .delete {
+.line[data-active="true"] .line-delete {
   color: var(--secondary);
 }
 
 .graph-icon,
-.delete,
+.line-delete,
 .offer,
 .fraction-button {
   transition:
@@ -259,24 +259,24 @@
 }
 
 .graph-icon:hover,
-.delete:hover,
+.line-delete:hover,
 .offer:hover {
   background: var(--hover);
 }
 
-.delete:hover {
+.line-delete:hover {
   color: var(--text-color);
 }
 
 .graph-icon:active,
-.delete:active,
+.line-delete:active,
 .offer:active,
 .fraction-button:active,
 .strip-button:active {
   background: var(--selected);
 }
 
-.delete .icon,
+.line-delete .icon,
 .offer .icon,
 .word .icon,
 .strip-button .icon {
@@ -366,12 +366,12 @@
   margin-right: calc(var(--equals) * -1);
 }
 
-.aside,
+.answer-aside,
 .word {
   color: var(--secondary);
 }
 
-.aside,
+.answer-aside,
 .offer > span,
 .slider-end,
 .slider-field > span:not(.slider-cursor) {
@@ -698,21 +698,8 @@
   margin: 0 0 0 var(--end-cursor-gap);
 }
 
-.scrollbar {
-  position: absolute;
+.math .scrollbar {
   top: calc(var(--bar) + var(--space-2));
-  right: var(--scrollbar-edge);
-  bottom: var(--scrollbar-end);
-  width: var(--scrollbar-width);
-  pointer-events: none;
-
-  > span {
-    position: absolute;
-    inset: 0 0 auto;
-    border-radius: calc(var(--scrollbar-width) / 2);
-    background: var(--scrollbar);
-    pointer-events: auto;
-  }
 }
 
 .strip {

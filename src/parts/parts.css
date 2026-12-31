@@ -742,3 +742,20 @@
   top: var(--tiled);
   left: 0;
 }
+
+.scrollbar {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--scrollbar-edge);
+  bottom: var(--scrollbar-end);
+  width: var(--scrollbar-width);
+  pointer-events: none;
+
+  > span {
+    position: absolute;
+    inset: 0 0 auto;
+    border-radius: calc(var(--scrollbar-width) / 2);
+    background: var(--scrollbar);
+    pointer-events: auto;
+  }
+}

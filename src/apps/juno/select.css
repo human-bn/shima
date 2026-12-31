@@ -61,7 +61,7 @@
   }
 }
 
-.mode-tip {
+.modes .mode-tip {
   left: calc(100% + var(--border) + var(--tip-gap));
   z-index: 5;
 }
@@ -231,6 +231,7 @@
 
 .message-line {
   position: relative;
+  transition: height var(--small) var(--curve);
 
   > textarea {
     position: absolute;
