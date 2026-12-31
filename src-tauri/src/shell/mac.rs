@@ -232,6 +232,12 @@ pub fn copy(text: &str) {
 }
 
 pub fn open_link(_: &AppHandle, address: &str) {
+    panel::with(panel::Panel::step_behind);
+    // A test must not open the browser of the user.
+    #[cfg(feature = "test-entrance")]
+    if std::env::var_os("TEST_LINKS").is_some() {
+        return;
+    }
     wishes::open(address);
 }
 

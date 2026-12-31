@@ -1,18 +1,27 @@
-use std::ffi::c_void;
+use std::{
+    ffi::c_void,
+    sync::{
+        Arc, OnceLock,
+        atomic::{AtomicPtr, Ordering},
+    },
+    time::{Duration, Instant},
+};
 
 use windows::{
     Win32::Networking::WinHttp::{
-        URL_COMPONENTS, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE,
-        WINHTTP_INTERNET_SCHEME_HTTPS, WINHTTP_OPEN_REQUEST_FLAGS, WINHTTP_OPTION_REDIRECT_POLICY,
-        WINHTTP_OPTION_REDIRECT_POLICY_NEVER, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_QUERY_LOCATION,
-        WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpCrackUrl,
-        WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData,
-        WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts,
+        URL_COMPONENTS, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ADDREQ_FLAG_ADD,
+        WINHTTP_FLAG_SECURE, WINHTTP_INTERNET_SCHEME_HTTPS, WINHTTP_OPEN_REQUEST_FLAGS,
+        WINHTTP_OPTION_REDIRECT_POLICY, WINHTTP_OPTION_REDIRECT_POLICY_NEVER,
+        WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_QUERY_LOCATION, WINHTTP_QUERY_RETRY_AFTER,
+        WINHTTP_QUERY_STATUS_CODE, WinHttpAddRequestHeaders, WinHttpCloseHandle, WinHttpConnect,
+        WinHttpCrackUrl, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryDataAvailable,
+        WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest,
+        WinHttpSetOption, WinHttpSetTimeouts,
     },
     core::{HSTRING, PCWSTR, PWSTR, w},
 };
 
-use crate::net::{Lost, Part, REST};
+use crate::net::{Go, Lost, Part, Patience, Question, REST, Stop};
 
 const MOST_REDIRECTS: usize = 5;
 const PIECE: usize = 64 * 1024;
@@ -65,11 +74,15 @@ fn parts(address: &str) -> Result<(HSTRING, u16, HSTRING, bool), Lost> {
 }
 
 fn header(request: &Handle, kind: u32) -> Option<String> {
+    header_of(request.0, kind)
+}
+
+fn header_of(request: *mut c_void, kind: u32) -> Option<String> {
     let mut data = vec![0u16; 4096];
     let mut length = (data.len() * 2) as u32;
     unsafe {
         WinHttpQueryHeaders(
-            request.0,
+            request,
             kind,
             PCWSTR::null(),
             Some(data.as_mut_ptr().cast()),
@@ -144,7 +157,12 @@ pub fn read(address: &str, mut take: impl FnMut(Part) -> bool) -> Result<(), Los
 fn answer(request: &Handle, status: u16, take: &mut impl FnMut(Part) -> bool) -> Result<(), Lost> {
     let length: Option<u64> =
         header(request, WINHTTP_QUERY_CONTENT_LENGTH).and_then(|text| text.parse().ok());
-    if !take(Part::Begin { status, length }) {
+    let wait = None;
+    if !take(Part::Begin {
+        status,
+        length,
+        wait,
+    }) {
         return Err(Lost);
     }
     let mut whole = 0;
@@ -174,4 +192,175 @@ fn answer(request: &Handle, status: u16, take: &mut impl FnMut(Part) -> bool) ->
     } else {
         Err(Lost)
     }
+}
+
+/// All questions share one session, so that the second one finds an open connection.
+struct Session(Handle);
+
+unsafe impl Send for Session {}
+unsafe impl Sync for Session {}
+
+fn session() -> Result<*mut c_void, Lost> {
+    static SESSION: OnceLock<Option<Session>> = OnceLock::new();
+    let session = SESSION.get_or_init(|| {
+        let handle = unsafe {
+            WinHttpOpen(
+                PCWSTR::null(),
+                WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+                PCWSTR::null(),
+                PCWSTR::null(),
+                0,
+            )
+        };
+        Handle::new(handle).ok().map(Session)
+    });
+    session.as_ref().map(|session| session.0.0).ok_or(Lost)
+}
+
+/// A request that Stop can end from outside. Whoever takes the handle out closes it.
+struct Open(Arc<AtomicPtr<c_void>>);
+
+impl Open {
+    fn close(place: &AtomicPtr<c_void>) {
+        let handle = place.swap(std::ptr::null_mut(), Ordering::AcqRel);
+        if !handle.is_null() {
+            let _ = unsafe { WinHttpCloseHandle(handle) };
+        }
+    }
+
+    fn now(&self) -> Result<*mut c_void, Lost> {
+        let handle = self.0.load(Ordering::Acquire);
+        if handle.is_null() {
+            Err(Lost)
+        } else {
+            Ok(handle)
+        }
+    }
+}
+
+impl Drop for Open {
+    fn drop(&mut self) {
+        Self::close(&self.0);
+    }
+}
+
+fn open(address: &str, method: PCWSTR, patience: Patience) -> Result<(Open, Handle), Lost> {
+    let (host, port, path, safe) = parts(address)?;
+    let server = Handle::new(unsafe { WinHttpConnect(session()?, &host, port, 0) })?;
+    let flags = if safe {
+        WINHTTP_FLAG_SECURE
+    } else {
+        WINHTTP_OPEN_REQUEST_FLAGS(0)
+    };
+    let request = unsafe {
+        WinHttpOpenRequest(
+            server.0,
+            method,
+            &path,
+            PCWSTR::null(),
+            PCWSTR::null(),
+            std::ptr::null(),
+            flags,
+        )
+    };
+    if request.is_null() {
+        return Err(Lost);
+    }
+    let request = Open(Arc::new(AtomicPtr::new(request)));
+    let (open, rest) = (millis(patience.open), millis(patience.rest));
+    let never = WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_ne_bytes();
+    unsafe {
+        WinHttpSetTimeouts(request.now()?, open, open, rest, rest).map_err(|_| Lost)?;
+        WinHttpSetOption(
+            Some(request.now()?),
+            WINHTTP_OPTION_REDIRECT_POLICY,
+            Some(&never),
+        )
+        .map_err(|_| Lost)?;
+    }
+    Ok((request, server))
+}
+
+fn millis(time: Duration) -> i32 {
+    i32::try_from(time.as_millis()).unwrap_or(i32::MAX)
+}
+
+pub fn send(
+    question: Question,
+    patience: Patience,
+    stop: &Stop,
+    mut take: impl FnMut(Part) -> Go,
+) -> Result<(), Lost> {
+    let (request, _server) = open(&question.address, w!("POST"), patience)?;
+    let place = request.0.clone();
+    stop.on_press(move || Open::close(&place));
+    for (name, value) in &question.headers {
+        let line: Vec<u16> = format!("{name}: {value}").encode_utf16().collect();
+        unsafe { WinHttpAddRequestHeaders(request.now()?, &line, WINHTTP_ADDREQ_FLAG_ADD) }
+            .map_err(|_| Lost)?;
+    }
+    let length = u32::try_from(question.body.len()).map_err(|_| Lost)?;
+    unsafe {
+        WinHttpSendRequest(
+            request.now()?,
+            None,
+            Some(question.body.as_ptr().cast()),
+            length,
+            length,
+            0,
+        )
+        .map_err(|_| Lost)?;
+        WinHttpReceiveResponse(request.now()?, std::ptr::null_mut()).map_err(|_| Lost)?;
+    }
+    let read = |kind| header_of(request.now().ok()?, kind);
+    let status = read(WINHTTP_QUERY_STATUS_CODE)
+        .and_then(|text| text.parse().ok())
+        .ok_or(Lost)?;
+    let begin = Part::Begin {
+        status,
+        length: read(WINHTTP_QUERY_CONTENT_LENGTH).and_then(|text| text.parse().ok()),
+        wait: read(WINHTTP_QUERY_RETRY_AFTER).and_then(|text| text.trim().parse().ok()),
+    };
+    if take(begin) == Go::End {
+        return Ok(());
+    }
+    let mut until = Instant::now() + patience.rest;
+    loop {
+        let mut ready = 0;
+        unsafe { WinHttpQueryDataAvailable(request.now()?, &mut ready) }.map_err(|_| Lost)?;
+        if ready == 0 {
+            return Ok(());
+        }
+        let mut data = vec![0u8; ready as usize];
+        let mut count = 0;
+        unsafe { WinHttpReadData(request.now()?, data.as_mut_ptr().cast(), ready, &mut count) }
+            .map_err(|_| Lost)?;
+        data.truncate(count as usize);
+        match take(Part::Data(data)) {
+            Go::End => return Ok(()),
+            Go::Word => until = Instant::now() + patience.rest,
+            Go::On if Instant::now() > until => return Err(Lost),
+            Go::On => {}
+        }
+    }
+}
+
+pub fn connect(address: &str) {
+    let address = address.to_owned();
+    std::thread::spawn(move || {
+        let patience = Patience {
+            open: REST,
+            rest: REST,
+        };
+        if let Ok((request, _server)) = open(&address, w!("HEAD"), patience)
+            && let Ok(handle) = request.now()
+        {
+            unsafe {
+                let sent = WinHttpSendRequest(handle, None, None, 0, 0, 0);
+                if sent.is_ok() {
+                    let _ = WinHttpReceiveResponse(handle, std::ptr::null_mut());
+                }
+            }
+        }
+    });
 }

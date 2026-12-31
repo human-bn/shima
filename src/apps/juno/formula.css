@@ -1,0 +1,29 @@
+@import "../../../vendor/katex/katex.css";
+
+.katex {
+  font-family: var(--formula-font), KaTeX_Main;
+  font-size: var(--text-math);
+  line-height: 1.2;
+}
+
+.katex .mathnormal,
+.katex .mathit,
+.katex .textit {
+  font-family: var(--formula-font), KaTeX_Main;
+  font-style: italic;
+}
+
+.katex .mathrm,
+.katex .textrm,
+.katex .mathbf,
+.katex .textbf {
+  font-family: var(--formula-font), KaTeX_Main;
+}
+
+.katex-display {
+  margin: 0;
+}
+
+.formula .katex {
+  font-size: var(--text-math-inline);
+}

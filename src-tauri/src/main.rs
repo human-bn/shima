@@ -5,6 +5,7 @@ mod crash;
 mod details;
 #[cfg(feature = "test-entrance")]
 mod entrance;
+mod events;
 mod gate;
 mod graph;
 mod keys;
@@ -17,11 +18,13 @@ mod net;
 mod notes;
 #[cfg_attr(windows, allow(dead_code))]
 mod place;
+mod provider;
 #[cfg_attr(windows, allow(dead_code))]
 mod select;
 mod settings;
 mod shell;
 mod single;
+mod sixtyfour;
 mod store;
 #[cfg(target_os = "macos")]
 mod texts;

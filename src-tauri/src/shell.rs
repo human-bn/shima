@@ -26,6 +26,7 @@ use crate::{
     single, updates,
 };
 
+mod asking;
 mod care;
 #[cfg_attr(windows, allow(dead_code))]
 mod chooser;
@@ -42,6 +43,8 @@ use win as system;
 
 #[cfg(feature = "test-entrance")]
 mod trials;
+
+pub use asking::Said;
 
 const PROGRAM: &str = "program";
 
@@ -319,7 +322,7 @@ fn return_to_start(app: &AppHandle) {
     system::prepare(app, &layout, &view);
     *held(&program.view) = view;
     *held(&program.layout) = Some(layout.clone());
-    chooser::forget_all(app);
+    chooser::rest(app);
     program.send(Order::Rest {
         run: program.run.load(Ordering::Acquire),
         plan: layout,
@@ -559,7 +562,7 @@ fn start_again(app: &AppHandle) {
     app.exit(0);
 }
 
-fn folder(app: &App) -> tauri::Result<PathBuf> {
+fn folder(app: &impl Manager<tauri::Wry>) -> tauri::Result<PathBuf> {
     #[cfg(feature = "test-entrance")]
     if let Some(folder) = std::env::var_os("TEST_FOLDER") {
         return Ok(folder.into());

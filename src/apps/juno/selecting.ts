@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { followSelecting, library } from "../../system/bridge";
+import { forgetChat, hearAnswer, isRunning, messages, type Said } from "./asking";
 
 export type Mode = "box" | "freeform" | "screen";
 export const modes: Mode[] = ["box", "freeform", "screen"];
@@ -23,14 +24,14 @@ export interface Selecting {
   list: Selection[];
 }
 
-type News = { mode: Mode | null } | { again: boolean } | { taken: Selection } | { empty: true };
+type News = { mode: Mode | null } | { again: boolean } | { taken: Selection } | { rest: true } | Said;
 
 export const start: Selecting = { mode: null, again: false, list: [] };
 
 export function next(state: Selecting, news: News): Selecting {
   if ("mode" in news) return { ...state, mode: news.mode, again: news.mode ? false : state.again };
   if ("again" in news) return { ...state, again: news.again };
-  if ("empty" in news) return start;
+  if ("rest" in news) return start;
   return "taken" in news && state.list.length < most ? { ...state, list: [...state.list, news.taken] } : state;
 }
 
@@ -48,6 +49,12 @@ function change(to: Selecting) {
 
 /** The tenth selection turns the mode off. One that was drawn before that is given up. */
 export function hear(news: News) {
+  if ("answer" in news) return hearAnswer(news);
+  // The closed program forgets the chat, except while its answer still runs.
+  if ("rest" in news) {
+    if (!isRunning(messages())) forgetChat();
+    keepPictures();
+  }
   change(next(now, news));
   if (!("taken" in news)) return;
   if (!now.list.includes(news.taken)) return forget(news.taken.id);
@@ -59,6 +66,7 @@ function follow(read: () => void) {
   if (!follows) {
     follows = true;
     followSelecting<News>(hear);
+    keepPictures();
   }
   readers.add(read);
   return () => void readers.delete(read);
@@ -82,6 +90,19 @@ export function remove(id: number) {
   forget(id);
   change(without(now, id));
   if (!now.list.length) choose("box");
+}
+
+/** Only the pictures of the chat stay in memory. */
+export function keepPictures() {
+  const ids = messages().flatMap((one) => (one.from === "user" ? one.pictures.map(({ id }) => id) : []));
+  void ask({ do: "keep-pictures", ids });
+}
+
+/** The selections that go along with a question. */
+export function takeAll(): Selection[] {
+  const { list } = now;
+  change({ ...now, list: [] });
+  return list;
 }
 
 /** Selections that were not sent are not kept. */

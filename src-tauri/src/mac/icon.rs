@@ -9,7 +9,7 @@ use objc2_app_kit::{
     NSEventMask, NSEventModifierFlags, NSEventType, NSImage, NSStatusBar, NSStatusItem,
     NSWindowDidMoveNotification, NSWorkspace,
     NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
-    NSWorkspaceScreensDidWakeNotification,
+    NSWorkspaceDidActivateApplicationNotification, NSWorkspaceScreensDidWakeNotification,
 };
 use objc2_foundation::{
     NSData, NSDistributedNotificationCenter, NSNotificationCenter, NSObject, NSRect, NSString,
@@ -34,6 +34,16 @@ define_class!(
         #[unsafe(method(displaysChanged:))]
         fn displays_changed(&self, _: Option<&AnyObject>) {
             with(|icon| (icon.calls.displays_changed)());
+        }
+
+        #[unsafe(method(programUsed:))]
+        fn program_used(&self, _: Option<&AnyObject>) {
+            let process: Option<i32> = NSWorkspace::sharedWorkspace()
+                .frontmostApplication()
+                .map(|program| unsafe { msg_send![&*program, processIdentifier] });
+            if let Some(process) = process.filter(|process| *process != std::process::id() as i32) {
+                super::panel::with(|panel| panel.used_elsewhere(process));
+            }
         }
 
         #[unsafe(method(displaysWoke:))]
@@ -175,6 +185,14 @@ pub fn build(name: &str, accent: &str, calls: Calls) {
                 &listener,
                 sel!(displaysWoke:),
                 Some(NSWorkspaceScreensDidWakeNotification),
+                None,
+            );
+        NSWorkspace::sharedWorkspace()
+            .notificationCenter()
+            .addObserver_selector_name_object(
+                &listener,
+                sel!(programUsed:),
+                Some(NSWorkspaceDidActivateApplicationNotification),
                 None,
             );
     }

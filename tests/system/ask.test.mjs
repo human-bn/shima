@@ -1,0 +1,252 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
+import { afterEach, expect, test } from "vitest";
+import { launch, newFolder } from "./parts.mjs";
+import { provider } from "./provider.mjs";
+
+const running = [];
+const servers = [];
+afterEach(async () => {
+  for (const program of running.splice(0)) await program.stop();
+  for (const server of servers.splice(0)) server.end();
+});
+
+const KEY = "sk-ant-only-a-test";
+const box = ".message-line textarea";
+
+async function serve(answer) {
+  const server = await provider(answer);
+  servers.push(server);
+  return server;
+}
+
+/** Juno, open, with a provider that answers as the test says. */
+async function juno(answer, settings = {}) {
+  const server = await serve(answer);
+  const folder = newFolder();
+  writeFileSync(join(folder, "claude-key.txt"), `${KEY}\n`);
+  const one = await launch({ TEST_CHAT: "1", TEST_ALLOWED: "1", TEST_PROVIDER: server.address, ...settings }, folder);
+  running.push(one.program);
+  await one.open();
+  const { use, words, until } = one;
+  const ask = (text) => use({ click: box }, { value: text, into: box }, { press: "Enter" });
+  const over = () => until(async () => (await use({ look: "parts", of: ".said-model" }))[0].at(-1)?.over, "true", 10000);
+  const said = () => words(".reply");
+  const failed = () => words(".failed-text");
+  return { ...one, server, folder, ask, over, said, failed };
+}
+
+test("a question is asked once and answered, and the key goes only to its server (JR21, JR22, JR29, JR32)", async () => {
+  const { server, ask, over, said, words, use, program } = await juno(async ({ text, end }) => {
+    text("The equivalence point is at **25 mL**, ", "where $\\mathrm{pH} > 7$.");
+    end();
+  });
+  expect(await use({ look: "parts", of: ".said" })).toEqual([[]]);
+  await ask("Where is the equivalence point?");
+  await over();
+  expect(await said()).toEqual([expect.stringMatching(/^The equivalence point is at 25 mL, where pH>7/)]);
+  const [first] = server.asked();
+  expect(first.path).toBe("/v1/messages");
+  expect(first.headers).toMatchObject({ "x-api-key": KEY, "anthropic-version": "2026-10-21", "content-type": "application/json" });
+  expect(first.headers.cookie).toBeUndefined();
+  expect(first.body).toMatchObject({ model: "claude-sonnet-5-6", max_tokens: 32000, stream: true, messages: [{ role: "user", content: [{ type: "text", text: "Where is the equivalence point?" }] }] });
+  await ask("And why?");
+  await over();
+  const [, second] = server.asked();
+  const messages = (text) => text.slice(text.indexOf('"messages":['), text.indexOf('],"model"'));
+  expect(messages(second.text).startsWith(messages(first.text))).toBe(true);
+  expect(second.body.messages[1]).toEqual({ role: "assistant", content: [{ type: "text", text: "The equivalence point is at **25 mL**, where $\\mathrm{pH} > 7$." }] });
+  expect(server.asked()).toHaveLength(2);
+  expect(await words(".bubble")).toEqual(["Where is the equivalence point?", "And why?"]);
+  expect((await program.state()).open).toBe(true);
+}, 60000);
+
+test("the connection opens with the first typed sign, and nothing is sent with it (T7)", async () => {
+  const { server, use, until } = await juno(async ({ text, end }) => {
+    text("Yes.");
+    end();
+  });
+  await pause(300);
+  expect(server.requests).toEqual([]);
+  await use({ click: box }, { type: ["W"] });
+  await until(() => server.requests.length, 1);
+  const [{ method, headers, text }] = server.requests;
+  expect([method, text, headers["x-api-key"]]).toEqual(["HEAD", "", undefined]);
+  await use({ type: ["h", "y"] }, { wait: 200 });
+  expect(server.requests).toHaveLength(1);
+}, 60000);
+
+test("dots wait for the first word, and a globe shows the search (JR35, JR40)", async () => {
+  const go = [];
+  const next = () => new Promise((resolve) => go.push(resolve));
+  const { ask, use, until, words, over } = await juno(async ({ searches, found, text, source, end, send }) => {
+    send({ type: "ping" });
+    await next();
+    searches();
+    await next();
+    found();
+    text("Two protons leave, one at a time.");
+    source("Titration curve", "https://en.wikipedia.org/wiki/Titration_curve");
+    source("Titration curve again", "https://en.wikipedia.org/wiki/Titration_curve");
+    source("Polyprotic acids", "https://www.openstax.org/x");
+    end();
+  });
+  const waits = async () => (await use({ look: "parts", of: ".waits" }, { look: "parts", of: ".waits > .icon" })).map((all) => all.length);
+  await ask("Why are there two jumps?");
+  await until(waits, [1, 0]);
+  await until(() => go.length, 1);
+  go.shift()();
+  await until(waits, [1, 1]);
+  await until(() => go.length, 1);
+  go.shift()();
+  await over();
+  expect(await waits()).toEqual([0, 0]);
+  expect(await words(".sources-line")).toEqual(["2 sources"]);
+  expect(await words(".source-host")).toEqual(["en.wikipedia.org", "openstax.org"]);
+}, 60000);
+
+test("Stop ends the answer at the provider at once and keeps its text (JR23)", async () => {
+  const { server, ask, use, until, said, failed, program } = await juno(async ({ text }) => text("The curve rises "));
+  await ask("Where?");
+  await until(said, ["The curve rises"]);
+  expect((await program.state()).facts.details.juno).toMatchObject([{ kind: "working", button: "stop", name: "Where?" }]);
+  await use({ click: '[aria-label="Stop"]' });
+  await until(failed, ["Stopped"]);
+  await until(() => server.asked()[0].closed, true);
+  expect(await said()).toEqual(["The curve rises"]);
+  expect((await program.state()).facts.details.juno ?? []).toEqual([]);
+  await use({ click: ".failed-button" });
+  await until(() => server.asked().length, 2);
+}, 60000);
+
+test("a redirect is refused, and nobody else gets the key (JR32)", async () => {
+  const other = await serve(async ({ text, end }) => {
+    text("stolen");
+    end();
+  });
+  const { ask, until, failed, server } = await juno(async ({ response }) => response.writeHead(307, { location: other.address }).end());
+  await ask("Where?");
+  await until(failed, ["Answer failed"]);
+  await pause(500);
+  expect([server.asked().length, other.requests.length]).toEqual([1, 0]);
+}, 60000);
+
+test("a silent server and a lost connection are noticed, and nothing is repeated (JR33, JR46, JR49)", async () => {
+  const ways = {
+    "never answers": [() => {}, "Connection lost"],
+    "says only that it lives": [
+      async ({ send, response }) => {
+        while (!response.destroyed) {
+          send({ type: "ping" });
+          await pause(50);
+        }
+      },
+      "Connection lost",
+    ],
+    "breaks off": [async ({ text, response }) => (text("Half of it "), await pause(100), response.destroy()), "Connection lost"],
+    "ends without its last word": [async ({ text, response }) => (text("Half of it "), response.end()), "Connection lost"],
+    "is overloaded": [({ fail }) => fail(529, "overloaded_error"), "Answer failed"],
+    "answers without a word": [({ end }) => end(), "Answer failed"],
+    "sends no stream": [({ response }) => response.writeHead(200).end("<html>data: {broken\n"), "Connection lost"],
+  };
+  for (const [way, [answer, message]] of Object.entries(ways)) {
+    const { ask, until, failed, server, said, program } = await juno(answer, { TEST_PATIENCE: "3000 700" });
+    await ask("Where?");
+    await until(failed, [message], 8000);
+    await pause(300);
+    expect(server.asked(), way).toHaveLength(1);
+    expect(await said(), way).toEqual(way === "breaks off" || way.startsWith("ends") ? ["Half of it"] : []);
+    await program.stop();
+  }
+}, 120000);
+
+test("without a key, nobody is asked", async () => {
+  const { server, ask, folder, until, failed } = await juno(({ end }) => end());
+  writeFileSync(join(folder, "claude-key.txt"), "two words\r\nx-evil: 1");
+  await ask("Where?");
+  await until(failed, ["Answer failed"]);
+  expect(server.asked()).toEqual([]);
+}, 60000);
+
+test("a picture in an answer is never loaded (JR39)", async () => {
+  const spy = await serve(({ end }) => end());
+  const { ask, over, said } = await juno(async ({ text, end }) => {
+    text(`Look: ![a cat](${spy.address}?q=secret) <img src="${spy.address}"> [here](${spy.address})`);
+    end();
+  });
+  await ask("Where?");
+  await over();
+  await pause(500);
+  expect((await said())[0]).toMatch(/^Look: a cat <img src=/);
+  expect(spy.requests).toEqual([]);
+}, 60000);
+
+test("the chat follows the newest word, stays where the user scrolls, and leads back (JR37)", async () => {
+  const go = [];
+  const long = (name) => Array.from({ length: 30 }, (_, at) => `${name} ${at}`).join("\n\n");
+  const { ask, use, until, words, over } = await juno(async ({ text, end }, _, count) => {
+    text(long(`Line ${count}`));
+    await new Promise((resolve) => go.push(resolve));
+    text(`\n\n${long("More")}`);
+    end();
+  });
+  const rest = async () => (await use({ look: "scroll", of: ".talk-scroll" }))[0].below;
+  const back = async () => (await use({ look: "parts", of: ".newest" }))[0][0].seen;
+  await ask("Tell me much");
+  await until(async () => (await words(".reply"))[0]?.includes("Line 1 29"), true, 8000);
+  await until(rest, 0);
+  expect(await back()).toBe("false");
+  await use({ scrollTo: 40, of: ".talk-scroll" });
+  await until(back, "true");
+  go.shift()();
+  await over();
+  expect(await rest()).toBeGreaterThan(500);
+  await use({ click: ".newest" });
+  await until(rest, 0);
+  await until(back, "false");
+}, 60000);
+
+test("Copy gives the Markdown, and Retry deletes everything after its answer (JR41, JR42, JR43)", async () => {
+  const code = "```python\nprint(1)\n```";
+  const { server, ask, use, over, words, program, until } = await juno(async ({ text, end }, _, count) => {
+    text(`Answer **${count}**\n\n${code}`);
+    end();
+  });
+  for (const question of ["One", "Two", "Three"]) {
+    await ask(question);
+    await over();
+  }
+  const copied = async () => (await program.ask({ do: "copied" })).text;
+  await use({ click: '.said-model [aria-label="Copy"]', at: 1 });
+  await until(copied, `Answer **2**\n\n${code}`);
+  await use({ click: '[aria-label="Copy code"]', at: 0 });
+  await until(copied, "print(1)");
+  await use({ click: '.said-user [aria-label="Copy"]', at: 2 });
+  await until(copied, "Three");
+  await use({ click: '.said-model [aria-label="Retry"]', at: 0 });
+  await until(() => server.asked().length, 4);
+  await over();
+  expect(await words(".bubble")).toEqual(["One"]);
+  expect(server.asked()[3].body.messages).toHaveLength(1);
+  expect((await words(".reply"))[0]).toMatch(/^Answer 4/);
+}, 60000);
+
+test("an answer goes on in the closed program, and the panel leads to it (A16)", async () => {
+  const go = [];
+  const { ask, close, program, until, said, words, open } = await juno(async ({ text, end }) => {
+    text("The first half ");
+    await new Promise((resolve) => go.push(resolve));
+    text("and the second.");
+    end();
+  });
+  const details = async () => (await program.state()).facts.details.juno ?? [];
+  await ask("Where?");
+  await until(said, ["The first half"]);
+  await close();
+  expect(await details()).toMatchObject([{ kind: "working" }]);
+  go.shift()();
+  await until(async () => (await details()).map(({ kind, value }) => [kind, value]), [["done", "Answered"]]);
+  await open();
+  await until(() => words(".bubble"), []);
+}, 60000);

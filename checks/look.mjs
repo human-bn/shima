@@ -20,7 +20,8 @@ export function foreign(path, code, packages) {
     if (node.type === "ImportDeclaration" || node.type === "ImportExpression") {
       const from = node.source.value ?? "";
       const isOwn = /^\.\/[^/]+$/.test(from);
-      if (!isOwn && !shared.includes(from) && !packages.includes(from)) found.push(`${path} uses ${from}`);
+      const isPart = packages.some((name) => from === name || from.startsWith(`${name}/`));
+      if (!isOwn && !shared.includes(from) && !isPart) found.push(`${path} uses ${from}`);
     }
     if (node.type === "JSXOpeningElement" && ["path", "style", "svg"].includes(node.name.name)) found.push(`${path} draws <${node.name.name}> itself`);
     Object.values(node).forEach(visit);

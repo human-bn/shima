@@ -90,7 +90,7 @@
   color: var(--secondary);
 }
 
-.cards,
+.talk,
 .permission {
   position: relative;
   flex: 1;
@@ -109,16 +109,16 @@
   }
 }
 
-.cards-scroll {
+.talk-scroll {
   height: 100%;
   overflow: hidden auto;
 }
 
-.cards-scroll::-webkit-scrollbar {
+.talk-scroll::-webkit-scrollbar {
   display: none;
 }
 
-.cards-list {
+.talk-list {
   padding: var(--space-4) var(--space-4) calc(var(--space-4) - var(--space-3));
 }
 
@@ -231,7 +231,6 @@
 
 .message-line {
   position: relative;
-  height: var(--line);
 
   > textarea {
     position: absolute;
@@ -304,7 +303,7 @@
   background: var(--selected);
 }
 
-.message-buttons .send:enabled {
+.message-buttons .send[data-ready="true"] {
   background: var(--accent);
   color: var(--on-accent);
 }

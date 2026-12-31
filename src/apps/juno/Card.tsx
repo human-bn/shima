@@ -9,7 +9,7 @@ import { remove, type Selection } from "./selecting";
 const { "picture-height": high, "picture-width": wide } = look.sizes;
 
 /** One selection: its picture, its mode, the title of its window and its size. */
-export function Card({ selection }: { selection: Selection }) {
+export function Card({ selection, sent = false }: { selection: Selection; sent?: boolean }) {
   const { id, mode, title, width, height } = selection;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [goes, setGoes] = useState(false);
@@ -34,7 +34,7 @@ export function Card({ selection }: { selection: Selection }) {
   };
   return (
     <div className="card-fold" data-goes={goes}>
-      <figure className="card" data-id={id}>
+      <figure className="card" data-id={id} data-sent={sent}>
         <div className="card-picture" data-mode={mode}>
           <canvas ref={canvas} aria-label={title ?? ""} role="img" />
         </div>
@@ -42,9 +42,11 @@ export function Card({ selection }: { selection: Selection }) {
           <Icon name={mode} />
           <span className="card-title">{title}</span>
           <span className="card-size">{`${width} × ${height}`}</span>
+          {!sent && (
           <button type="button" className="part card-remove" data-label={texts.select.remove} aria-label={texts.select.remove} disabled={goes} onClick={press}>
             <Icon name="close" />
           </button>
+          )}
         </figcaption>
       </figure>
     </div>

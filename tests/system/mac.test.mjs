@@ -77,6 +77,27 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     await program.quit();
   }, 120000);
 
+  test("the program steps behind the window of its own link, until another program is used (A38)", async () => {
+    const program = await ready({ TEST_LINKS: "1" });
+    await program.ask({ do: "toggle" });
+    await expect.poll(program.state).toMatchObject({ visible: true });
+    const { canvas, panes } = (await program.ask({ do: "layout" })).layout;
+    const { window } = panes.juno;
+    const isInFront = async () => (await program.ask({ do: "at", x: canvas.x + window.x + 200, y: canvas.y + window.y + 200 })).window.own;
+    await expect.poll(isInFront).toBe(true);
+    await program.ask({ do: "ask", from: "juno", order: { do: "open-link", address: "https://example.org" } });
+    const browser = await other(path, false);
+    await expect.poll(browser.state).toMatchObject({ key: true, front: true });
+    await expect.poll(isInFront).toBe(false);
+    expect((await program.state()).open).toBe(true);
+    const note = await other(path, false);
+    await expect.poll(note.state).toMatchObject({ key: true, front: true });
+    await expect.poll(isInFront).toBe(true);
+    await note.quit();
+    await browser.quit();
+    await program.quit();
+  }, 60000);
+
   test("a click between the parts reaches the window behind (A36)", async () => {
     const behind = await other(path, false);
     const program = await ready();

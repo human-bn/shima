@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager};
 use super::{Program, chosen, held, on_main, system};
 use crate::{
     apps, notes,
+    provider::Picture,
     select::{Mode, Pixels},
 };
 
@@ -22,7 +23,7 @@ const STAYS: &str = "keep-mode";
 /// A picture that waits in the chat until its question is sent.
 pub struct Taken {
     pixels: Pixels,
-    file: OnceLock<Vec<u8>>,
+    file: OnceLock<Arc<Vec<u8>>>,
 }
 
 #[derive(Default)]
@@ -45,8 +46,19 @@ impl Pictures {
         held(&self.0).1.remove(&number);
     }
 
-    fn drop_all(&self) {
-        held(&self.0).1.clear();
+    /// The picture as it is sent, written at once if that has not happened yet.
+    pub fn written(&self, number: u64) -> Option<Picture> {
+        let taken = held(&self.0).1.get(&number)?.clone();
+        taken.write();
+        Some(Picture {
+            file: taken.file.get()?.clone(),
+            width: taken.pixels.width,
+            height: taken.pixels.height,
+        })
+    }
+
+    pub fn keep(&self, numbers: &[u64]) {
+        held(&self.0).1.retain(|number, _| numbers.contains(number));
     }
 
     /// The pixels of a picture for the page, in at most this width and height.
@@ -65,7 +77,10 @@ impl Pictures {
     #[cfg(feature = "test-entrance")]
     pub fn look_at(&self, number: u64) -> Option<(Pixels, usize)> {
         let taken = held(&self.0).1.get(&number)?.clone();
-        Some((taken.pixels.clone(), taken.file.get().map_or(0, Vec::len)))
+        Some((
+            taken.pixels.clone(),
+            taken.file.get().map_or(0, |file| file.len()),
+        ))
     }
 }
 
@@ -81,7 +96,7 @@ impl Taken {
             } = &self.pixels;
             let writer = image_webp::WebPEncoder::new(&mut file);
             let _ = writer.encode(bytes, *width, *height, image_webp::ColorType::Rgba8);
-            file
+            Arc::new(file)
         });
     }
 }
@@ -110,10 +125,10 @@ pub fn set_mode(app: &AppHandle, mode: Option<Mode>) {
     tell(app, json!({ "mode": mode }));
 }
 
-/// Juno always opens with an empty chat, so the closed program keeps no picture.
-pub fn forget_all(app: &AppHandle) {
-    app.state::<Pictures>().drop_all();
-    tell(app, json!({ "empty": true }));
+/// The program is closed and rests. The page forgets its chat with all pictures, except while an answer
+/// is still running.
+pub fn rest(app: &AppHandle) {
+    tell(app, json!({ "rest": true }));
 }
 
 /// The layer goes with the program, whatever was drawn.

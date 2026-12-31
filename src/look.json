@@ -50,6 +50,10 @@
       "rgba(255, 255, 255, 0.16)",
       "rgba(0, 0, 0, 0.14)"
     ],
+    "code": [
+      "rgba(0, 0, 0, 0.24)",
+      "rgba(0, 0, 0, 0.05)"
+    ],
     "strong": [
       "rgba(255, 255, 255, 0.34)",
       "rgba(0, 0, 0, 0.34)"
@@ -331,6 +335,17 @@
     "card-rise": 6,
     "message-corner": 14,
     "message-caret": 5,
+    "message-most": 120,
+    "message-scroll": 10,
+    "said-gap": 20,
+    "text-math-inline": 16,
+    "failed-least": 44,
+    "failed-side": 10,
+    "tool-corner": 6,
+    "newest": 32,
+    "newest-bottom": 16,
+    "table-row": 32,
+    "source": 34,
     "message-edge": 1,
     "title-cap": 10,
     "send-line": 2.2,
@@ -534,5 +549,9 @@
     "crimson-pro": "\"Crimson Pro\"",
     "noto-serif": "\"Noto Serif\"",
     "interface-font": "var(--ui)"
+  },
+  "chat": {
+    "code-font": "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",
+    "bubble-most": "80%"
   }
 }

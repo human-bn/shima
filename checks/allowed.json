@@ -23,8 +23,12 @@
     ".command": "A field of our own objects. The part of the web with this name is not used.",
     ".font": "A field of our own objects. The part of the web with this name is not used.",
     ".icon": "A field of our own objects. The part of the web with this name is not used.",
+    ".isComposing": "A field of a key press. WebKit has it since version 10.1.",
     ".login": "A field of our own objects. The part of the web with this name is not used.",
+    ".lost": "A field of our own objects. The part of the web with this name is not used.",
+    ".messages": "A field of our own objects. The part of the web with this name is not used.",
     ".move": "A field of our own objects. The part of the web with this name is not used.",
+    ".sources": "A field of our own objects. The part of the web with this name is not used.",
     ".when": "A field of our own objects. The part of the web with this name is not used.",
     ".windows": "A field of our own objects. The part of the web with this name is not used."
   },

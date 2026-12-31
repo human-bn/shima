@@ -11,6 +11,7 @@ use crate::{
     apps::{self, Access, LIBRARY},
     details::Detail,
     select::Mode,
+    shell::Said,
     store::Store,
 };
 
@@ -36,6 +37,23 @@ pub enum Work {
     Capture {
         mode: Option<Mode>,
     },
+    /// Asks the provider. The answer arrives piece by piece.
+    SendRequest {
+        id: u64,
+        messages: Vec<Said>,
+        #[serde(default)]
+        temporary: bool,
+    },
+    #[serde(rename = "stop-work")]
+    End {
+        id: String,
+    },
+    /// Forgets every picture except those of the chat that goes on.
+    KeepPictures {
+        ids: Vec<u64>,
+    },
+    /// Opens the connection to the provider and sends nothing.
+    Connect {},
     /// Forgets a picture that was removed from the chat.
     ForgetPicture {
         id: u64,
@@ -43,7 +61,7 @@ pub enum Work {
 }
 
 /// The name of every request and the access that it needs. Some are built with the app that needs them.
-const REQUESTS: [(&str, Access); 12] = [
+const REQUESTS: [(&str, Access); 14] = [
     ("save", Access::Data),
     ("load", Access::Data),
     ("details", Access::Details),
@@ -54,7 +72,9 @@ const REQUESTS: [(&str, Access); 12] = [
     ("stop-work", Access::Work),
     ("capture", Access::Capture),
     ("forget-picture", Access::Capture),
+    ("keep-pictures", Access::Capture),
     ("send-request", Access::Provider),
+    ("connect", Access::Provider),
     ("read-file", Access::Files),
 ];
 
@@ -72,7 +92,7 @@ pub fn check(from: &str, library: u32, order: Value) -> Result<Work, &'static st
     if library != LIBRARY || !app.may(*access) {
         return Err(REFUSED);
     }
-    const BUILT: [&str; 7] = [
+    const BUILT: [&str; 11] = [
         "save",
         "load",
         "details",
@@ -80,6 +100,10 @@ pub fn check(from: &str, library: u32, order: Value) -> Result<Work, &'static st
         "open-link",
         "capture",
         "forget-picture",
+        "keep-pictures",
+        "send-request",
+        "stop-work",
+        "connect",
     ];
     if !BUILT.contains(&name) {
         return Err(NOT_BUILT);
@@ -141,12 +165,10 @@ impl Works {
         self.running.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    #[cfg_attr(not(feature = "test-entrance"), allow(dead_code))]
     pub fn start(&self, app: &str, id: &str, stop: Stop) {
         self.lock().insert((app.into(), id.into()), stop);
     }
 
-    #[cfg_attr(not(feature = "test-entrance"), allow(dead_code))]
     pub fn end(&self, app: &str, id: &str) {
         self.lock().remove(&(app.into(), id.into()));
     }
@@ -196,10 +218,7 @@ mod tests {
                 "{app} {name}"
             );
         }
-        assert_eq!(
-            asks("juno", json!({ "do": "send-request" })),
-            Err(NOT_BUILT)
-        );
+        assert_eq!(asks("juno", json!({ "do": "prompt" })), Err(NOT_BUILT));
         assert_eq!(
             asks("juno", json!({ "do": "capture", "mode": "box" })),
             Ok(Work::Capture {

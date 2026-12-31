@@ -8,7 +8,7 @@ use tauri::{
 };
 
 use super::{
-    Order, Program, Target, apply, care, chooser, chosen, go, held, leave, left, on_main,
+    Order, Program, Target, apply, asking, care, chooser, chosen, go, held, leave, left, on_main,
     open_first, opened, renew, return_to_start, start_again, system, take_shortcut, tell,
     tray_drawn,
 };
@@ -311,6 +311,26 @@ pub fn ask(
         }
         Work::Capture { mode } => {
             on_main(&app, move |app| chooser::set_mode(app, mode));
+            Value::Null
+        }
+        Work::KeepPictures { ids } => {
+            app.state::<chooser::Pictures>().keep(&ids);
+            Value::Null
+        }
+        Work::SendRequest {
+            id,
+            messages,
+            temporary,
+        } => {
+            asking::ask(&app, id, messages, temporary);
+            Value::Null
+        }
+        Work::End { id } => {
+            app.state::<gate::Works>().press(&from, &id);
+            Value::Null
+        }
+        Work::Connect {} => {
+            asking::connect();
             Value::Null
         }
         Work::ForgetPicture { id } => {

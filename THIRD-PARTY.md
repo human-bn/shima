@@ -10,6 +10,7 @@
 | Geist | 1.900 | OFL-1.1 | https://github.com/vercel/geist-font |
 | IBM Plex Sans | 3.006 | OFL-1.1 | https://github.com/IBM/plex |
 | Inter | 4.001 | OFL-1.1 | https://github.com/rsms/inter |
+| KaTeX (style and fonts) | 0.19.1 | MIT | https://github.com/KaTeX/KaTeX |
 | Libertinus | 7.051 | OFL-1.1 | https://github.com/alerque/libertinus/releases/tag/v7.051 |
 | Manrope | 4.505 | OFL-1.1 | https://github.com/googlefonts/manrope |
 | MathQuill (Desmos) | 0.10.1 | MPL-2.0 | https://github.com/desmosinc/mathquill |
@@ -37,6 +38,7 @@
 | cargo_metadata | 0.23.1 | MIT | https://crates.io/crates/cargo_metadata/0.23.1 |
 | cfb | 0.14.0 | MIT | https://crates.io/crates/cfb/0.14.0 |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 | https://crates.io/crates/cfg-if/1.0.5 |
+| commander | 15.1.0 | MIT | https://www.npmjs.com/package/commander/v/15.1.0 |
 | cookie | 0.18.4 | MIT OR Apache-2.0 | https://crates.io/crates/cookie/0.18.4 |
 | core-foundation | 0.10.1 | MIT OR Apache-2.0 | https://crates.io/crates/core-foundation/0.10.1 |
 | core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | https://crates.io/crates/core-foundation-sys/0.8.7 |
@@ -91,11 +93,13 @@
 | itoa | 1.0.19 | MIT OR Apache-2.0 | https://crates.io/crates/itoa/1.0.19 |
 | json-patch | 5.0.0 | MIT OR Apache-2.0 | https://crates.io/crates/json-patch/5.0.0 |
 | jsonptr | 0.8.2 | MIT OR Apache-2.0 | https://crates.io/crates/jsonptr/0.8.2 |
+| katex | 0.19.1 | MIT | https://www.npmjs.com/package/katex/v/0.19.1 |
 | keyboard-types | 0.8.3 | MIT OR Apache-2.0 | https://crates.io/crates/keyboard-types/0.8.3 |
 | libc | 0.2.191 | MIT OR Apache-2.0 | https://crates.io/crates/libc/0.2.191 |
 | litemap | 0.8.3 | Unicode-3.0 | https://crates.io/crates/litemap/0.8.3 |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 | https://crates.io/crates/lock_api/0.4.14 |
 | log | 0.4.35 | MIT OR Apache-2.0 | https://crates.io/crates/log/0.4.35 |
+| marked | 18.4.4 | MIT | https://www.npmjs.com/package/marked/v/18.4.4 |
 | markup5ever | 0.40.0 | MIT OR Apache-2.0 | https://crates.io/crates/markup5ever/0.40.0 |
 | memchr | 2.8.4 | Unlicense OR MIT | https://crates.io/crates/memchr/2.8.4 |
 | mime | 0.3.18 | MIT OR Apache-2.0 | https://crates.io/crates/mime/0.3.18 |

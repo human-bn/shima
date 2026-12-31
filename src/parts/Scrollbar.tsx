@@ -6,7 +6,7 @@ export interface Total {
   share: number;
 }
 
-export function Scrollbar({ top, share, scroller }: Total & { scroller: RefObject<HTMLDivElement | null> }) {
+export function Scrollbar({ top, share, scroller }: Total & { scroller: RefObject<HTMLElement | null> }) {
   const grab = (event: PointerEvent<HTMLSpanElement>) => {
     const part = scroller.current;
     if (!part) return;

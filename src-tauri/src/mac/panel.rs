@@ -13,8 +13,9 @@ use objc2::{
 use objc2_app_kit::{
     NSAnimationContext, NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua,
     NSAppearanceNameDarkAqua, NSApplication, NSBackingStoreType, NSColor, NSEvent, NSEventMask,
-    NSEventModifierFlags, NSEventType, NSImage, NSPanel, NSStatusWindowLevel, NSWindow,
-    NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowOrderingMode, NSWindowStyleMask,
+    NSEventModifierFlags, NSEventType, NSImage, NSNormalWindowLevel, NSPanel, NSStatusWindowLevel,
+    NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowOrderingMode,
+    NSWindowStyleMask,
 };
 use objc2_foundation::{NSError, NSObjectProtocol, NSRect, NSTimer};
 use objc2_quartz_core::CATransaction;
@@ -33,6 +34,16 @@ use crate::{
     settings::times,
 };
 
+/// Behind which program the own one stands, after one of its links was opened.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Behind {
+    #[default]
+    Nobody,
+    /// The program of the link has not come forward yet.
+    Any,
+    Of(i32),
+}
+
 define_class!(
     #[unsafe(super(NSPanel))]
     #[thread_kind = MainThreadOnly]
@@ -43,6 +54,13 @@ define_class!(
         #[unsafe(method(canBecomeKeyWindow))]
         fn can_become_key_window(&self) -> bool {
             self.ivars().get()
+        }
+
+        /// Whoever uses the program again wants to see it.
+        #[unsafe(method(becomeKeyWindow))]
+        fn become_key_window(&self) {
+            let _: () = unsafe { msg_send![super(self), becomeKeyWindow] };
+            with(Panel::step_forward);
         }
 
         /// The program has no menu bar, and with it the system would pass on these keys.
@@ -149,6 +167,8 @@ pub struct Panel {
     program: Cell<bool>,
     /// Whether the program is hidden because an area is being drawn.
     gone: Cell<bool>,
+    level: Cell<isize>,
+    behind: Cell<Behind>,
     tray: Cell<Option<Area>>,
     /// Is told about every press of the mouse in another program.
     pressed: Box<dyn Fn()>,
@@ -195,6 +215,8 @@ impl Panel {
             solid: Cell::default(),
             program: Cell::default(),
             gone: Cell::default(),
+            level: Cell::new(NSStatusWindowLevel),
+            behind: Cell::default(),
             tray: Cell::default(),
             pressed,
             watchers: RefCell::default(),
@@ -325,7 +347,31 @@ impl Panel {
         }
     }
 
+    /// A link was opened. Its window belongs in front of the program, which otherwise stands above all.
+    pub fn step_behind(&self) {
+        self.behind.set(Behind::Any);
+        self.back.setLevel(NSNormalWindowLevel);
+        self.front.setLevel(NSNormalWindowLevel);
+    }
+
+    /// As soon as another program than that of the link is used, the program stands above all again.
+    pub fn used_elsewhere(&self, process: i32) {
+        match self.behind.get() {
+            Behind::Any => self.behind.set(Behind::Of(process)),
+            Behind::Of(one) if one != process => self.step_forward(),
+            _ => {}
+        }
+    }
+
+    fn step_forward(&self) {
+        if self.behind.replace(Behind::Nobody) != Behind::Nobody {
+            self.back.setLevel(self.level.get());
+            self.front.setLevel(self.level.get());
+        }
+    }
+
     fn bring_forward(&self) {
+        self.step_forward();
         self.front.orderFrontRegardless();
         self.back
             .orderWindow_relativeTo(NSWindowOrderingMode::Below, self.front.windowNumber());
@@ -364,6 +410,7 @@ impl Panel {
     /// Puts the program above the cover of a test. WebKit stops the movements of a hidden window.
     #[cfg(feature = "test-entrance")]
     pub fn lift(&self, level: isize) {
+        self.level.set(level);
         self.back.setLevel(level);
         self.front.setLevel(level);
     }

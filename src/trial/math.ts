@@ -18,6 +18,8 @@ export type Step =
   | { look: "rows" }
   | { look: "time"; until: string }
   | { look: "moment"; until: string; count: number }
+  | { look: "scroll"; of: string }
+  | { scrollTo: number; of: string }
   | { look: "color"; at: [number, number] }
   | { look: "loaded" }
   | { look: "parts"; of: string }
@@ -119,6 +121,7 @@ export async function math(steps: Step[]) {
       else on.dispatchEvent(new WheelEvent("wheel", { clientX: x, clientY: y, deltaY: step.turn, bubbles: true, cancelable: true }));
     } else if ("leave" in step) part(".math-scroll").dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
     else if ("scroll" in step) part(".math-scroll").scrollTop = step.scroll;
+    else if ("scrollTo" in step) part(step.of).scrollTop = step.scrollTo;
     else if ("enter" in step) enter(part(".formula", step.enter), step.at ?? 0);
     else if ("drag" in step) await drag(part(step.drag, step.at), step.from ?? 0.5, step.by, step.hold);
     else if ("wait" in step) await pause(step.wait);
@@ -137,6 +140,9 @@ export async function math(steps: Step[]) {
     else if (step.look === "moment") {
       await until(step.until, step.count);
       seen.push(performance.timeOrigin + performance.now());
+    } else if (step.look === "scroll") {
+      const { scrollTop, scrollHeight, clientHeight } = part(step.of);
+      seen.push({ top: scrollTop, below: Math.round(scrollHeight - clientHeight - scrollTop) });
     } else if (step.look === "places") seen.push(places(step.of));
     else if (step.look === "color") seen.push(color(...step.at));
     else if (step.look === "loaded") seen.push([...document.querySelectorAll("link")].map(({ href }) => href));

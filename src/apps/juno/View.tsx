@@ -1,5 +1,6 @@
 import "./juno.css";
 import "./select.css";
+import "./talk.css";
 import type { Facts, ViewProps } from "../../apps";
 import { Icon } from "../../icons";
 import { Button } from "../../parts";

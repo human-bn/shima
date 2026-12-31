@@ -283,6 +283,7 @@ impl Updates {
                 Part::Begin {
                     status,
                     length: whole,
+                    ..
                 } => {
                     fine = status == 200;
                     length = whole;
