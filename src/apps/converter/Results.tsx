@@ -22,7 +22,7 @@ function linesOf(results: Result[]): Line[] {
 
 export function Results({ state, seen }: { state: ReturnType<typeof useConverting>; seen: boolean }) {
   const { results, problem, folder } = state;
-  const running = results.find(({ now }) => now === "running") ?? results.find(({ now }) => now === "unsaved");
+  const first = results.find(({ now }) => now === "unsaved") ?? results.find(({ now }) => now === "running");
   return (
     <div className="converter-results" data-some={results.length > 0}>
       <div className="converter-none" data-seen={!results.length}>
@@ -30,7 +30,7 @@ export function Results({ state, seen }: { state: ReturnType<typeof useConvertin
         <span>{words.results}</span>
       </div>
       <div className="converter-made" data-seen={results.length > 0} inert={!results.length}>
-        <Lines follows={running?.id}>
+        <Lines follows={first?.id}>
           <Folds items={linesOf(results)} keyOf={({ key }) => key} moves={seen}>
             {(own) => (own.line ? <div className="file-line-between" aria-hidden="true" /> : <One result={own.result} />)}
           </Folds>

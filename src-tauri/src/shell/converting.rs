@@ -184,6 +184,7 @@ fn reason(now: Now) -> &'static str {
 
 /// The user looks at the results now, so the panel has nothing new to tell.
 pub fn seen(app: &AppHandle) {
+    app.state::<Arc<Work>>().seen();
     show_details(app);
 }
 

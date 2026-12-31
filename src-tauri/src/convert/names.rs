@@ -6,15 +6,31 @@ use std::{
 };
 
 /// The name with a number behind it, such as “lab-setup (1).png”.
-pub fn numbered(stem: &str, ending: &str, number: u32) -> String {
+fn numbered(stem: &str, ending: &str, number: u32) -> String {
     let dot = if ending.is_empty() { "" } else { "." };
     match number {
-        0 => format!("{stem}{dot}{ending}"),
-        _ => format!("{stem} ({number}){dot}{ending}"),
+        0 => fitting(stem, &format!("{dot}{ending}")),
+        _ => fitting(stem, &format!(" ({number}){dot}{ending}")),
     }
 }
 
 const MOST: u32 = 10_000;
+
+/// So many units of UTF-16 fit into a name on macOS and on Windows.
+const LONGEST: usize = 255;
+
+/// The stem with its end. If both together are too long for a name, the stem gives way.
+pub fn fitting(stem: &str, end: &str) -> String {
+    let units = |text: &str| text.encode_utf16().count();
+    let mut room = LONGEST.saturating_sub(units(end));
+    let fits = |sign: &char| {
+        let left = room.checked_sub(sign.len_utf16());
+        room = left.unwrap_or(0);
+        left.is_some()
+    };
+    let short: String = stem.chars().take_while(fits).collect();
+    short + end
+}
 
 /// Moves a finished file or folder to its place. If the name exists, the next number is tried. Two programs
 /// can do this at the same moment, so looking first would not be enough.
@@ -108,6 +124,16 @@ pub mod tests {
             folder.join("pages (1)")
         );
         assert_eq!(fs::read_to_string(folder.join("pages/one")).unwrap(), "old");
+        // 255 letters are the most that a name can have. The end of the stem gives way.
+        for name in [
+            format!("{}éx.webp", "x".repeat(248)),
+            format!("{} (1).webp", "x".repeat(246)),
+        ] {
+            fs::write(&finished, "long").unwrap();
+            let stem = format!("{}éxx", "x".repeat(248));
+            let place = move_in(&finished, &folder, &stem, "webp").unwrap();
+            assert_eq!(place, folder.join(name));
+        }
         fs::write(&finished, "x").unwrap();
         assert!(move_in(&finished, &folder.join("gone"), "a", "png").is_err());
         let _ = fs::remove_dir_all(&folder);

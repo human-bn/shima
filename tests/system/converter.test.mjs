@@ -180,7 +180,7 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
   }, 60000);
 
   test("one damaged file turns red, and the others are converted (CR25)", async () => {
-    const { program, drop, choose, start, over, results, inPlace, until, open, close } = await converter();
+    const { program, drop, choose, start, over, results, inPlace, until, open, close, use } = await converter();
     const cut = png(900, 900);
     await drop(put(newFolder(), { "a.png": png(), "cut.png": cut.subarray(0, cut.length - 40), "b.png": png(50, 50) }), 3);
     await choose("WEBP");
@@ -196,6 +196,7 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
     await close();
     await until(news, [["done", "2 files to JPG", null, "folder"], ["failed", "cut.png", "Damaged", null]]);
     await open();
+    await use({ click: '.app[aria-label="File Converter"]' });
     await until(news, []);
   }, 60000);
 
@@ -235,7 +236,7 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
     const begin = performance.now();
     await start();
     await until(way, "Resume");
-    const state = () => execFileSync("ps", ["-Ao", "stat,command"]).toString().split("\n").filter((line) => line.includes("libvpx") && !line.includes("sandbox-exec -p"));
+    const state = () => execFileSync("ps", ["-Ao", "stat,command"]).toString().split("\n").filter((line) => line.includes("libvpx-vp9") && !line.includes("sandbox-exec -p"));
     await until(() => state().map((line) => line[0]), ["T"]);
     console.log(`Stop holds the running file after ${Math.round(performance.now() - begin)} ms`);
     const [, held] = (await results())[0];
@@ -286,7 +287,7 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
     const first = statSync(join(one.place, "a.webm")).mtimeMs;
     one.program.ask({ do: "quit" });
     await pause(1500);
-    expect(execFileSync("ps", ["-Ao", "command"]).toString()).not.toContain("libvpx");
+    expect(execFileSync("ps", ["-Ao", "command"]).toString()).not.toContain("libvpx-vp9");
     const again = await converter(folder);
     await again.until(again.way, "Resume");
     expect((await again.results()).map(([name, note]) => [name, /B$/.test(note) ? "size" : note])).toEqual([["a.webm", "size"], ["b.webm", "Waiting"], ["c.webm", "Waiting"]]);
@@ -396,7 +397,7 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
   test("a video that was stopped ten times is the same as an unbroken one (CR20)", async () => {
     const { drop, choose, start, over, results, way, until, place } = await converter();
     const path = join(newFolder(), "long.mp4");
-    film(path, 20);
+    film(path, 90);
     await drop([path], 1);
     await choose("WEBM");
     await start();
@@ -456,9 +457,7 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
     await start();
     await over();
     const made = readdirSync(place).filter((name) => name !== ".DS_Store");
-    expect(made).toHaveLength(names.length);
-    expect(made).toEqual(expect.arrayContaining(["🧪 emoji.webp", "عربي.webp", "中文 文件.webp"]));
-    expect(made.every((name) => name.endsWith(".webp") && Buffer.byteLength(name) <= 255)).toBe(true);
+    expect(made.sort()).toEqual(["🧪 emoji.webp", "عربي.webp", "中文 文件.webp", "a:b?c*d.webp", `${"x".repeat(250)}.webp`, "...webp", "tail. .webp"].sort());
   }, 60000);
 
   test("a drawing loads nothing, neither from a folder nor from the internet (CR24)", async () => {

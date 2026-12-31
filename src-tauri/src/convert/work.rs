@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 use super::{
     Part, Parts, estimate,
     list::{self, Held, Item, MOST},
-    names::move_in,
+    names::{fitting, move_in},
     streams::{self, Facts},
 };
 #[cfg(target_os = "macos")]
@@ -897,7 +897,7 @@ impl Work {
                     done += 1;
                     let name = if count > 1 || from == Kind::Pdf && to != Kind::Txt {
                         let digits = count.to_string().len();
-                        format!("{} {done:0digits$}.{}", item.stem(), to.word())
+                        fitting(&item.stem(), &format!(" {done:0digits$}.{}", to.word()))
                     } else {
                         "result".into()
                     };
@@ -1147,7 +1147,7 @@ fn outcome(id: u64, item: &Item, to: Kind, batch: u64) -> Outcome {
     let name = if is_many {
         item.stem()
     } else {
-        format!("{}.{}", item.stem(), to.word())
+        fitting(&item.stem(), &format!(".{}", to.word()))
     };
     Outcome {
         id,
