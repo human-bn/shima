@@ -110,6 +110,7 @@ pub fn take(screen: Screen, part: Area, then: impl Fn(Result<Pixels, Refusal>) +
         return then(Err(Refusal::Permission));
     }
     if !is_safe() {
+        note("the cover is not certain before the picture".into());
         return then(Err(Refusal::Failed));
     }
     if let Some(filter) = filter(screen.number) {
@@ -156,9 +157,18 @@ fn shoot(
     let pixels = |length: f64| (length * screen.scale).round().max(1.0) as usize;
     let (width, height) = (pixels(part.width), pixels(part.height));
     let done = RcBlock::new(move |image: *mut CGImage, error: *mut NSError| {
-        let picture = NonNull::new(image)
-            .and_then(|image| read(unsafe { image.as_ref() }, width, height))
-            .filter(|_| is_safe());
+        let picture =
+            NonNull::new(image).and_then(|image| read(unsafe { image.as_ref() }, width, height));
+        if picture.is_none() {
+            note(format!("macOS gave no picture: {}", reason(error)));
+        }
+        let picture = picture.filter(|_| {
+            let safe = is_safe();
+            if !safe {
+                note("the cover is not certain after the picture".into());
+            }
+            safe
+        });
         then(picture.ok_or_else(|| refusal(error)));
     });
     unsafe {
@@ -285,6 +295,25 @@ fn may_name(owner: i64) -> bool {
 fn may_name(_: i64) -> bool {
     true
 }
+
+fn reason(error: *mut NSError) -> isize {
+    NonNull::new(error).map_or(0, |error| unsafe { error.as_ref() }.code())
+}
+
+/// Why pictures were refused, for the tests only.
+#[cfg(feature = "test-entrance")]
+pub static REFUSED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+#[cfg(feature = "test-entrance")]
+fn note(why: String) {
+    REFUSED
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .push(why);
+}
+
+#[cfg(not(feature = "test-entrance"))]
+fn note(_: String) {}
 
 /// A test takes a picture only if the cover of the test hides everything of the user on every display.
 #[cfg(feature = "test-entrance")]

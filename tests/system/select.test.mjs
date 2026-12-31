@@ -23,6 +23,10 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
   }, 120000);
   afterAll(() => rmSync(tools, { recursive: true, force: true }));
   const end = async () => {
+    for (const program of running) {
+      const { layer } = await Promise.race([program.ask({ do: "layer" }), pause(2000, {})]);
+      if (layer?.refused.length) process.stdout.write(`refused: ${layer.refused.join(", ")}\n`);
+    }
     for (const program of running.splice(0)) await program.stop();
     for (const cover of covers.splice(0)) cover.kill();
   };

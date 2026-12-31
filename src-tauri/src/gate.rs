@@ -173,6 +173,11 @@ impl Works {
         self.lock().remove(&(app.into(), id.into()));
     }
 
+    #[cfg(feature = "test-entrance")]
+    pub fn end_all(&self, app: &str) {
+        self.lock().retain(|(of, _), _| of != app);
+    }
+
     /// Presses Stop on running work.
     pub fn press(&self, app: &str, id: &str) {
         let stop = self.lock().remove(&(app.into(), id.into()));

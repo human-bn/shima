@@ -87,6 +87,7 @@ fn state(app: &AppHandle) -> Value {
         "active": active,
         "name": app.package_info().name,
         "identifier": app.config().identifier,
+        "quiet": super::care::is_quiet(app),
         "pageReady": program.ready.load(Ordering::Acquire),
         "shortcut": held(&app.state::<HeldShortcut>().shortcut).is_some(),
         "tray": program.tray.load(Ordering::Acquire),
@@ -432,6 +433,7 @@ fn show_details(app: &AppHandle, own: &str, list: Value) -> Value {
         return json!({ "refused": true });
     };
     let works = app.state::<gate::Works>();
+    works.end_all(own);
     for detail in &list {
         if detail.button == Some(Button::Stop) {
             let (handle, of, id) = (app.clone(), own.to_owned(), detail.id.clone());

@@ -90,6 +90,9 @@ const close = async () => {
 };
 const measure = async () => {
   await close();
+  // The page never starts anew while work runs, and this work is only played.
+  for (const app of ["juno", "converter"]) await ask({ do: "details", app, list: [] });
+  if (!(await ask({ do: "state" })).quiet) throw new Error("the closed program is still busy");
   await pause(rest);
   const mb = (await now()).map((pid) => footprint(pid).mb).reduce((sum, part) => sum + part, 0);
   memory.push(Math.round(mb));
