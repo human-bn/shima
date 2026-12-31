@@ -152,6 +152,7 @@
 }
 
 .file-lines-scroll {
+  scroll-padding-bottom: var(--space-1);
   height: 100%;
   margin-right: calc(var(--space-1) - var(--border));
   overflow-y: auto;

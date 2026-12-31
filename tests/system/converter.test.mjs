@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, describe, expect, test } from "vitest";
 import { launch, newFolder } from "./parts.mjs";
-import { facts as told, film, noise, parts, pdf, png, put, wav } from "./samples.mjs";
+import { camera, facts as told, film, noise, parts, pdf, png, put, song, wav } from "./samples.mjs";
 
 const running = [];
 afterEach(async () => {
@@ -223,6 +223,23 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
     }
     expect((await results()).every(([, note]) => /[KM]B$/.test(note))).toBe(true);
   }, 120000);
+
+  test("a note that hides in the cover of a song or in the pictures of a video does not come along (CR38)", async () => {
+    const { drop, choose, start, over, place, use } = await converter();
+    const from = newFolder();
+    const paths = put(from, { "song.flac": song(), "camera.avi": camera() });
+    for (const path of paths) expect(readFileSync(path, "latin1")).toContain("secret");
+    for (const [path, type, wanted] of [[paths[0], "M4A", /Video: mjpeg.*attached pic/], [paths[1], "MKV", /Video: h264/], [paths[1], "MP4", /Video: h264/]]) {
+      await drop([path], 1);
+      await choose(type);
+      await start();
+      await over();
+      await use({ click: ".converter-clear .button" }, { wait: 200 });
+      const [made] = readdirSync(place).filter((name) => name.endsWith(type.toLowerCase()));
+      expect(told(join(place, made)), type).toMatch(wanted);
+      expect(readFileSync(join(place, made), "latin1"), type).not.toContain("secret");
+    }
+  }, 60000);
 
   test("Stop holds the work at once, and Resume goes on, also in the closed program (CR16, CR20, CR23)", async () => {
     const { program, drop, choose, start, over, results, place, until, way, close, open } = await converter();

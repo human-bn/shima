@@ -1,6 +1,6 @@
-// Converts real files into every kind that the menu offers for them, examines each result, and tries many damaged ones.
+// Converts real files into every kind that the menu offers for them, notes how long each takes, and tries many damaged ones.
 // Use: node convert.mjs <program> <folder of the parts> <folder with files> [<folder of the results>]
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { opened } from "./processes.mjs";
@@ -28,7 +28,7 @@ const ways = {
   webm: ["mp4", "mkv", "wav", "m4a", "gif"],
   avi: ["mp4", "webm", "mkv", "wav", "m4a", "gif"],
 };
-const { program: app, now, stop = () => app.stop() } = await opened(program, { TEST_CHAT: "1", TEST_PARTS: parts, TEST_SLOW: "20000" });
+const { program: app } = await opened(program, { TEST_CHAT: "1", TEST_PARTS: parts, TEST_SLOW: "20000" });
 const facts = async () => (await app.ask({ do: "converting" })).facts;
 if (results) await app.ask({ do: "save-to", folder: results });
 const ask = (order) => app.ask({ do: "ask", from: "converter", order });
@@ -69,5 +69,4 @@ for (const name of all) {
 }
 console.log(JSON.stringify({ good, bad }));
 writeFileSync(join(results ?? ".", "times.json"), JSON.stringify(times));
-void [now, readFileSync, statSync];
-await stop();
+await app.stop();

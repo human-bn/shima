@@ -103,3 +103,43 @@ export function put(folder, files) {
     return path;
   });
 }
+
+/** A small photo with a hidden note in it. */
+function jpg() {
+  const photo = execFileSync(join(parts, "ffmpeg"), ["-hide_banner", "-loglevel", "error", "-nostdin", "-filter_complex", "color=c=red:s=320x240:d=1:r=1,format=yuvj420p[v]", "-map", "[v]", "-frames:v", "1", "-c:v", "mjpeg", "-f", "rawvideo", "pipe:1"], { stdio: ["ignore", "pipe", "inherit"] });
+  const note = Buffer.from("a secret place");
+  return Buffer.concat([photo.subarray(0, 2), Buffer.from([0xff, 0xfe, 0, note.length + 2]), note, photo.subarray(2)]);
+}
+
+/** The video of an old camera, whose pictures are photos. */
+export function camera() {
+  const word = (...values) => {
+    const bytes = Buffer.alloc(4 * values.length);
+    for (const [at, value] of values.entries()) bytes.writeUInt32LE(value, 4 * at);
+    return bytes;
+  };
+  const part = (name, ...content) => {
+    const all = Buffer.concat(content);
+    return Buffer.concat([Buffer.from(name), word(all.length), all, Buffer.alloc(all.length % 2)]);
+  };
+  const [photo, count] = [jpg(), 20];
+  const head = part("avih", word(100_000, 1_000_000, 0, 16, count, 0, 1, 100_000, 320, 240, 0, 0, 0, 0));
+  const stream = part("strh", Buffer.from("vidsMJPG"), word(0, 0, 0, 1, 10, 0, count, 100_000, 0xffffffff, 0, 0, 320 + 240 * 65_536));
+  const form = part("strf", word(40, 320, 240, 1 + 24 * 65_536), Buffer.from("MJPG"), word(320 * 240 * 3, 0, 0, 0, 0));
+  const film = part("LIST", Buffer.from("movi"), ...Array.from({ length: count }, () => part("00dc", photo)));
+  return part("RIFF", Buffer.from("AVI "), part("LIST", Buffer.from("hdrl"), head, part("LIST", Buffer.from("strl"), stream, form)), film);
+}
+
+/** A song with a cover, in which a note is hidden. */
+export function song() {
+  const flac = execFileSync(join(parts, "ffmpeg"), ["-hide_banner", "-loglevel", "error", "-nostdin", "-f", "wav", "-i", "pipe:0", "-c:a", "flac", "-f", "flac", "pipe:1"], { input: wav(3), stdio: ["pipe", "pipe", "inherit"] });
+  const text = (words) => [long(words.length), Buffer.from(words)];
+  const photo = jpg();
+  const cover = Buffer.concat([long(3), ...text("image/jpeg"), ...text(""), long(320), long(240), long(24), long(0), long(photo.length), photo]);
+  const size = long(cover.length);
+  // The cover stands behind the first block, which says that others follow.
+  size[0] = 6;
+  const first = Buffer.from(flac.subarray(4, 42));
+  first[0] &= 127;
+  return Buffer.concat([flac.subarray(0, 4), first, size, cover, flac.subarray(42)]);
+}

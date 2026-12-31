@@ -221,7 +221,9 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
                 && ["mjpeg", "png"].contains(&&*cover.codec)
             {
                 order.take(cover);
-                order.say(&["-c:v", "copy", "-disposition:v:0", "attached_pic"]);
+                // The cover is drawn anew, because a copy would keep what hides in it.
+                order.say(&["-c:v", "mjpeg", "-q:v", "2", "-pix_fmt", "yuvj444p"]);
+                order.say(&["-disposition:v:0", "attached_pic"]);
             }
             match to {
                 Wav => "wav",
@@ -267,7 +269,14 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
                 order.take(stream);
             }
             match to {
-                Mkv => order.say(&["-c", "copy"]),
+                Mkv => {
+                    order.say(&["-c", "copy"]);
+                    // Each picture of an old camera is a photo with hidden details of its own.
+                    if video.codec == "mjpeg" {
+                        order.h264("");
+                        order.say(&["-tag:v", "0"]);
+                    }
+                }
                 Webm => {
                     if is_copied(Some(video), &["vp8", "vp9", "av1"]) {
                         order.say(&["-c:v", "copy"])
@@ -438,6 +447,9 @@ At least one output file must be specified";
         assert!(words(Kind::Mov, Kind::Webm, &film).contains("libvpx-vp9"));
         assert!(words(Kind::Mov, Kind::Mkv, &film).contains("-c copy"));
         assert!(words(Kind::Mov, Kind::M4a, &film).contains("-map 0:1 -c:a copy"));
+        // Each picture of an old camera is a photo with hidden details of its own.
+        let old = Facts::read(&FILM.replace("hevc", "mjpeg"));
+        assert!(words(Kind::Avi, Kind::Mkv, &old).contains("-c copy -vf"));
         assert!(words(Kind::Mov, Kind::Gif, &film).contains("[0:0]fps=12"));
         assert_eq!(order(Kind::Mov, Kind::Mp3, &film, 7), None);
         assert_eq!(order(Kind::Mov, Kind::Pdf, &film, 7), None);
@@ -450,7 +462,7 @@ At least one output file must be specified";
         assert!(words(Kind::Wav).contains("-c:a pcm_s24le"));
         let m4a = words(Kind::M4a);
         assert!(m4a.contains(
-            "aac_at -b:a 160k -ar 48000 -map 0:1 -c:v copy -disposition:v:0 attached_pic"
+            "aac_at -b:a 160k -ar 48000 -map 0:1 -c:v mjpeg -q:v 2 -pix_fmt yuvj444p -disposition:v:0 attached_pic"
         ));
         assert!(
             m4a.contains("-metadata artist=A band -metadata track=3/12")
