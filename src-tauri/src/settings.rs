@@ -120,7 +120,7 @@ impl Default for Settings {
             font: Font::default(),
             apps: apps::first_order(),
             shortcut: FIRST,
-            login: true,
+            login: false,
             own: apps::first_values(),
         }
     }
@@ -268,7 +268,7 @@ mod tests {
             ("speed", json!("slow")),
             ("font", json!("ibm-plex-sans")),
             ("apps", json!(["converter", "juno", "math"])),
-            ("login", json!(false)),
+            ("login", json!(true)),
         ] {
             let next = held.change(key, value.clone()).unwrap();
             assert_eq!(serde_json::to_value(&next).unwrap()[key], value);
@@ -280,6 +280,11 @@ mod tests {
         assert_eq!(held.clear(), Settings::default());
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 0);
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn the_program_opens_at_login_only_if_the_user_wants_it() {
+        assert!(!Settings::default().login);
     }
 
     #[test]

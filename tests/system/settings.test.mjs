@@ -59,6 +59,9 @@ test("every change applies at once to all parts and is saved (A68)", async () =>
   await until(async () => (await look(".settings-view .title")).color, "rgb(247, 241, 234)");
   await choose("Theme", "Light");
   await until(async () => (await look(".settings-view .title")).color, "rgb(31, 27, 24)");
+  await use({ click: ".switch" });
+  await until(async () => (await facts()).settings.login, true);
+  expect(saved(folder)).toMatchObject({ login: true });
   for (const [name, color] of [["Blue", "61, 139, 242"], ["Violet", "139, 108, 240"], ["Rose", "229, 82, 122"], ["Orange", "229, 112, 42"]]) {
     await use({ click: `[aria-label="${name}"]` });
     await until(async () => (await look(".switch")).backgroundColor, `rgb(${color})`);
