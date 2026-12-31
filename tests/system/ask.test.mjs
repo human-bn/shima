@@ -171,7 +171,7 @@ test("a silent server and a lost connection are noticed, and nothing is repeated
 
 test("without a key, nobody is asked", async () => {
   const { server, ask, folder, until, failed } = await juno(({ end }) => end());
-  writeFileSync(join(folder, "keys", "claude"), "two words\r\nx-evil: 1");
+  writeFileSync(join(folder, "keys", process.platform === "win32" ? "claude.key" : "claude"), "two words\r\nx-evil: 1");
   await ask("Where?");
   await until(failed, ["API key rejected"]);
   expect(server.asked()).toEqual([]);

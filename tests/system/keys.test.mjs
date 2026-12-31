@@ -51,8 +51,8 @@ function written(folder, inside = folder) {
     const path = join(inside, name);
     const kind = statSync(path);
     if (kind.isDirectory()) return written(folder, path);
-    // The program listens there for a second start.
-    return kind.isFile() ? [[path.slice(folder.length + 1), readFileSync(path, "latin1")]] : [];
+    // The program listens there for a second start, and Windows lets nobody else read what it holds.
+    return kind.isFile() && name !== "running" ? [[path.slice(folder.length + 1), readFileSync(path, "latin1")]] : [];
   });
 }
 
