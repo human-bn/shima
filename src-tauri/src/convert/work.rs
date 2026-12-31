@@ -23,7 +23,7 @@ use super::{
     Part, Parts, estimate,
     list::{self, Held, Item, MOST},
     names::{fitting, move_in},
-    streams::{self, Facts},
+    streams::{self, Facts, Way},
 };
 #[cfg(target_os = "macos")]
 use crate::mac::closed::{self, Group};
@@ -967,10 +967,11 @@ impl Work {
             return Err(Lost::Because(Now::Damaged));
         }
         let threads = cores().saturating_sub(1).max(1);
-        // If the notes beside the pictures cannot be taken out, the pictures are made anew.
-        for fresh in [false, true] {
+        // A video can need another way than the first one, and a few need both.
+        let mut way = Way::FIRST;
+        loop {
             let mut words = words.clone();
-            words.extend(streams::order(from, to, &facts, threads, fresh).ok_or_else(unsupported)?);
+            words.extend(streams::order(from, to, &facts, threads, way).ok_or_else(unsupported)?);
             let is_cleaned = words.iter().any(|word| word == streams::CLEAN);
             words.extend(first(&[
                 "-progress",
@@ -984,13 +985,19 @@ impl Work {
                 "4",
                 "fd:",
             ]));
-            let path = draft.0.join(if fresh { "fresh" } else { "result" });
+            let path = draft.0.join("result");
             let (is_fine, errors) = self.run(turn, one, input, &words, &path, facts.seconds)?;
             if errors.contains("No space left") {
                 return Err(Lost::Problem(Problem::Full));
             }
-            if !fresh && is_cleaned && errors.contains("bitstream filter") {
+            if !way.fresh && is_cleaned && errors.contains("bitstream filter") {
                 let _ = fs::remove_file(&path);
+                way.fresh = true;
+                continue;
+            }
+            if !way.by_bits && errors.contains("Error while opening encoder") {
+                let _ = fs::remove_file(&path);
+                way.by_bits = true;
                 continue;
             }
             let is_cut = [
@@ -1007,7 +1014,6 @@ impl Work {
                 _ => Err(unsupported()),
             };
         }
-        Err(unsupported())
     }
 
     /// One run of FFmpeg: whether it ended well, and what it said.

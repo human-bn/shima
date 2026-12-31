@@ -17,6 +17,7 @@ use objc2_foundation::{
 };
 use objc2_quartz_core::{CAMediaTiming, CATransition};
 
+use super::capture::{Screen, all_screens};
 use crate::{look::LOOK, settings::times};
 
 define_class!(
@@ -33,7 +34,13 @@ define_class!(
 
         #[unsafe(method(displaysChanged:))]
         fn displays_changed(&self, _: Option<&AnyObject>) {
-            with(|icon| (icon.calls.displays_changed)());
+            let now = all_screens(self.mtm());
+            with(|icon| {
+                if *icon.screens.borrow() != now {
+                    icon.screens.replace(now);
+                    (icon.calls.displays_changed)();
+                }
+            });
         }
 
         #[unsafe(method(programUsed:))]
@@ -96,6 +103,8 @@ struct Icon {
     open: RefCell<Option<Retained<NSImage>>>,
     is_open: Cell<bool>,
     calls: Calls,
+    /// macOS also tells every step of the brightness as a change of the displays.
+    screens: RefCell<Vec<Screen>>,
     _listener: Retained<Listener>,
 }
 
@@ -212,6 +221,7 @@ pub fn build(name: &str, accent: &str, calls: Calls) {
         open: RefCell::new(picture(Some(accent))),
         is_open: Cell::default(),
         calls,
+        screens: RefCell::new(all_screens(main)),
         _listener: listener,
     };
     ICON.with(|cell| cell.set(icon).ok());
@@ -252,6 +262,12 @@ pub fn place() -> Option<NSRect> {
         let frame = window.frame();
         (frame.size.width > 0.0).then_some(frame)
     })?
+}
+
+#[cfg(feature = "test-entrance")]
+pub fn brightness() {
+    let told = unsafe { NSApplicationDidChangeScreenParametersNotification };
+    unsafe { NSNotificationCenter::defaultCenter().postNotificationName_object(told, None) };
 }
 
 #[cfg(feature = "test-entrance")]

@@ -43,7 +43,7 @@ describe.runIf(onMac)("the disk", () => {
     const [folder, image] = [newFolder(), join(newFolder(), "small.dmg")];
     execFileSync("hdiutil", ["create", "-size", "2m", "-fs", "HFS+", "-volname", "small", image], { stdio: "ignore" });
     execFileSync("hdiutil", ["attach", image, "-nobrowse", "-mountpoint", folder], { stdio: "ignore" });
-    ends.push(() => execFileSync("hdiutil", ["detach", folder, "-force"], { stdio: "ignore" }));
+    ends.push(() => execFileSync("hdiutil", ["detach", folder, "-force"], { stdio: ["ignore", "ignore", "inherit"] }));
     return folder;
   };
   const fill = (folder) => {
