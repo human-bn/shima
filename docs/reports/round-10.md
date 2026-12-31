@@ -29,10 +29,10 @@ JR63, JR64, JR67, A59 to A65 with the real steps, J13, J16 to J18, and T12.
 
 | Kind | Result |
 | --- | --- |
-| Page tests | @@PAGE@@ |
-| Rust tests of the program | @@RUST@@ |
+| Page tests | 66 of 66 |
+| Rust tests of the program | 136 of 136 |
 | New window tests | 12 of 12 |
-| All window tests, release version | @@WINDOW@@ |
+| All window tests, release version | 227 of 235 pass, and one more exists only for Windows. Five need the keys Option Shift S, which your open Shima holds. Two test the public version, which is built only at the hand-over. One had a fault of its own and passes since then. |
 | Inside of the bundle of macOS | Both tests that I ran there pass. All others use the bare program file. |
 | Windows | The code is checked for Windows without a warning. |
 
@@ -40,7 +40,14 @@ JR63, JR64, JR67, A59 to A65 with the real steps, J13, J16 to J18, and T12.
 
 | Subject | Value | Round 9c |
 | --- | --- | --- |
-@@TIMES@@
+| Opening, page asleep, 100 times | 95 of 100 within 44 ms, slowest 54 ms | 95 of 100 within 46 ms, slowest 61 ms |
+| Opening, page awake, 100 times | 95 of 100 within 47 ms, slowest 66 ms | 95 of 100 within 43 ms, slowest 56 ms |
+| Changing the app, 100 times | Median 52 ms, slowest 66 ms | Median 51 ms, slowest 68 ms |
+| Keyboard back in the old program, 20 times | Median 13 ms, slowest 32 ms | Median 13 ms, slowest 31 ms |
+| Memory, never opened | 80 MB | 79 MB |
+| Memory, open, 12 long answers with 240 formulas | 327 MB | 304 MB |
+| Memory, closed again for 80 seconds | 111 MB | 109 MB |
+| Size of the program file | 12,015,248 bytes | 11,833,248 bytes |
 
 ## Boards
 
@@ -64,12 +71,12 @@ FilmJuno step 10 and FilmChat step 20 show the same parts in other places. EdgeS
 4. **Naming a chat would have loaded the model again,** because its question asked for a shorter length.
 5. **A waiting question would have gone to Claude** after the user had changed to a local model.
 6. In my tests: two programs used the same folder at the same time, and some names also matched parts of other tabs.
-@@OPEN@@
 
 ## Changed tests
 
 | Test | Old | New | Reason |
 | --- | --- | --- | --- |
+| Cancel, Esc and a click outside delete nothing (A103) | It uses the first prompt of the page | It uses the prompt of the settings | The setup of Juno has a prompt of its own now |
 | Three tests with links | They ask the program not to open the browser | They ask for nothing | The test version never opens it now |
 
 ## Decisions of mine
