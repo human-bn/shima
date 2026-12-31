@@ -1,5 +1,5 @@
-use crate::stop::over_soon;
-use num_bigint::{BigInt, Sign};
+use crate::stop::{over_soon, was_cut};
+use num_bigint::{BigInt, BigUint, Sign};
 use std::cmp::Ordering;
 use std::ops::{Add, Div, Mul, Neg, Sub};
 
@@ -79,21 +79,102 @@ pub fn gcd(one: &BigInt, two: &BigInt) -> BigInt {
     }
 }
 
-/// It never breaks off, because limits that are kept for good rest on it.
-pub fn power(base: &BigInt, exponent: u64) -> BigInt {
+/// So much work, in bits times bits, is done without a question. It takes a fraction of a millisecond.
+const PART: u64 = 1 << 30;
+
+fn split(value: &BigUint, bits: u64) -> (BigUint, BigUint) {
+    let high = value >> bits;
+    let low = value - (&high << bits);
+    (high, low)
+}
+
+fn parts(one: &BigUint, two: &BigUint) -> BigUint {
+    let (long, short) = if one.bits() < two.bits() {
+        (two, one)
+    } else {
+        (one, two)
+    };
+    if long.bits() * short.bits() <= PART {
+        return long * short;
+    }
+    if over_soon() {
+        return BigUint::ZERO;
+    }
+    let half = (long.bits() / 2).next_multiple_of(64);
+    let (high, low) = split(long, half);
+    if short.bits() <= half {
+        return (parts(&high, short) << half) + parts(&low, short);
+    }
+    // Three products of half the length are enough, after Karatsuba.
+    let (top, bottom) = split(short, half);
+    let first = parts(&high, &top);
+    let last = parts(&low, &bottom);
+    let both = parts(&(high + low), &(top + bottom));
+    if was_cut() {
+        return BigUint::ZERO;
+    }
+    let middle = both - &first - &last;
+    (first << (2 * half)) + (middle << half) + last
+}
+
+/// A product that asks between its parts whether the calculation is over. Then it has no meaning.
+pub fn multiplied(one: &BigInt, two: &BigInt) -> BigInt {
+    if one.bits() * two.bits() <= PART {
+        return one * two;
+    }
+    let size = parts(one.magnitude(), two.magnitude());
+    BigInt::from_biguint(one.sign() * two.sign(), size)
+}
+
+/// The quotient, cut off towards zero, and the rest. It asks between its parts as a product does.
+pub fn divided(one: &BigInt, two: &BigInt) -> (BigInt, BigInt) {
+    let gap = one.bits().saturating_sub(two.bits());
+    if gap * two.bits() <= PART {
+        let quotient = one / two;
+        let rest = one - &quotient * two;
+        return (quotient, rest);
+    }
+    let step = (PART / two.bits()).next_multiple_of(64);
+    let (top, bottom) = (one.magnitude(), two.magnitude());
+    let mut quotient = BigUint::ZERO;
+    let mut rest = BigUint::ZERO;
+    let mut open = top.clone();
+    for place in (0..=gap / step).rev() {
+        if over_soon() {
+            break;
+        }
+        let (next, lower) = split(&open, place * step);
+        open = lower;
+        rest = (rest << step) + next;
+        let part = &rest / bottom;
+        rest -= &part * bottom;
+        quotient = (quotient << step) + part;
+    }
+    (
+        BigInt::from_biguint(one.sign() * two.sign(), quotient),
+        BigInt::from_biguint(one.sign(), rest),
+    )
+}
+
+fn raised(base: &BigInt, exponent: u64, times: fn(&BigInt, &BigInt) -> BigInt) -> BigInt {
     let mut result = int(1);
     let mut square = base.clone();
     let mut rest = exponent;
     while rest > 0 {
         if rest & 1 == 1 {
-            result *= &square;
+            result = times(&result, &square);
         }
         rest >>= 1;
         if rest > 0 {
-            square = &square * &square;
+            square = times(&square, &square);
         }
     }
     result
+}
+
+/// It never breaks off, because limits that are kept for good rest on it.
+pub fn power(base: &BigInt, exponent: u64) -> BigInt {
+    raised(base, exponent, |one, two| one * two)
 }
 
 /// The whole n-th root of a number that is not negative, and whether it is exact.
@@ -108,8 +189,7 @@ pub fn whole_root(value: &BigInt, n: u32) -> (BigInt, bool) {
 }
 
 pub fn floor_div(one: &BigInt, two: &BigInt) -> BigInt {
-    let quotient = one / two;
-    let rest = one - &quotient * two;
+    let (quotient, rest) = divided(one, two);
     if !is_zero(&rest) && negative(&rest) != negative(two) {
         quotient - 1
     } else {
@@ -129,6 +209,15 @@ pub struct Fraction {
 }
 
 impl Fraction {
+    /// A number over a power of two. It needs no search for a common divisor.
+    pub fn halved(top: BigInt, times: u64) -> Self {
+        let shift = top.trailing_zeros().unwrap_or(times).min(times);
+        Self {
+            top: top >> shift,
+            bottom: int(1) << (times - shift),
+        }
+    }
+
     pub fn new(top: BigInt, bottom: BigInt) -> Self {
         assert!(!is_zero(&bottom), "a fraction needs a denominator");
         let (top, bottom) = if negative(&bottom) {
@@ -229,8 +318,8 @@ impl Fraction {
         };
         let exponent = exponent.unsigned_abs();
         let result = Self {
-            top: power(&base.top, exponent),
-            bottom: power(&base.bottom, exponent),
+            top: raised(&base.top, exponent, multiplied),
+            bottom: raised(&base.bottom, exponent, multiplied),
         };
         (!over_soon()).then_some(result)
     }
@@ -338,16 +427,22 @@ impl Mul for &Fraction {
     type Output = Fraction;
     fn mul(self, other: Self) -> Fraction {
         if self.is_whole() && other.is_whole() {
-            return Fraction::whole(&self.top * &other.top);
+            return Fraction::whole(multiplied(&self.top, &other.top));
         }
-        Fraction::new(&self.top * &other.top, &self.bottom * &other.bottom)
+        Fraction::new(
+            multiplied(&self.top, &other.top),
+            multiplied(&self.bottom, &other.bottom),
+        )
     }
 }
 
 impl Div for &Fraction {
     type Output = Fraction;
     fn div(self, other: Self) -> Fraction {
-        Fraction::new(&self.top * &other.bottom, &self.bottom * &other.top)
+        Fraction::new(
+            multiplied(&self.top, &other.bottom),
+            multiplied(&self.bottom, &other.top),
+        )
     }
 }
 
@@ -368,5 +463,57 @@ impl std::fmt::Display for Fraction {
         } else {
             write!(out, "{}/{}", self.top, self.bottom)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Numbers whose bits look random, always the same ones.
+    fn long(bits: u64, seed: u64) -> BigInt {
+        let mut state = seed;
+        let digits = (0..bits.div_ceil(32)).map(|_| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            (state >> 32) as u32
+        });
+        let value = BigInt::from(BigUint::new(digits.collect()));
+        if seed % 2 == 1 { -value } else { value }
+    }
+
+    #[test]
+    fn a_number_over_a_power_of_two_is_in_its_lowest_terms_mr25() {
+        for (top, times) in [
+            (0, 0),
+            (0, 9),
+            (1, 0),
+            (-12, 1),
+            (12, 2),
+            (-12, 7),
+            (5, 3),
+            (1 << 40, 41),
+        ] {
+            let wanted = Fraction::new(int(top), int(1) << times);
+            assert_eq!(Fraction::halved(int(top), times), wanted, "{top} {times}");
+        }
+    }
+
+    #[test]
+    fn long_products_and_quotients_are_exact_in_parts_mr28() {
+        let sizes = [1, 64, 5_000, 33_000, 70_000, 131_072, 260_000];
+        for (seed, one) in sizes.iter().enumerate() {
+            for (other, two) in sizes.iter().enumerate() {
+                let one = long(*one, seed as u64 + 2);
+                let two = long(*two, other as u64 + 11);
+                let whole = &one * &two;
+                assert_eq!(multiplied(&one, &two), whole);
+                for top in [&one, &whole, &(&whole - 1), &(&whole + 1)] {
+                    assert_eq!(divided(top, &two), (top / &two, top % &two));
+                }
+            }
+        }
+        assert_eq!(divided(&int(0), &long(90_000, 4)), (int(0), int(0)));
     }
 }

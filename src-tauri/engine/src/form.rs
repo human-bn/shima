@@ -1,5 +1,5 @@
 use crate::float::{Result, Trouble};
-use crate::number::{Fraction, int, is_one, is_zero, to_i64, whole_root};
+use crate::number::{Fraction, divided, int, is_one, is_zero, multiplied, to_i64, whole_root};
 use crate::read::Name;
 use crate::stop::{Stop, over, over_soon};
 use crate::tree::{E, Kind, Op, X, apply, exp, letter, number, pi, power, product, sum, whole};
@@ -254,9 +254,10 @@ fn take_out(rest: &mut BigInt, prime: i64) -> i64 {
     let mut powers = vec![int(prime)];
     let mut times = 0;
     let mut take = |rest: &mut BigInt, power: &BigInt, count: i64| {
-        let divides = !over_soon() && is_zero(&(&*rest % power));
+        let (quotient, over) = divided(rest, power);
+        let divides = !over_soon() && is_zero(&over);
         if divides {
-            *rest = &*rest / power;
+            *rest = quotient;
             times += count;
         }
         divides
@@ -264,7 +265,7 @@ fn take_out(rest: &mut BigInt, prime: i64) -> i64 {
     while let Some(power) = powers.last()
         && take(rest, power, 1 << (powers.len() - 1))
     {
-        powers.push(power * power);
+        powers.push(multiplied(power, power));
     }
     for (index, power) in powers.iter().enumerate().rev().skip(1) {
         take(rest, power, 1 << index);

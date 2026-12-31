@@ -1,7 +1,7 @@
 use crate::float::{Digits, Interval, LARGEST, Point, Result, Trouble, digits};
-use crate::number::{Fraction, gcd, int, is_zero};
+use crate::number::{Fraction, gcd, int, is_zero, multiplied};
 use crate::read::{Fold, Name};
-use crate::stop::{Stop, was_cut};
+use crate::stop::{Stop, over_soon, was_cut};
 use crate::tree::{E, Kind, Known, Op, Two, X, with_pi};
 use num_bigint::BigInt;
 
@@ -606,7 +606,10 @@ impl<'a> Attempt<'a> {
             return Ok((low..=high).fold(int(1), |product, n| product * n));
         }
         let middle = low + (high - low) / 2;
-        Ok(self.falling(low, middle)? * self.falling(middle + 1, high)?)
+        Ok(multiplied(
+            &self.falling(low, middle)?,
+            &self.falling(middle + 1, high)?,
+        ))
     }
 
     /// The product of numbers, from pairs of about the same length.
@@ -617,7 +620,7 @@ impl<'a> Attempt<'a> {
             [only] => only.clone(),
             _ => {
                 let (one, two) = factors.split_at(factors.len() / 2);
-                self.joined(one)? * self.joined(two)?
+                multiplied(&self.joined(one)?, &self.joined(two)?)
             }
         })
     }
@@ -838,6 +841,9 @@ impl Attempt<'_> {
         }
         // The value lies on the border between two roundings, as an exact number does.
         let many = digits(&near.middle(self.p).to_fraction(), 900);
+        if over_soon() {
+            return Ok(many);
+        }
         let text = format!("{}{}", if many.negative { "-" } else { "" }, many.digits);
         let top: BigInt = text.parse().map_err(|_| Trouble::Undefined)?;
         let shift = many.first + 1 - many.digits.len() as i64;

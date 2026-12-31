@@ -1,4 +1,4 @@
-use crate::number::{Fraction, abs, int, is_zero, negative, power, whole_root};
+use crate::number::{Fraction, abs, int, is_zero, multiplied, negative, power, whole_root};
 use crate::stop::{over_soon, was_cut};
 
 use num_bigint::BigInt;
@@ -163,14 +163,14 @@ impl Point {
     }
 
     pub fn mul(&self, other: &Self, p: u32, up: bool) -> Self {
-        Self::new(&self.m * &other.m, self.e + other.e).round(p, up)
+        Self::new(multiplied(&self.m, &other.m), self.e + other.e).round(p, up)
     }
 
     pub fn div(&self, other: &Self, p: u32, up: bool) -> Self {
         let lift = (i64::from(p) + 2 + other.m.bits() as i64 - self.m.bits() as i64).max(0);
         let top = &self.m << lift;
         let quotient = crate::number::floor_div(&top, &other.m);
-        let exact = &quotient * &other.m == top;
+        let exact = multiplied(&quotient, &other.m) == top;
         let m = if up && !exact { quotient + 1 } else { quotient };
         Self::new(m, self.e - lift - other.e).round(p, up)
     }
@@ -189,7 +189,7 @@ impl Point {
         if self.e >= 0 {
             Fraction::whole(&self.m << self.e)
         } else {
-            Fraction::new(self.m.clone(), int(1) << -self.e)
+            Fraction::halved(self.m.clone(), self.e.unsigned_abs())
         }
     }
 
@@ -912,6 +912,9 @@ pub fn digits(value: &Fraction, count: u32) -> Digits {
         };
     }
     let size = value.abs();
+    if over_soon() {
+        return digits(&Fraction::zero(), count);
+    }
     let mut first = log10_floor(&size);
     let lift = i64::from(count) - 1 - first;
     let (top, bottom) = if lift >= 0 {

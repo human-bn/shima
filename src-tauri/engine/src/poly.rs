@@ -1,6 +1,6 @@
 use crate::float::{Point, Result};
 use crate::number::{Fraction, gcd, int, is_zero, negative};
-use crate::stop::{Stop, over};
+use crate::stop::{Stop, over, over_soon};
 use num_bigint::BigInt;
 
 /// Whole factors, beginning with the constant one.
@@ -41,7 +41,7 @@ impl Poly {
         let mut common = int(0);
         for factor in &poly.0 {
             common = gcd(&common, factor);
-            if crate::number::is_one(&common) {
+            if crate::number::is_one(&common) || over_soon() {
                 return poly;
             }
         }
@@ -92,28 +92,33 @@ impl Poly {
 
     /// Whether the greatest common divisor is a number, checked with a large prime.
     fn separate(&self, other: &Self) -> bool {
-        const PRIME: i128 = (1 << 61) - 1;
-        let small = |poly: &Self| -> Vec<i128> {
+        const PRIME: u64 = (1 << 61) - 1;
+        let small = |poly: &Self| -> Vec<u64> {
             let prime = BigInt::from(PRIME);
             let digits = poly.0.iter().map(|factor| {
-                i128::try_from(factor % &prime)
-                    .unwrap_or(0)
-                    .rem_euclid(PRIME)
+                let rest = i64::try_from(factor % &prime).unwrap_or(0);
+                rest.rem_euclid(PRIME as i64) as u64
             });
             digits.collect()
         };
-        let inverse = |value: i128| {
-            let (mut result, mut square, mut rest) = (1i128, value, PRIME - 2);
+        // For this prime, the upper bits are added to the lower ones, and nothing is divided.
+        let times = |one: u64, two: u64| {
+            let whole = u128::from(one) * u128::from(two);
+            let sum = (whole as u64 & PRIME) + (whole >> 61) as u64;
+            if sum >= PRIME { sum - PRIME } else { sum }
+        };
+        let inverse = |value: u64| {
+            let (mut result, mut square, mut rest) = (1, value, PRIME - 2);
             while rest > 0 {
                 if rest & 1 == 1 {
-                    result = result * square % PRIME;
+                    result = times(result, square);
                 }
-                square = square * square % PRIME;
+                square = times(square, square);
                 rest >>= 1;
             }
             result
         };
-        let trim = |poly: &mut Vec<i128>| {
+        let trim = |poly: &mut Vec<u64>| {
             while poly.last() == Some(&0) {
                 poly.pop();
             }
@@ -124,11 +129,16 @@ impl Poly {
         }
         while !two.is_empty() {
             let lead = inverse(two[two.len() - 1]);
+            if over_soon() {
+                return true;
+            }
             while one.len() >= two.len() {
-                let factor = one[one.len() - 1] * lead % PRIME;
+                let factor = times(one[one.len() - 1], lead);
                 let shift = one.len() - two.len();
                 for (n, value) in two.iter().enumerate() {
-                    one[n + shift] = (one[n + shift] - factor * value % PRIME).rem_euclid(PRIME);
+                    let less = PRIME - times(factor, *value);
+                    let sum = one[n + shift] + less;
+                    one[n + shift] = if sum >= PRIME { sum - PRIME } else { sum };
                 }
                 trim(&mut one);
             }
@@ -152,6 +162,9 @@ impl Poly {
         let count = self.0.len() + 1 - by.0.len();
         let mut result = vec![Fraction::zero(); count];
         for n in (0..count).rev() {
+            if over_soon() {
+                break;
+            }
             let factor = &rest[n + by.0.len() - 1] / &lead;
             for (m, value) in by.0.iter().enumerate() {
                 rest[n + m] = &rest[n + m] - &(&factor * &Fraction::whole(value.clone()));
@@ -180,6 +193,9 @@ impl Poly {
         let mut result = int(0);
         let mut bottom = int(1);
         for factor in self.0.iter().rev() {
+            if over_soon() {
+                break;
+            }
             result = result * x.top() + factor * &bottom;
             bottom *= x.bottom();
         }
@@ -343,12 +359,16 @@ fn positive_roots(poly: &Poly, stop: &Stop) -> Result<Vec<Place>> {
     while let Some((factors, start, depth)) = open.pop() {
         stop.check_now()?;
         let place = |n: &BigInt| Point::new(n.clone(), bound - depth);
-        match between(&factors) {
+        let count = between(&factors);
+        stop.check_now()?;
+        match count {
             0 => continue,
             1 => {
                 let (low, high) = (place(&start), place(&(&start + 1)));
                 let edge = |point: &Point| poly.sign_at(&point.to_fraction()) == 0;
-                if !edge(&low) && !edge(&high) {
+                let is_inside = !edge(&low) && !edge(&high);
+                stop.check_now()?;
+                if is_inside {
                     found.push(Place::Between(low, high));
                     continue;
                 }
