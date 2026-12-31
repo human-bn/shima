@@ -1,9 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, describe, expect, test } from "vitest";
-import { launch, newFolder } from "./parts.mjs";
+import { launch, newFolder, smallDisk } from "./parts.mjs";
 import { server } from "./server.mjs";
 import { signer } from "./sign.mjs";
 
@@ -40,10 +39,8 @@ const saved = (name, content) => {
 
 describe.runIf(onMac)("the disk", () => {
   const full = () => {
-    const [folder, image] = [newFolder(), join(newFolder(), "small.dmg")];
-    execFileSync("hdiutil", ["create", "-size", "2m", "-fs", "HFS+", "-volname", "small", image], { stdio: "ignore" });
-    execFileSync("hdiutil", ["attach", image, "-nobrowse", "-mountpoint", folder], { stdio: "ignore" });
-    ends.push(() => execFileSync("hdiutil", ["detach", folder, "-force"], { stdio: ["ignore", "ignore", "inherit"] }));
+    const { folder, leave } = smallDisk(2);
+    ends.push(leave);
     return folder;
   };
   const fill = (folder) => {

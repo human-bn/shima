@@ -1,11 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, describe, expect, test } from "vitest";
-import { launch, newFolder } from "./parts.mjs";
+import { launch, newFolder, smallDisk } from "./parts.mjs";
 import { camera, facts as told, film, noise, parts, pdf, png, put, song, wav } from "./samples.mjs";
 
 const running = [];
@@ -522,11 +522,7 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
   test("a full disk pauses the work, and it goes on as soon as there is space (CR29, CR32)", async () => {
     const { program, drop, choose, start, over, words, until, results, use } = await converter();
     const from = newFolder();
-    const image = join(from, "disk.dmg");
-    const at = join(from, "disk");
-    mkdirSync(at);
-    execFileSync("hdiutil", ["create", "-size", "12m", "-fs", "HFS+", "-volname", "small", image], { stdio: "ignore" });
-    execFileSync("hdiutil", ["attach", image, "-nobrowse", "-mountpoint", at], { stdio: "ignore" });
+    const { folder: at, leave } = smallDisk(12);
     try {
       writeFileSync(join(at, "filler"), Buffer.alloc(8_500_000));
       await program.ask({ do: "save-to", folder: at });
@@ -546,7 +542,7 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
       expect(readdirSync(at)).toContain("a.tiff");
     } finally {
       await program.stop();
-      execFileSync("hdiutil", ["detach", at, "-force"], { stdio: ["ignore", "ignore", "inherit"] });
+      await leave();
     }
   }, 60000);
 });
