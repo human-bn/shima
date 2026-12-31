@@ -501,7 +501,19 @@ pub fn open_entrance(app: AppHandle) {
                 json!({ "pressed": true })
             }
             Request::Details { app: own, list } => show_details(&app, &own, list),
-            Request::Drag { paths, drop } => {
+            Request::Converting => {
+                let work = app.state::<std::sync::Arc<crate::convert::work::Work>>();
+                json!({ "facts": work.facts() })
+            }
+            Request::Drag {
+                paths: Some(paths),
+                always: true,
+                ..
+            } => {
+                super::converting::add(&app, paths);
+                json!({ "dragged": true })
+            }
+            Request::Drag { paths, drop, .. } => {
                 let position = tauri::PhysicalPosition::new(0.0, 0.0);
                 let event = match (paths, drop) {
                     (Some(paths), true) => tauri::DragDropEvent::Drop { paths, position },

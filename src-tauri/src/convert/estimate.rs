@@ -19,14 +19,14 @@ pub fn size(from: Kind, to: Kind, bytes: u64, pages: u32) -> u64 {
     // Photos are pressed much harder than a PNG or a TIFF can be.
     let is_pressed = matches!(from, Heic | Jpg | Webp | Gif);
     let share = match to {
-        Png if from == Heic => 2.0,
+        Png if from == Heic => 7.0,
         Png if from == Svg => 20.0,
-        Png if is_pressed => 3.0,
+        Png if is_pressed => 4.0,
         Png => 1.0,
-        Tiff if from == Heic => 7.0,
+        Tiff if from == Heic => 10.0,
         Tiff if is_pressed => 5.0,
         Tiff => 1.5,
-        Jpg | Pdf if from == Heic => 1.6,
+        Jpg | Pdf if from == Heic => 1.8,
         Heic => 1.5,
         Wav if matches!(from, Mp3 | M4a | Ogg | Aac) => 10.0,
         Wav if from == Flac => 2.0,
@@ -49,12 +49,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_guess_fits_the_boards() {
+    fn the_guess_fits_the_boards_and_real_files_cr15() {
         let of = |from, to, bytes, pages| size(from, to, bytes, pages) as f64;
         // ConvMany: 240 pages need about 1.3 GB.
         assert!((1.2e9..1.4e9).contains(&of(Kind::Pdf, Kind::Png, 40_000_000, 240)));
-        // FilmConv: 2.4 MB become 4.6 MB.
-        assert!((4.0e6..5.5e6).contains(&of(Kind::Heic, Kind::Png, 2_400_000, 1)));
+        // A photo with 12 megapixels had 3.3 MB, and 23.5 MB as a PNG.
+        assert!((2.0e7..2.6e7).contains(&of(Kind::Heic, Kind::Png, 3_300_000, 1)));
         assert_eq!(size(Kind::Mov, Kind::Mp4, 1_000, 1), 1_000);
         for from in Kind::ALL {
             for to in Kind::ALL {

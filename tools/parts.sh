@@ -1,0 +1,23 @@
+#!/bin/zsh
+# Builds everything that File Converter needs beside the program, and puts it into src-tauri/parts, where the
+# bundle takes it from.
+# Use: tools/parts.sh <arm64|x86_64|universal>
+set -e
+here=${0:A:h}
+out=$here/../src-tauri/parts
+archs=($1)
+[ $1 = universal ] && archs=(arm64 x86_64)
+work=$(mktemp -d)
+trap "rm -rf $work" EXIT
+mkdir -p $out
+for arch in $archs; do
+  $here/converter.sh $arch $work/$arch
+  target=${arch/arm64/aarch64}-apple-darwin
+  (cd $here/../src-tauri && cargo build -p converter --features program --release --locked --target $target)
+  cp $here/../src-tauri/target/$target/release/converter $work/$arch
+done
+for part in converter ffmpeg libpdfium.dylib; do
+  lipo -create $work/*/$part -output $out/$part
+  codesign --force --sign ${APPLE_SIGNING_IDENTITY:--} $out/$part
+done
+ls -l $out

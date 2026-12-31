@@ -12,6 +12,7 @@ use std::{
 };
 
 use converter::{
+    containers::is_stream_whole,
     kinds::Kind,
     message::{self, Failed, Message},
 };
@@ -931,6 +932,11 @@ impl Work {
         draft: &Draft,
     ) -> Result<PathBuf, Lost> {
         let unsupported = || Lost::Because(Now::Unsupported);
+        let mut reader = input;
+        if !is_stream_whole(from, &mut reader) {
+            return Err(Lost::Because(Now::Damaged));
+        }
+        let _ = io::Seek::seek(&mut reader, io::SeekFrom::Start(0));
         let first = |words: &[&str]| {
             words
                 .iter()

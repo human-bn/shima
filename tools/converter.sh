@@ -28,7 +28,10 @@ cp $work/webp/src/libwebp.a $work/webp/src/mux/libwebpmux.a $work/webp/sharpyuv/
 cp $work/webp/src/webp/*.h $own/include/webp
 for name in libwebp libwebpmux; do echo "Version: 1.6.0" > $own/lib/pkgconfig/$name.pc; done
 unpack vpx libvpx-1.17.0.tar.gz
-(cd $work/vpx && ./configure --target=$arch-darwin23-gcc --prefix=$own --disable-examples --disable-tools --disable-docs --disable-unit-tests --disable-vp8 --enable-vp9 --disable-vp9-decoder --enable-vp9-highbitdepth --enable-pic --disable-debug --enable-runtime-cpu-detect --extra-cflags="-mmacosx-version-min=14.0" > log 2>&1 && make -j$jobs >> log 2>&1 && make install >> log 2>&1) || { tail -40 $work/vpx/log; exit 1 }
+# Without an assembler, the encoder for Intel is only slower.
+target=$arch-darwin23-gcc
+[ $arch = x86_64 ] && ! which nasm > /dev/null && target=generic-gnu
+(cd $work/vpx && CC="clang -arch $arch" CXX="clang++ -arch $arch" ./configure --target=$target --prefix=$own --disable-examples --disable-tools --disable-docs --disable-unit-tests --disable-vp8 --enable-vp9 --disable-vp9-decoder --enable-vp9-highbitdepth --enable-pic --disable-debug --enable-runtime-cpu-detect --extra-cflags="-mmacosx-version-min=14.0" > log 2>&1 && make -j$jobs >> log 2>&1 && make install >> log 2>&1) || { tail -40 $work/vpx/log; exit 1 }
 
 # A stand-in for the program pkg-config, which this computer need not have.
 cat > $work/pkg-config <<P

@@ -21,6 +21,8 @@ pub struct Stream {
     pub language: Option<String>,
     /// How each sample or pixel is stored, such as “s16” or “yuv420p10le”.
     pub form: String,
+    /// How many samples of the sound there are in a second.
+    pub rate: u32,
 }
 
 /// What FFmpeg tells about a file before it does anything.
@@ -52,6 +54,9 @@ fn stream(line: &str) -> Option<Stream> {
         .rsplit_once('(')
         .map(|(_, own)| own.trim_end_matches(')').to_owned());
     let (is, facts) = facts.split_once(": ")?;
+    let rate = facts
+        .split(", ")
+        .find_map(|part| part.strip_suffix(" Hz")?.parse().ok());
     let mut parts = facts.split(", ");
     let codec = parts.next()?.split(' ').next()?.to_owned();
     let is = match is {
@@ -71,6 +76,7 @@ fn stream(line: &str) -> Option<Stream> {
         codec,
         language: language.filter(|own| own != "und" && own.len() == 3),
         form,
+        rate: rate.unwrap_or(0),
     })
 }
 
@@ -114,8 +120,17 @@ impl Order {
         self.say(&["-map", &format!("0:{}", stream.number)]);
     }
 
-    fn sound(&mut self, codec: &str) {
-        self.say(&["-c:a", codec, "-b:a", SOUND]);
+    fn sound(&mut self, codec: &str, sound: Option<&Stream>) {
+        self.say(&["-c:a", codec]);
+        // The fifth quality of Vorbis means the same number of bits, and it also fits slow recordings.
+        self.say(if codec == "libvorbis" {
+            &["-q:a", "5"]
+        } else {
+            &["-b:a", SOUND]
+        });
+        if sound.is_some_and(|sound| sound.rate > 48_000) {
+            self.say(&["-ar", "48000"]);
+        }
     }
 
     /// The colors and the size that every player can show.
@@ -198,9 +213,9 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
                 Wav => order.say(&["-c:a", plain_sound(&sound.form)]),
                 Flac => order.say(&["-c:a", "flac"]),
                 Ogg if sound.codec == "vorbis" => order.say(&["-c:a", "copy"]),
-                Ogg => order.sound("libvorbis"),
+                Ogg => order.sound("libvorbis", Some(sound)),
                 _ if sound.codec == "aac" => order.say(&["-c:a", "copy"]),
-                _ => order.sound("aac_at"),
+                _ => order.sound("aac_at", Some(sound)),
             }
             if let (M4a | Flac, Some(cover)) = (to, facts.first(Is::Cover))
                 && ["mjpeg", "png"].contains(&&*cover.codec)
@@ -241,7 +256,7 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
             if sound.codec == "aac" {
                 order.say(&["-c:a", "copy"])
             } else {
-                order.sound("aac_at")
+                order.sound("aac_at", Some(sound))
             }
             "mp4"
         }
@@ -262,7 +277,7 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
                     if is_copied(sound, &["vorbis", "opus"]) {
                         order.say(&["-c:a", "copy"])
                     } else {
-                        order.sound("libvorbis")
+                        order.sound("libvorbis", sound)
                     }
                 }
                 _ => {
@@ -277,7 +292,7 @@ pub fn order(from: Kind, to: Kind, facts: &Facts, threads: usize) -> Option<Vec<
                     if is_copied(sound, &["aac", "mp3", "alac"]) {
                         order.say(&["-c:a", "copy"])
                     } else {
-                        order.sound("aac_at")
+                        order.sound("aac_at", sound)
                     }
                     order.say(&["-movflags", "+faststart"]);
                 }
@@ -434,7 +449,9 @@ At least one output file must be specified";
         let words = |to| order(Kind::Flac, to, &song, 7).unwrap().join(" ");
         assert!(words(Kind::Wav).contains("-c:a pcm_s24le"));
         let m4a = words(Kind::M4a);
-        assert!(m4a.contains("aac_at -b:a 160k -map 0:1 -c:v copy -disposition:v:0 attached_pic"));
+        assert!(m4a.contains(
+            "aac_at -b:a 160k -ar 48000 -map 0:1 -c:v copy -disposition:v:0 attached_pic"
+        ));
         assert!(
             m4a.contains("-metadata artist=A band -metadata track=3/12")
                 && !m4a.contains("somebody")

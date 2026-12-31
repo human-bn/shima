@@ -5,11 +5,14 @@ use serde::Deserialize;
 /// The words that the system part draws by itself. They stand in the same file as those of the page.
 #[derive(Deserialize)]
 pub struct Texts {
+    #[cfg(target_os = "macos")]
     pub cancel: String,
+    #[cfg(target_os = "macos")]
     pub select: Select,
     pub files: Files,
 }
 
+#[cfg(target_os = "macos")]
 #[derive(Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct Select {
@@ -41,9 +44,15 @@ pub static TEXTS: LazyLock<Texts> = LazyLock::new(|| {
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn the_words_of_the_layer_are_there_jr2_jr5() {
         assert_eq!(TEXTS.select.hint, "Drag to select");
         assert!(TEXTS.select.display_size.contains("{number}"));
+    }
+
+    #[test]
+    fn the_words_for_the_panel_are_there_a55() {
+        assert!(TEXTS.files.runs.contains("{done}") && TEXTS.files.done.contains("{count}"));
     }
 }

@@ -48,7 +48,12 @@ pub enum Request {
         paths: Option<Vec<std::path::PathBuf>>,
         #[serde(default)]
         drop: bool,
+        /// Also if File Converter is not on display.
+        #[serde(default)]
+        always: bool,
     },
+    /// The files, the work and its results.
+    Converting,
     /// The folder that the user would have chosen for the results.
     SaveTo {
         folder: std::path::PathBuf,

@@ -1,5 +1,7 @@
 //! Puts a color profile and the kept details into a finished picture, and takes everything else out.
 
+use std::io::{self, Read, Seek, SeekFrom};
+
 use crate::kinds::Kind;
 
 /// Whether a file reaches its own end. macOS draws the first half of a cut photo without a word.
@@ -12,35 +14,88 @@ pub fn is_whole(kind: Kind, file: &[u8]) -> bool {
             .is_some(),
         Kind::Png => {
             let mut at = 8;
-            while let Some(size) = long(at).map(u32::from_be_bytes) {
-                if file.get(at + 4..at + 8) == Some(b"IEND") {
+            while let Some(size) = long(at).map(|size| u32::from_be_bytes(size) as usize) {
+                let name = at + 4;
+                let part = name
+                    .checked_add(size + 4)
+                    .and_then(|end| file.get(name..end));
+                // Every part has a checksum of its own.
+                let (Some(part), Some(sum)) = (part, long(at + 8 + size)) else {
+                    return false;
+                };
+                let is_needed = part[0].is_ascii_uppercase();
+                if is_needed && checksum(part) != u32::from_be_bytes(sum) {
+                    return false;
+                }
+                if part.starts_with(b"IEND") {
                     return true;
                 }
-                at += size as usize + 12;
+                at += size + 12;
             }
             false
         }
         Kind::Gif => file.iter().rev().find(|byte| **byte != 0) == Some(&0x3b),
         Kind::Webp => fits(long(4).map(|size| u64::from(u32::from_le_bytes(size)) + 8)),
         Kind::Bmp => fits(long(2).map(|size| u32::from_le_bytes(size).into())),
-        Kind::Heic => {
+        Kind::Heic => is_stream_whole(kind, &mut io::Cursor::new(file)),
+        _ => true,
+    }
+}
+
+/// The checksum of the parts of a PNG.
+fn checksum(bytes: &[u8]) -> u32 {
+    let mut sum = u32::MAX;
+    for byte in bytes {
+        sum ^= u32::from(*byte);
+        for _ in 0..8 {
+            sum = if sum & 1 == 1 {
+                0xedb8_8320 ^ (sum >> 1)
+            } else {
+                sum >> 1
+            };
+        }
+    }
+    !sum
+}
+
+/// The same for sound and videos, which are too long to be read as a whole. Only the lengths that they
+/// state themselves are compared.
+pub fn is_stream_whole(kind: Kind, file: &mut (impl Read + Seek)) -> bool {
+    let Ok(length) = file.seek(SeekFrom::End(0)) else {
+        return false;
+    };
+    let mut head = |at: u64| {
+        let mut head = [0; 16];
+        file.seek(SeekFrom::Start(at)).ok()?;
+        let mut read = 0;
+        while let Ok(more @ 1..) = file.read(&mut head[read..]) {
+            read += more;
+        }
+        (read >= 8).then_some(head)
+    };
+    match kind {
+        Kind::Wav | Kind::Avi => head(0).is_some_and(|head| {
+            let size = u32::from_le_bytes([head[4], head[5], head[6], head[7]]);
+            // A recording that was written into a pipe does not know its length.
+            matches!(size, 0 | u32::MAX) || u64::from(size) <= length
+        }),
+        Kind::Heic | Kind::Mp4 | Kind::Mov | Kind::M4a => {
             let mut at = 0;
-            while at < file.len() {
-                let size = long(at).map(u32::from_be_bytes);
-                let size = match size {
-                    Some(0) => return true,
-                    Some(1) => file
-                        .get(at + 8..)
-                        .and_then(<[u8]>::first_chunk)
-                        .map(|size| u64::from_be_bytes(*size)),
-                    size => size.map(u64::from),
-                };
-                let Some(size) = size.filter(|size| *size >= 8) else {
+            while at < length {
+                let Some(head) = head(at) else {
                     return false;
                 };
-                at = at.saturating_add(size as usize);
+                let size = match u32::from_be_bytes([head[0], head[1], head[2], head[3]]) {
+                    0 => return true,
+                    1 => u64::from_be_bytes(*head[8..].first_chunk().unwrap_or(&[0; 8])),
+                    size => size.into(),
+                };
+                if size < 8 {
+                    return false;
+                }
+                at = at.saturating_add(size);
             }
-            at == file.len()
+            at == length
         }
         _ => true,
     }
@@ -261,7 +316,7 @@ mod tests {
 
     #[test]
     fn a_file_that_ends_too_early_is_noticed_cr25() {
-        let png = b"\x89PNG\r\n\x1a\n\0\0\0\x01IDATx....\0\0\0\0IEND....".to_vec();
+        let png = b"\x89PNG\r\n\x1a\n\0\0\0\0IEND\xae\x42\x60\x82".to_vec();
         let heic = b"\0\0\0\x0cftypheic\0\0\0\x0bmdatabc".to_vec();
         let mut webp = b"RIFF\x08\0\0\0WEBPabcd".to_vec();
         let mut bmp = b"BM\x0a\0\0\0abcd".to_vec();
@@ -282,6 +337,18 @@ mod tests {
                 let _ = is_whole(kind, &file[..length]);
             }
         }
+    }
+
+    #[test]
+    fn a_long_file_is_only_read_where_it_states_its_length_cr25() {
+        let whole = |kind, file: &[u8]| is_stream_whole(kind, &mut io::Cursor::new(file));
+        let film = b"\0\0\0\x0cftypisom\0\0\0\x01mdat\0\0\0\0\0\0\0\x12xy\0\0\0\x08moov";
+        assert!(whole(Kind::Mp4, film));
+        assert!(!whole(Kind::Mp4, &film[..film.len() - 3]));
+        assert!(!whole(Kind::Mp4, &film[..20]));
+        assert!(whole(Kind::Wav, b"RIFF\x08\0\0\0WAVEabcd"));
+        assert!(!whole(Kind::Wav, b"RIFF\x18\0\0\0WAVEabcd"));
+        assert!(whole(Kind::Wav, b"RIFF\xff\xff\xff\xffWAVEabcd"));
     }
 
     #[test]

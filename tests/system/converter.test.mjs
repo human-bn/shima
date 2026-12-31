@@ -13,7 +13,8 @@ afterEach(async () => {
 });
 
 async function converter(folder = newFolder(), settings = {}) {
-  const one = await launch({ TEST_CHAT: "1", TEST_PARTS: parts, ...settings }, folder);
+  // Inside of its bundle, the program finds its parts by itself.
+  const one = await launch({ TEST_CHAT: "1", TEST_PARTS: process.env.TEST_BUNDLED ? undefined : parts, ...settings }, folder);
   running.push(one.program);
   const { program, use, words, texts, until, open } = one;
   await open();

@@ -30,7 +30,6 @@ mod shell;
 mod single;
 mod sixtyfour;
 mod store;
-#[cfg(target_os = "macos")]
 mod texts;
 mod updates;
 #[cfg(windows)]
