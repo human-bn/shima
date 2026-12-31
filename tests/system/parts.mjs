@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -61,3 +62,6 @@ async function pick(use, words, of, text) {
   if (at < 0) throw new Error(`there is no ${text} in ${of}`);
   await use({ click: of, at }, { wait: 60 });
 }
+
+/** What lies in the clipboard. On macOS, a test has one of its own. */
+export const copiedOf = async (program) => (process.platform === "win32" ? execFileSync("powershell", ["Get-Clipboard -Raw"]).toString().replaceAll("\r\n", "\n").trimEnd() : (await program.ask({ do: "copied" })).text);
