@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, expect, test } from "vitest";
-import { launch, newFolder } from "./parts.mjs";
+import { copiedOf, launch, newFolder } from "./parts.mjs";
 import { provider } from "./provider.mjs";
 
 const running = [];
@@ -171,7 +171,7 @@ test("a silent server and a lost connection are noticed, and nothing is repeated
 
 test("without a key, nobody is asked", async () => {
   const { server, ask, folder, until, failed } = await juno(({ end }) => end());
-  writeFileSync(join(folder, "keys", "claude"), "two words\r\nx-evil: 1");
+  writeFileSync(join(folder, "keys", process.platform === "win32" ? "claude.key" : "claude"), "two words\r\nx-evil: 1");
   await ask("Where?");
   await until(failed, ["API key rejected"]);
   expect(server.asked()).toEqual([]);
@@ -225,7 +225,7 @@ test("Copy gives the Markdown, and Retry deletes everything after its answer (JR
     await ask(question);
     await over();
   }
-  const copied = async () => (await program.ask({ do: "copied" })).text;
+  const copied = () => copiedOf(program);
   await use({ click: '.said-model [aria-label="Copy"]', at: 1 });
   await until(copied, `Answer **2**\n\n${code}`);
   await use({ click: '[aria-label="Copy code"]', at: 0 });
@@ -332,6 +332,8 @@ test("the spaces of the chat are always the same, also under the pointer (JR41, 
   expect(space(bubbles[2], failed)).toBe(32);
   expect(space(failed, bubbles[3])).toBe(32);
   expect(space(bubbles[3], replies[2])).toBe(32);
+  // Only macOS lets a test move the pointer.
+  if (process.platform !== "darwin") return;
   const { layout } = await program.ask({ do: "layout" });
   const tools = async () => (await texts(".said-model .message-tools")).at(-1).opacity;
   // The pointer of the computer can lie on the answer already, and it has to come from outside.
