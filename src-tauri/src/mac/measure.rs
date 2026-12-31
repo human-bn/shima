@@ -19,8 +19,8 @@ use objc2_core_foundation::{
 use objc2_core_graphics::{
     CGDataProvider, CGDisplayBounds, CGError, CGGetActiveDisplayList, CGImage,
     CGRectMakeWithDictionaryRepresentation, CGShieldingWindowLevel, CGWindowImageOption,
-    CGWindowListCopyWindowInfo, CGWindowListCreateImage, CGWindowListCreateImageFromArray,
-    CGWindowListOption,
+    CGWindowLevelForKey, CGWindowLevelKey, CGWindowListCopyWindowInfo, CGWindowListCreateImage,
+    CGWindowListCreateImageFromArray, CGWindowListOption,
 };
 use objc2_foundation::{NSDictionary, NSPoint, NSString};
 
@@ -163,6 +163,8 @@ struct Listed {
     cover: bool,
     /// Whether it belongs to the window server itself.
     system: bool,
+    /// Whether it is the pointer. A computer without its own graphics draws it as a window.
+    pointer: bool,
     alpha: f64,
     place: Area,
 }
@@ -176,7 +178,7 @@ fn is_certain(windows: &[Listed], covers: &[i64], displays: &[Area]) -> bool {
             .iter()
             .take_while(|window| !(is_cover(window) && window.place == *display));
         let count = above.clone().count();
-        above.all(|window| window.own)
+        above.all(|window| window.own || window.pointer)
             && windows
                 .get(count)
                 .is_some_and(|window| window.own && window.alpha >= 1.0)
@@ -221,7 +223,7 @@ fn is_hidden(windows: &[Listed], displays: &[Area]) -> bool {
         let first = windows
             .iter()
             .filter(|window| touches(&window.place, display))
-            .find(|window| !window.own && !is_recording_sign(window, display));
+            .find(|window| !window.own && !window.pointer && !is_recording_sign(window, display));
         first.is_some_and(|window| window.cover && window.alpha >= 1.0 && window.place == *display)
     };
     !displays.is_empty() && displays.iter().all(hides)
@@ -238,7 +240,7 @@ pub fn above() -> Vec<(String, f64, f64)> {
     windows
         .into_iter()
         .take_while(|(window, _)| !window.cover)
-        .filter(|(window, _)| !window.own)
+        .filter(|(window, _)| !window.own && !window.pointer)
         .map(|(window, name)| (name, window.place.width, window.place.height))
         .collect()
 }
@@ -253,6 +255,7 @@ fn read_windows<T>(make: impl Fn(Listed, String) -> T) -> Option<Vec<T>> {
         unsafe { CFRetained::cast_unchecked(all) };
     let own = i64::from(std::process::id());
     let trusted = COVER.load(Ordering::Acquire);
+    let pointer = f64::from(CGWindowLevelForKey(CGWindowLevelKey::CursorWindowLevelKey));
     all.iter()
         .map(|window| {
             let value = |name: &str| window.get(&CFString::from_str(name));
@@ -264,11 +267,13 @@ fn read_windows<T>(make: impl Fn(Listed, String) -> T) -> Option<Vec<T>> {
             let owner = number("kCGWindowOwnerPID")? as i64;
             let name = value("kCGWindowOwnerName")
                 .and_then(|name| Some(name.downcast_ref::<CFString>()?.to_string()));
+            let is_system = name.as_deref() == Some("Window Server");
             let known = Listed {
                 number: number("kCGWindowNumber")? as i64,
                 own: owner == own,
                 cover: owner == trusted,
-                system: name.as_deref() == Some("Window Server"),
+                system: is_system,
+                pointer: is_system && number("kCGWindowLayer") == Some(pointer),
                 alpha: number("kCGWindowAlpha")?,
                 place: Area::new(
                     rect.origin.x,
@@ -396,6 +401,7 @@ mod tests {
             own,
             cover: false,
             system: false,
+            pointer: false,
             alpha: 1.0,
             place,
         };
@@ -448,6 +454,7 @@ mod tests {
             own: false,
             cover: false,
             system: false,
+            pointer: false,
             alpha: 1.0,
             place,
         };
@@ -472,6 +479,13 @@ mod tests {
             &[own, cover(second), cover(first), note],
             &[first, second]
         ));
+        let pointer = Listed {
+            system: true,
+            pointer: true,
+            ..plain(Area::new(700.0, 400.0, 22.0, 22.0))
+        };
+        assert!(is_hidden(&[pointer, own, cover(first), note], &[first]));
+        assert!(!is_hidden(&[pointer, note, cover(first)], &[first]));
         assert!(!is_hidden(&[own, note, cover(first)], &[first]));
         assert!(!is_hidden(&[own, cover(first)], &[first, second]));
         assert!(!is_hidden(

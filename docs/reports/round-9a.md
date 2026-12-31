@@ -70,6 +70,8 @@ Without internet, the message box is not off yet. This belongs to JR26 in round 
 
 7. **Windows noticed a silent connection too late,** after 1.5 seconds instead of 0.4 in the test, because it measures its own waiting time only coarsely. The program now watches the time itself. GitHub found this.
 
+8. **On Windows, the chat could not be reached,** because the program showed the setup, which ends only since round 10. GitHub found this too.
+
 ## Changed tests
 
 | Test | Old | New | Reason |
