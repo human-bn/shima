@@ -12,19 +12,60 @@ JR23 to JR25, JR44, JR45, JR50 to JR56, A16 and A46, JR58 again with saved chats
 - **While an answer arrives,** the program itself writes it once a second, not the page. So it is also saved while the program is closed and the page sleeps.
 - **After Quit or a crash,** the chat opens again with the words that had arrived, and says “Response interrupted”.
 
-@@TESTS@@
+## Tests
 
-@@NUMBERS@@
+| Kind | Result |
+| --- | --- |
+| Page tests | @@PAGE@@ |
+| Rust tests of the program | @@RUST@@ |
+| All window tests, release version | 215 of 223 pass, and one more exists only for Windows. Five need the keys Option Shift S, which your open Shima holds. Two test the public version, which is built only at the hand-over. |
+| Window tests of the chats | 13 of 13 |
+| Windows | The code is checked for Windows without a warning. |
 
-@@BOARDS@@
+Every forced stop was tried at three moments: while the answer waits, while it searches, and while it writes. Nothing was lost except the words that had not arrived yet.
+
+## Numbers
+
+| Subject | Value | Round 9a |
+| --- | --- | --- |
+@@TIMES@@
+| Memory, never opened | 79 MB | 77 MB |
+| Memory, open, 12 long answers with 240 formulas | 304 MB | 331 MB |
+| Memory, closed again for 80 seconds | 109 MB | 108 MB |
+| Next opening after that | 14 ms | 16 ms |
+| Searching the texts of 1,000 chats | 56 ms, without optimizing | |
+| Reading the list of 1,000 chats | 42 ms, without optimizing | |
+| Size of the program file | 11,833,248 bytes | 11,237,504 bytes |
+
+## Boards
+
+Every part of nine boards was measured against the program. All positions, sizes, colors and texts agree within one point. The preview draws no glass, so the backgrounds differ.
+
+![Questions that wait](round-9c-boards-1.png)
+
+![Editing, an interrupted answer, deleting and renaming](round-9c-boards-2.png)
+
+![Copying a temporary chat](round-9c-boards-3.png)
 
 ## Failures
 
-@@OPEN@@
+Nothing is open that the tests of this round can see. These faults were found and repaired:
+
+1. **Esc closed the menu of chats instead of the question above it.** After Esc on “Delete this chat?”, the menu was gone too. A prompt now always comes first.
+2. **A deleted chat stood in the menu a moment longer,** and it could come back, because the list was read before the file was gone.
+3. **A name from the lightest model did not appear** until the chat was opened again.
+4. **The mode Box was switched off again** a moment after the opening, because the old selections were cleared too late.
+5. In my tests: two compared more than they meant to.
 
 ## Changed tests
 
-@@CHANGED@@
+| Test | Old | New | Reason |
+| --- | --- | --- | --- |
+| Page test: a chat has the name of its first selection or of its question, and forgets its pictures | A new chat deletes the old one with its pictures | The old chat is saved, and only a temporary one is deleted | This round saves chats (JR54) |
+| Page tests of asking | Messages have the numbers 1, 2, 3 | The numbers follow the clock, and the tests ask for them | A number must stay different from those of saved chats after a new start |
+| Page tests of asking | The request holds the question | It also names the chat, and whether it is temporary | The program saves the answer while it arrives (A16) |
+
+No window test of an earlier round was changed. Some of their shared parts moved into a file of their own.
 
 ## Decisions of mine
 

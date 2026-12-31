@@ -66,6 +66,9 @@ jobs:
         working-directory: src-tauri
       - run: npm run tauri build -- --target ${{ matrix.target }} --no-bundle --features test-entrance
       - run: mkdir -p out/test out/public && cp "$OUT/${{ matrix.file }}" out/test/
+      - if: runner.os == 'macOS'
+        name: Keep the search of macOS away from the new disk image
+        run: sudo mdutil -a -i off
       - run: npm run tauri build -- --target ${{ matrix.target }} --bundles ${{ matrix.bundle }}
       - run: cp "$OUT/${{ matrix.file }}" out/public/ && cp -R "$OUT/bundle" out/bundle
       - if: runner.os == 'macOS'
