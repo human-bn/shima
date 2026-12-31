@@ -86,7 +86,14 @@ test("the speed changes every movement, and Instant has none", async () => {
   await settings();
   const time = async () => (await program.ask({ do: "trial", order: { trial: "speed" } })).large;
   expect(await time()).toBe("160ms");
+  const rests = async () => {
+    const [before] = await texts(".speed-thumb");
+    await use({ wait: 50 });
+    return (await texts(".speed-thumb"))[0].x === before.x;
+  };
   for (const [by, large, name] of [[-400, "320ms", "Slow"], [65, "240ms", "Medium"], [400, "0ms", "Instant"]]) {
+    // The way of the pointer counts from the thumb, which moves softly to its place.
+    await until(rests, true);
     await use({ drag: ".speed-thumb", by: [by, 0] });
     await until(time, large);
     await until(async () => (await texts(".speed-name .fade-holder > span:last-child"))[0].text, name);
@@ -297,7 +304,7 @@ test("labels stand beside the pointer and inside the window, with the texts of T
     ['[aria-label="Redo"]', `Redo · ${keys[1]}`],
     [".graph-icon", "Show in graph"],
     [".answer", "Copy"],
-    [".line .delete", "Delete"],
+    [".line-delete", "Delete"],
   ];
   const [frame] = await texts(".window");
   for (const [part, text] of wanted) {

@@ -69,7 +69,11 @@ I compared the chat, the row of modes, the tip and the two messages about the pe
 
 **Open: five tests beside your own Shima.** They need the keys Option Shift S, which your open program holds: A59, A73, A74, A92 and the first test of the start. On GitHub, no other Shima is running, and they pass there.
 
-**Open: GitHub.** Windows passed completely once. In the next run, the right-click panel did not close in one of seven rounds. I suspect that another window of that computer took the focus, because this closes the panel on Windows, and the next click then opens it again. I could not prove it. On a very slow virtual Mac, one picture of a hundred and thirty never came. The tests now say the reason of a missing picture, and the next run will show it.
+**GitHub.** I read every run until each failure had a reason.
+
+- **Windows:** The right-click panel did not close in one of seven rounds. The page tells that it rests, and the program hid its window a moment later without looking whether the panel had opened in between. This is a fault of the program. It now looks at the last moment. I found it in the code and could not repeat it here. The next run of Windows passed also without this repair, so it only happens now and then.
+- **macOS, pictures:** On the virtual Macs, some window lies above the background of the tests from time to time. The guard of your screen then refuses the picture, and the test fails. The program itself is not at fault. The refusal now tells the size of that window, without its name, so that the next run shows what it is.
+- **Open, Intel Mac, once:** Stop during the median of 9,999 numbers needed 5.5 ms, and the limit is 5 ms (MR28). Here it needs 0.2 ms, and 0.5 ms with a program for Intel. I do not know the reason yet. The runs on GitHub now always print these times.
 
 All other failures are repaired. The real window showed the first five, and no other test could see them.
 
@@ -97,6 +101,8 @@ All other failures are repaired. The real window showed the first five, and no o
 | An app gets only what it stated (A86) | "capture" was the example of a request that is not built | "send-request" is the example, and "capture" is tested with a right and a wrong mode | This round builds "capture" |
 | Every change applies at once and is saved (A68) | The first press turns "Open at login" off | The first press turns it on, the second off | Your order: off by default |
 | Every change is saved, in the program part (A68) | Saves "Open at login" as off | Saves it as on | Off is now the first value, so saving it would prove nothing |
+| The program starts, loads its page and quits (A96, A104) | The whole test may last 5 seconds | It may last 60 seconds | It waits up to 20 seconds inside for a slow computer, so its own limit ended it too early |
+| The speed changes every movement | Drags the thumb of the slider at once | Drags it after it rests | The way of the pointer counts from the thumb, and on a slow Mac the thumb was still moving |
 
 ## Decisions of mine
 

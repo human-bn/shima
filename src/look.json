@@ -582,7 +582,7 @@
     "key-dot-gap": "1.5px",
     "code-font": "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",
     "bubble-most": "80%",
-    "formula-fraction": "0.84em",
-    "formula-line": 1.15
+    "chat-fraction": "0.84em",
+    "chat-formula-line": 1.15
   }
 }

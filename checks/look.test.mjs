@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { css } from "../tools/look.mjs";
 import { files, json, text as read } from "./read.mjs";
 
 const look = json("src/look.json");
@@ -20,6 +21,12 @@ function written(text) {
   const tone = share[1] === "white" ? 255 : 0;
   return `rgba(${tone}, ${tone}, ${tone}, ${Number(share[2]) / 100})`;
 }
+
+test("no value of the look takes the name of another one", () => {
+  const names = [...css(look).split("\n")[0].matchAll(/(--[\w-]+): /g)].map(([, name]) => name);
+  expect(names.length).toBeGreaterThan(200);
+  expect(names.filter((name, at) => names.indexOf(name) !== at)).toEqual([]);
+});
 
 test("every color is the one in the table of the plan (SR1)", () => {
   const rows = section("Colors").split("\n").filter((line) => /^\| [a-z]/.test(line)).map(cells);

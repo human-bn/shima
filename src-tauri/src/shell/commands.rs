@@ -89,10 +89,13 @@ pub fn closed(app: AppHandle, run: u64) {
 
 /// The page has cleaned up after the program was closed.
 #[tauri::command]
-pub fn swept(app: AppHandle, program: State<Program>, run: u64) {
-    if !program.is_open() && run == program.run.load(Ordering::Acquire) {
-        on_main(&app, system::swept);
-    }
+pub fn swept(app: AppHandle, run: u64) {
+    on_main(&app, move |app| {
+        let program = app.state::<Program>();
+        if !program.is_open() && run == program.run.load(Ordering::Acquire) {
+            system::swept(app);
+        }
+    });
 }
 
 /// The page tells what only it knows, and then it starts anew.
@@ -101,20 +104,23 @@ pub fn handed_over(app: AppHandle, kept: String) {
     on_main(&app, |app| renew::handed_over(app, kept));
 }
 
+/// The page has nothing more to show. A click can open the panel until this runs, so it is asked here.
 #[tauri::command]
-pub fn rested(app: AppHandle, program: State<Program>, run: u64) {
-    let tray = program.tray.load(Ordering::Acquire);
-    if !program.is_open() && !tray && run == program.run.load(Ordering::Acquire) {
-        on_main(&app, |app| {
-            system::rest(app);
-            let first = !app.state::<Program>().ready.swap(true, Ordering::AcqRel);
-            if first {
-                open_first(app);
-            }
-            care::remind(app);
-            renew::rested(app);
-        });
-    }
+pub fn rested(app: AppHandle, run: u64) {
+    on_main(&app, move |app| {
+        let program = app.state::<Program>();
+        let tray = program.tray.load(Ordering::Acquire);
+        if program.is_open() || tray || run != program.run.load(Ordering::Acquire) {
+            return;
+        }
+        system::rest(app);
+        let first = !program.ready.swap(true, Ordering::AcqRel);
+        if first {
+            open_first(app);
+        }
+        care::remind(app);
+        renew::rested(app);
+    });
 }
 
 #[tauri::command]
