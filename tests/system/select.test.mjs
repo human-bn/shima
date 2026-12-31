@@ -209,7 +209,7 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
   }, 60000);
 
   test("one click takes the display under the pointer, at most 1,568 pixels long (JR5, JR15)", async () => {
-    const { use, mouse, until, mode, layer, cards, picture, words, scale: pixels } = await juno();
+    const { program, use, mouse, until, mode, layer, cards, picture, words, scale: pixels } = await juno();
     await use({ click: '.mode[aria-label="Screen"]' });
     await until(mode, "screen");
     await mouse("move", 300, 500);
