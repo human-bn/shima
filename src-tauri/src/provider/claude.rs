@@ -340,7 +340,7 @@ mod tests {
     }
 
     #[test]
-    fn earlier_messages_are_sent_in_exactly_the_same_form_jr27() {
+    fn earlier_messages_are_sent_in_exactly_the_same_form_jr27_jr28() {
         let mut question = says(From::User, "Where is it? \"ä\" \n $x$");
         question.pictures = vec![picture(536)];
         let first = chat(vec![question]);

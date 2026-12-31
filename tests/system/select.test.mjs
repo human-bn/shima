@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { footprint } from "../measure/processes.mjs";
 import { launch, newFolder } from "./parts.mjs";
+import { provider } from "./provider.mjs";
 
 /** The cover shows squares of 60 points. Their color tells their place. */
 const square = (x, y) => [Math.floor(x / 60) % 8, Math.floor(y / 60) % 8].map((part) => (part * 255) / 8);
@@ -33,9 +34,8 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
   afterEach(end);
 
   /** Juno, open, with a cover over everything of the user. Without the proof of it, no picture is taken. */
-  async function juno(own = {}, settings = {}, ...shows) {
+  async function juno(own = {}, settings = {}, folder = newFolder(), ...shows) {
     await end();
-    const folder = newFolder();
     writeFileSync(join(folder, "settings.json"), JSON.stringify({ form: 1, content: { theme: "dark", own: { juno: own } } }));
     const cover = spawn(helper, ["Titration curve", ...shows], { stdio: ["pipe", "pipe", "ignore"] });
     covers.push(cover);
@@ -176,7 +176,7 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
   }, 60000);
 
   test("an area that the system blacks out is used as it is (JR19)", async () => {
-    const { draw, until, cards, picture, scale } = await juno({}, {}, "film");
+    const { draw, until, cards, picture, scale } = await juno({}, {}, newFolder(), "film");
     await draw([320, 320], [560, 500]);
     await until(async () => (await cards()).length, 1);
     const { width, height, colors } = await picture((await cards())[0], [[10, 10], [120 * scale, 90 * scale], [235 * scale, 175 * scale]]);
@@ -379,4 +379,33 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
     const own = JSON.parse(readFileSync(join(folder, "settings.json"), "utf8")).content.own.juno;
     expect(own).toEqual({ "auto-upload": false, "keep-mode": true });
   }, 60000);
+
+  test("a selection is sent as a picture with its question, and later in exactly the same form (JR16, JR27)", async () => {
+    const server = await provider(async ({ text, end }) => {
+      text("At 25 mL.");
+      end();
+    });
+    try {
+      const folder = newFolder();
+      writeFileSync(join(folder, "claude-key.txt"), "sk-ant-only-a-test");
+      const { draw, until, cards, use, words } = await juno({}, { TEST_PROVIDER: server.address }, folder);
+      await draw([200, 300], [500, 420]);
+      await until(async () => (await cards()).length, 1);
+      const box = ".message-line textarea";
+      await use({ click: box }, { press: "Enter" });
+      await until(() => words(".reply"), ["At 25 mL."], 10000);
+      await use({ click: box }, { value: "And why?", into: box }, { press: "Enter" });
+      await until(() => server.asked().length, 2);
+      const [first, second] = server.asked().map(({ body }) => body.messages);
+      expect(second[0]).toEqual(first[0]);
+      expect(first[0].content.at(-1)).toEqual({ type: "text", text: "Explain this step by step." });
+      const { type, source } = first[0].content[0];
+      expect([type, source.type, source.media_type]).toEqual(["image", "base64", "image/webp"]);
+      const file = Buffer.from(source.data, "base64");
+      expect([file.toString("latin1", 0, 4), file.toString("latin1", 8, 12)]).toEqual(["RIFF", "WEBP"]);
+    } finally {
+      server.end();
+    }
+  }, 60000);
+
 });

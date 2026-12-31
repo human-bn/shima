@@ -276,3 +276,80 @@ test("an opening during an answer shows that answer", async () => {
   expect(await words(".bubble")).toEqual(["Where?"]);
   await until(said, ["Still writing"]);
 }, 60000);
+
+test("the box grows to six lines and then scrolls, and Shift Return adds a line (JR21)", async () => {
+  const { server, use, texts } = await juno(async ({ text, end }) => {
+    text("Yes.");
+    end();
+  });
+  const height = async () => (await texts(".message-line"))[0].height;
+  expect(await height()).toBe(20);
+  await use({ click: box }, { value: "one", into: box }, { press: "Enter", with: { shiftKey: true } }, { wait: 250 });
+  expect(server.asked()).toEqual([]);
+  expect(await height()).toBe(40);
+  for (const [lines, wanted] of [[2, 40], [6, 120], [7, 120], [20, 120]]) {
+    const text = Array.from({ length: lines }, (_, line) => `line ${line + 1}`).join("\n");
+    await use({ value: text, into: box }, { wait: 250 });
+    expect([lines, await height()]).toEqual([lines, wanted]);
+    const [{ top, below }] = await use({ look: "scroll", of: box });
+    expect(top + below).toBeGreaterThanOrEqual((lines - 6) * 20 - 1);
+    if (lines <= 6) expect(top + below).toBeLessThanOrEqual(1);
+  }
+  await use({ press: "Enter" });
+  await expect.poll(() => server.asked().length).toBe(1);
+  await pause(250);
+  expect(server.asked()[0].body.messages[0].content[0].text.split("\n")).toHaveLength(20);
+  expect(await height()).toBe(20);
+}, 60000);
+
+test("the spaces of the chat are always the same, also under the pointer (JR41, JR68)", async () => {
+  const answers = [
+    ({ text, end }) => (text("At **25 mL**."), end()),
+    ({ text, found, source, send, end }) => {
+      found();
+      send({ type: "content_block_start", index: 1, content_block: { type: "text", text: "" } });
+      send({ type: "content_block_delta", index: 1, delta: { type: "text_delta", text: "It is 8.7." } });
+      send({ type: "content_block_delta", index: 1, delta: { type: "citations_delta", citation: { type: "web_search_result_location", url: "https://a.org/x", title: "Titration" } } });
+      end();
+    },
+    ({ fail }) => fail(500, "api_error"),
+    ({ text, end }) => (text("The last one."), end()),
+  ];
+  const { ask, over, texts, program } = await juno(async (tools, _, count) => answers[count - 1](tools));
+  for (const question of ["one", "two", "three", "four"]) {
+    await ask(question);
+    await over();
+    await pause(500);
+  }
+  const box = async (of) => (await texts(of)).map(({ y, height }) => [y, y + height]);
+  const [bubbles, replies, [failed], [line], [list]] = [await box(".bubble"), await box(".reply"), await box(".failed"), await box(".sources-line"), await box(".talk-list")];
+  const space = ([, end], [begin]) => Math.round((begin - end) * 10) / 10;
+  expect(bubbles.slice(0, 2).map((bubble, at) => space(bubble, replies[at]))).toEqual([32, 32]);
+  expect(space(replies[0], bubbles[1])).toBe(32);
+  expect(space(replies[1], line)).toBe(8);
+  expect(space(line, bubbles[2])).toBe(32);
+  expect(space(bubbles[2], failed)).toBe(32);
+  expect(space(failed, bubbles[3])).toBe(32);
+  expect(space(bubbles[3], replies[2])).toBe(32);
+  const { layout } = await program.ask({ do: "layout" });
+  const tools = async () => (await texts(".said-model .message-tools")).at(-1).opacity;
+  // The pointer of the computer can lie on the answer already, and it has to come from outside.
+  await program.ask({ do: "mouse", kind: "move", x: 40, y: 600 });
+  await pause(300);
+  expect(await tools()).toBe("0");
+  await program.ask({ do: "mouse", kind: "move", x: layout.canvas.x + layout.panes.juno.window.x + 60, y: layout.canvas.y + replies[2][0] + 10 });
+  await expect.poll(tools).toBe("1");
+  expect(await box(".talk-list")).toEqual([list]);
+}, 60000);
+
+test("the message box waits for a click, and keys before it write nothing (JR20)", async () => {
+  const { server, use } = await juno(async ({ end }) => end());
+  const written = async () => (await use({ look: "parts", of: `${box}:focus` }, { look: "parts", of: ".send:disabled" })).map((all) => all.length);
+  expect(await written()).toEqual([0, 1]);
+  await use(...["a", "x", "Enter"].map((press) => ({ press })), { wait: 50 });
+  expect(await written()).toEqual([0, 1]);
+  expect(server.asked()).toEqual([]);
+  await use({ focus: box });
+  await use({ press: "a" }, { wait: 50 });
+  expect(await written()).toEqual([1, 0]);
+}, 60000);
