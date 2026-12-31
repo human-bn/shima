@@ -1312,6 +1312,7 @@ impl Layer {
         serde_json::json!({
             "mode": self.mode.get(), "busy": self.is_busy(), "area": area, "displays": all,
             "cross": super::measure::is_cursor(&self.cursor),
+            "refused": *capture::REFUSED.lock().unwrap_or_else(std::sync::PoisonError::into_inner),
         })
     }
 

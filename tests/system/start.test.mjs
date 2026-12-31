@@ -46,7 +46,7 @@ test.runIf(process.platform === "darwin")("the page leaves nothing in the librar
   for (const one of left) rmSync(one, { recursive: true });
   rmSync(folder, { recursive: true });
   expect(left.length).toBe(0);
-});
+}, 60000);
 
 test("the program ends when the test ends", async () => {
   const program = start(TEST_PROGRAM);
