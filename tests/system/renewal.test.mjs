@@ -81,6 +81,20 @@ describe.runIf(process.platform === "darwin")("a page that starts anew while the
     expect(Math.max(...times)).toBeLessThan(process.env.CI ? 1000 : 100);
   }, 120000);
 
+  test("closing ends and cleans up also if the system draws nothing, as with a sleeping display (A95)", async () => {
+    const folder = newFolder();
+    const one = await launch({ TEST_NO_PICTURES: "1", TEST_RENEWAL: "0 300" }, folder);
+    running.push(one.program);
+    const page = async () => (await one.program.ask({ do: "layout" })).layout.processes[0];
+    await one.open();
+    const old = await page();
+    await one.close();
+    await expect.poll(async () => (await one.program.state()).present, { timeout: 12000 }).toBe(false);
+    await expect.poll(async () => { const now = await page(); return now > 0 && now !== old; }, { timeout: 15000 }).toBe(true);
+    await one.open();
+    expect(await one.view()).toBe("juno");
+  }, 60000);
+
   test("it stays as it is while the memory is small, while work runs, and while the program is open (A24, A95)", async () => {
     const small = await math(["1+1"], { most: 5000, rest: 300 });
     const first = await small.page();

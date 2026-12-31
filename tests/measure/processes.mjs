@@ -62,7 +62,9 @@ const idle = () => {
   return Number(text.match(/"HIDIdleTime" = (\d+)/)[1]) / 1e9;
 };
 
+export const isSomebodyThere = () => idle() < 5;
+
 export async function nobodyThere(seconds) {
-  if (idle() >= 5) return;
+  if (!isSomebodyThere()) return;
   while (idle() < seconds) await pause(1000);
 }

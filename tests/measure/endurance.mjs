@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
-import { footprint, nobodyThere, opened, save } from "./processes.mjs";
+import { footprint, isSomebodyThere, nobodyThere, opened, save } from "./processes.mjs";
 
 const [path, target, wanted = "8", seed = "1"] = process.argv.slice(2);
 const until = Date.now() + Number(wanted) * 3_600_000;
@@ -88,6 +88,10 @@ while (Date.now() < until) {
   if (Date.now() >= next) {
     await measure();
     next = Date.now() + between;
+  }
+  if (isSomebodyThere()) {
+    await close();
+    await nobodyThere(60);
   }
   await one(things)();
   await pause(random(400));
