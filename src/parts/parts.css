@@ -258,6 +258,16 @@
   user-select: text;
 }
 
+.field input[type="password"] {
+  font-family: var(--key-font);
+  letter-spacing: var(--key-dot-gap);
+}
+
+.field input[type="password"]::placeholder {
+  font-family: var(--ui);
+  letter-spacing: normal;
+}
+
 .field input::placeholder {
   color: var(--secondary);
   opacity: 1;

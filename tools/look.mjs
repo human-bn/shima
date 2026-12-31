@@ -4,7 +4,7 @@ const name = "virtual:look.css";
 const twice = new Set(["control", "knob", "line", "text"]);
 const unitless = new Set(["icon-line", "line-strong", "line-check", "line-step", "move-line"]);
 
-export function css({ colors, shadows, times, curve, sizes, formula, chat, closed, off }) {
+export function css({ colors, shadows, times, curve, sizes, formula, chat, closed, off, fonts }) {
   const themes = [0, 1].map((theme) => [
     ...Object.entries(colors)
       .filter(([, value]) => Array.isArray(value) || theme === 0)
@@ -30,6 +30,7 @@ export function css({ colors, shadows, times, curve, sizes, formula, chat, close
     `--badge-scale: ${closed["badge-scale"]}`,
     `--prompt-scale: ${closed["prompt-scale"]}`,
     `--menu-up: ${closed["menu-up"]}px`,
+    `--ui: ${fonts.system}`,
     `--tray-up: ${-closed["tray-up"]}px`,
     `--tip-side: ${-closed["tip-side"]}px`,
   ];

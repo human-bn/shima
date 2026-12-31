@@ -132,16 +132,6 @@
   padding-right: var(--space-1);
 }
 
-.key-field input[type="password"] {
-  font-family: var(--key-font);
-  letter-spacing: var(--key-dot-gap);
-}
-
-.key-field input[type="password"]::placeholder {
-  font-family: var(--ui, system-ui, sans-serif);
-  letter-spacing: normal;
-}
-
 .key-submit {
   flex: none;
   animation: fade-in var(--small) var(--curve);

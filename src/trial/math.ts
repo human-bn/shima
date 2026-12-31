@@ -26,6 +26,7 @@ export type Step =
   | { look: "color"; at: [number, number] }
   | { look: "loaded" }
   | { look: "life" }
+  | { look: "typefaces" }
   | { look: "parts"; of: string }
   | { look: "places"; of: string[] };
 
@@ -92,6 +93,23 @@ function places(names: string[]) {
     return [left - from.left, top - from.top, width, height];
   };
   return Object.fromEntries(names.map((name) => [name, [...document.querySelectorAll(`.math .${name}:not([data-seen="false"])`)].map(place)]));
+}
+
+/** The typeface of every text and every field on the page, each with one example. */
+function typefaces() {
+  const found = new Map<string, string>();
+  const note = (one: Element, text: string) => {
+    const [first = ""] = getComputedStyle(one).fontFamily.split(",");
+    const name = first.trim().replace(/^["']|["']$/g, "");
+    if (!found.has(name)) found.set(name, `${one.tagName.toLowerCase()}.${one.className}: ${text.slice(0, 40)}`);
+  };
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    const text = node.textContent?.trim();
+    if (text && node.parentElement && !node.parentElement.closest("style, script")) note(node.parentElement, text);
+  }
+  for (const field of document.querySelectorAll("input, textarea")) note(field, `a field of the type ${field.getAttribute("type") ?? "text"}`);
+  return Object.fromEntries(found);
 }
 
 /** Whether macOS draws this page at all: how many pictures it gets in a moment, and what still moves. */
@@ -176,6 +194,7 @@ export async function math(steps: Step[]) {
     } else if (step.look === "places") seen.push(places(step.of));
     else if (step.look === "color") seen.push(color(...step.at));
     else if (step.look === "life") seen.push(await life());
+    else if (step.look === "typefaces") seen.push(typefaces());
     else if (step.look === "loaded") seen.push([...document.querySelectorAll("link")].map(({ href }) => href));
     else seen.push([...document.querySelectorAll<HTMLElement>(step.of)].map((one) => ({ text: text(one), ...one.dataset })));
   }

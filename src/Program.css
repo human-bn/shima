@@ -5,7 +5,7 @@ body {
   overflow: hidden;
   background: transparent;
   color-scheme: dark light;
-  font-family: var(--ui, system-ui, sans-serif);
+  font-family: var(--ui);
   color: var(--text-color);
   font-size: var(--text-size);
   line-height: var(--line);
@@ -13,6 +13,14 @@ body {
   cursor: default;
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* The browser has a typeface of its own for these. */
+pre,
+code,
+kbd,
+samp {
+  font: inherit;
 }
 
 [data-system="mac"] :is(.glass, .app) {

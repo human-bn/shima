@@ -589,7 +589,7 @@
     "least": 320
   },
   "fonts": {
-    "system": "system-ui, sans-serif",
+    "system": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
     "geist": "Geist, sans-serif",
     "inter": "Inter, sans-serif",
     "ibm-plex-sans": "\"IBM Plex Sans\", sans-serif",
