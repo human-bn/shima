@@ -1,6 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
+// Uses the program at random for hours, only with invented data: a model that the test itself plays on this
+// computer, files that it makes itself, no key, and no connection to the internet.
+// Use: TEST_PARTS=<folder of the parts> node endurance.mjs <program> <file for the numbers> <hours> <seed>
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
+import { ollama } from "../system/programs.mjs";
+import { noise, pdf, png, put, wav } from "../system/samples.mjs";
 import { footprint, isSomebodyThere, nobodyThere, opened, save } from "./processes.mjs";
 
 const [path, target, wanted = "8", seed = "1"] = process.argv.slice(2);
@@ -18,18 +24,35 @@ const random = (count) => {
 const one = (list) => list[random(list.length)];
 const formulas = ["2+3", "x^2-9=0", "5/6+1/4", "k=2.5", "3k+2", "sin(10x)=0", "x+y=5", "x-y=1", "2^5000", "sqrt(2)x", "[1,2,3]^2", "x^2>=9", "abs(x-1)<=2", "9^9^9^9", "cos(x)=x", "(1", "x^5-x-1=0", "ln(x)=3", "1/0", "y=x^2-4", "y=kx", "y>2x+1", "x^2+y^2=9"];
 
-const { program, now } = await opened(path, { TEST_CHAT: "1", TEST_ALLOWED: "1" });
+const words = ["The", "curve", "rises", "at", "**25 mL**,", "where", "$x^2 = 9$", "`pKa`", "is", "known.\n\n", "- one\n", "| a | b |\n|---|---|\n| 1 | 2 |\n\n"];
+const model = await ollama({
+  models: ["qwen2.5vl:7b", "gemma3:12b"],
+  answer: async ({ text, thinks, response, end }) => {
+    thinks("Let me see.");
+    for (let left = random(200); left > 0 && !response.destroyed; left--) {
+      text(`${one(words)} `);
+      if (random(4) === 0) await pause(random(60));
+    }
+    if (!response.destroyed) end();
+  },
+});
+const place = mkdtempSync(join(tmpdir(), "endurance-"));
+const files = put(join(place, "own"), { "a.png": png(), "b.png": noise(900, 700), "c.png": png(40, 40), "d.pdf": pdf(4), "e.wav": wav(20), "f.wav": wav(3), "g.dwg": "AC1027", "h.png": png().subarray(0, 900) });
+mkdirSync(join(place, "home"));
+writeFileSync(join(place, "home", "settings.json"), JSON.stringify({ form: 1, content: { own: { juno: { "model-source": "local-model" } } } }));
+const { program, now } = await opened(path, { TEST_CHAT: "1", TEST_ALLOWED: "1", TEST_LOCAL: `${model.address} http://127.0.0.1:9`, TEST_PARTS: process.env.TEST_PARTS }, join(place, "home"));
 let longest = 0;
 let actions = 0;
-const ask = async (request) => {
+/** What a step waits by itself is no slowness of the program. */
+const ask = async (request, waits = 0) => {
   const begin = performance.now();
   const answer = await Promise.race([program.ask(request), program.ended.then(() => "ended"), pause(60_000, "silent")]);
   if (typeof answer === "string") throw new Error(`the program ${answer} after ${actions} actions at ${JSON.stringify(request).slice(0, 200)}`);
-  longest = Math.max(longest, performance.now() - begin);
+  longest = Math.max(longest, performance.now() - begin - waits);
   actions++;
   return answer;
 };
-const use = (...steps) => ask({ do: "trial", order: { trial: "math", steps } });
+const use = (...steps) => ask({ do: "trial", order: { trial: "math", steps } }, steps.reduce((sum, { wait = 0 }) => sum + wait, 0));
 const isOpen = async () => (await ask({ do: "state" })).open;
 const toApp = (name) => use({ click: `.app[aria-label="${name}"]` }, { wait: 60 + random(200) });
 const setting = (of, count) => use({ click: '.app[aria-label="Settings"]' }, { wait: 60 }, { click: ".tab", at: 0 }, { wait: 60 }, { click: of, at: random(count) }, { wait: 60 });
@@ -61,6 +84,34 @@ const inJuno = async () => {
   await mouse("up");
   if (random(3) === 0) await use({ value: "What is the molar mass?", into: ".message-line textarea" });
 };
+const box = ".message-line textarea";
+const inChat = async () => {
+  await toApp("Juno");
+  await use({ value: one(["Why?", "And then?", "Show it in Python", "$x^2$ and more"]), into: box }, { wait: random(100) }, { press: "Enter" }, { wait: random(1500) });
+  const [press, count] = one([['[aria-label="Stop"]', 1], ['.said-model [aria-label="Retry"]', 1], ['.said-model [aria-label="Fork"]', 1], ['.said-model [aria-label="Copy"]', 1], ['[aria-label="New chat"]', 1], ['[aria-label="Chats"]', 1], ['[aria-label="Temporary chat"]', 1], [".chats-row", 6], [".queue-now", 1]]);
+  const [there] = await use({ look: "parts", of: press });
+  if (there.length) await use({ click: press, at: random(Math.min(count, there.length)) }, { wait: random(200) });
+};
+let made = 0;
+const inConverter = async () => {
+  await toApp("File Converter");
+  if (made++ % 40 === 0) {
+    rmSync(join(place, "results"), { recursive: true, force: true });
+    mkdirSync(join(place, "results"));
+    await ask({ do: "save-to", folder: join(place, "results") });
+  }
+  await ask({ do: "drag", paths: files.filter(() => random(2) === 0), drop: true });
+  await pause(200);
+  const [types] = await use({ click: ".converter-type .picker" }, { wait: 150 }, { look: "parts", of: ".converter-option" });
+  if (types.length) await use({ click: ".converter-option", at: random(types.length) }, { wait: 100 });
+  const [ready] = await use({ look: "parts", of: ".converter-start .button:not(:disabled)" });
+  if (ready.length) await use({ click: ".converter-start .button" }, { wait: random(1200) });
+  if (random(3) === 0 && ready.length) await use({ click: ".converter-start .button" }, { wait: random(300) });
+  const [asks] = await use({ look: "parts", of: '.veil[data-open="true"] .button' });
+  if (asks.length) await use({ click: '.veil[data-open="true"] .button', at: random(asks.length) }, { wait: 100 });
+  const [clears] = await use({ look: "parts", of: ".converter-clear[data-seen='true'] .button:not(:disabled)" });
+  if (random(4) === 0 && clears.length) await use({ click: ".converter-clear .button" });
+};
 const kinds = ["working", "progress", "done", "failed"];
 const detail = (id) => ({ id: String(id), kind: one(kinds), name: `Work ${id}`, percent: random(101), value: "Answered", button: "stop" });
 const things = [
@@ -76,6 +127,10 @@ const things = [
   async () => (await isOpen()) && inMath(),
   async () => (await isOpen()) && inGraph(),
   async () => (await isOpen()) && inJuno(),
+  async () => (await isOpen()) && inChat(),
+  async () => (await isOpen()) && inChat(),
+  async () => (await isOpen()) && inConverter(),
+  async () => (await isOpen()) && inConverter(),
   async () => (await isOpen()) && setting(".accent", 4),
   async () => (await isOpen()) && setting('[aria-label="Theme"] button', 3),
   async () => (await isOpen()) && use({ press: one(["Tab", "Escape", "Enter", "1", "2", "3"]) }),
@@ -92,7 +147,8 @@ const measure = async () => {
   await close();
   // The page never starts anew while work runs, and this work is only played.
   for (const app of ["juno", "converter"]) await ask({ do: "details", app, list: [] });
-  if (!(await ask({ do: "state" })).quiet) throw new Error("the closed program is still busy");
+  // An answer or a file can still be under way. Both end by themselves.
+  for (const begin = Date.now(); !(await ask({ do: "state" })).quiet; await pause(500)) if (Date.now() - begin > 120_000) throw new Error("the closed program is still busy");
   await pause(rest);
   const mb = (await now()).map((pid) => footprint(pid).mb).reduce((sum, part) => sum + part, 0);
   memory.push(Math.round(mb));
@@ -118,5 +174,7 @@ await measure();
 const notes = join(program.folder, "crashes.txt");
 const crashes = existsSync(notes) ? readFileSync(notes, "utf8").split("\n").filter((line) => /^(crash|panic)/.test(line)) : [];
 await program.quit();
+model.end();
+rmSync(place, { recursive: true, force: true });
 save(target, { endurance: { hours: Number(wanted), seed: Number(seed), actions, crashes: crashes.length, slowestAnswerMs: Math.round(longest), memoryMb: memory } });
 process.stdout.write(`${crashes.length} crashes, slowest answer ${longest < slowest ? "in time" : "TOO LATE"}\n`);
