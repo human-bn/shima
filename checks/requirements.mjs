@@ -8,7 +8,7 @@ export const untested = (finished, tests) =>
 export function requirements() {
   const tests = ["checks", "src", "tests"]
     .flatMap((folder) => files(folder, [".test.mjs", ".test.ts", ".test.tsx"]))
-    .concat(files("src-tauri/src", [".rs"]), files("src-tauri/engine/src", [".rs"]), files("src-tauri/engine/tests", [".rs"]))
+    .concat(files("src-tauri/src", [".rs"]), files("src-tauri/converter/src", [".rs"]), files("src-tauri/engine/src", [".rs"]), files("src-tauri/engine/tests", [".rs"]))
     .map(text)
     .join("\n");
   return untested(json("checks/rounds.json").finished, tests);

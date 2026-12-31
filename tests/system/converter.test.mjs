@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, describe, expect, test } from "vitest";
@@ -58,7 +59,7 @@ const sum = (path) => createHash("sha256").update(readFileSync(path)).digest("he
 const three = { "one.png": png(), "two.png": png(300, 500), "three.jpg": png(20, 20) };
 
 describe.runIf(process.platform === "darwin")("File Converter", () => {
-  test("files and folders join the list, and only what can be converted counts (CR1 to CR7)", async () => {
+  test("files and folders join the list, and only what can be converted counts (CR1, CR2, CR3, CR4, CR5, CR6, CR7, CR8)", async () => {
     const { drag, drop, files, words, use, until, names } = await converter();
     const from = newFolder();
     const [one, , , plan] = put(from, { ...three, "plan.dwg": "AC1027", "deep/er/four.png": png(9, 9), "deep/song.wav": wav(1), "deep/.hidden.png": png(9, 9) });
@@ -103,10 +104,12 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
     rmSync(join(many, "500.png"));
     const begin = performance.now();
     await drop([many], 500);
-    console.log(`500 files are listed after ${Math.round(performance.now() - begin)} ms`);
+    const time = Math.round(performance.now() - begin);
+    console.log(`500 files are listed after ${time} ms`);
+    expect(time).toBeLessThan(1000);
   }, 60000);
 
-  test("three pictures are converted, saved under free names, and never changed (CR10, CR16 to CR18, CR26 to CR31, CR35)", async () => {
+  test("three pictures are converted, saved under free names, and never changed (CR10, CR16, CR18, CR26, CR27, CR29, CR30, CR31, CR35)", async () => {
     const { program, drop, choose, start, over, results, inPlace, place, use, words, until, way, files } = await converter();
     const paths = put(newFolder(), { "one.png": png(), "two.png": png(300, 500), "three.png": png(20, 20) });
     const before = paths.map(sum);
@@ -330,6 +333,158 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
     const [list] = await texts(".converter-made .file-lines-scroll");
     expect(row.y).toBeGreaterThanOrEqual(list.y - 1);
     expect(row.y + row.height).toBeLessThanOrEqual(list.y + list.height + 1);
+  }, 60000);
+
+  test("with the setting, the choice of a type begins the work, and the question still comes first (CR14, CR15, CR28)", async () => {
+    const { drop, choose, over, results, place, use, words, until } = await converter();
+    await drop(put(newFolder(), { "one.png": png() }), 1);
+    await use({ click: '.app[aria-label="Settings"]' }, { wait: 300 }, { click: '.tab-page[data-seen="true"] .switch' }, { wait: 100 }, { click: ".button.done" }, { wait: 300 });
+    await choose("JPG");
+    await over();
+    expect((await results()).map(([name]) => name)).toEqual(["one.jpg"]);
+    await use({ click: ".converter-clear .button" }, { wait: 200 });
+    await drop(put(newFolder(), { "book.pdf": pdf(240) }), 1);
+    await until(async () => (await words(".converter-list .file-note"))[0], expect.stringMatching(/KB$/));
+    await choose("PNG");
+    await until(() => words('.veil[data-open="true"] .prompt-text > *'), ["Make 240 files?", expect.stringMatching(/^Needs about [\d.]+ [MG]B$/)]);
+    await use({ click: '.veil[data-open="true"] .button', at: 1 });
+    await until(async () => (await results()).length, 1);
+    await over(120000);
+    expect(readdirSync(join(place, "book"))).toHaveLength(240);
+  }, 180000);
+
+  test("Clear all empties the window and leaves every file on the disk (CR36)", async () => {
+    const { drop, choose, start, over, results, names, use, words, inPlace, until } = await converter();
+    const paths = put(newFolder(), { "one.png": png(), "two.png": png(30, 30) });
+    await drop(paths, 2);
+    await choose("JPG");
+    await start();
+    await over();
+    await choose("PDF");
+    await use({ click: ".converter-clear .button" });
+    await until(names, []);
+    expect(await results()).toEqual([]);
+    await until(async () => (await words(".converter-chosen"))[0], "Convert to…");
+    expect(inPlace()).toEqual(["one.jpg", "two.jpg"]);
+    expect(paths.every((path) => existsSync(path))).toBe(true);
+  }, 60000);
+
+  test("the list is cleared seven days after the last work, never while the program is open (CR37)", async () => {
+    const { program, drop, choose, start, over, results, names, open, close, until, folder } = await converter();
+    const from = newFolder();
+    await drop(put(from, { "one.png": png() }), 1);
+    await choose("JPG");
+    await start();
+    await over();
+    await program.ask({ do: "clock", days: 6 });
+    await close();
+    await open();
+    await pause(300);
+    expect([await names(), (await results()).length]).toEqual([["one.png"], 1]);
+    await program.ask({ do: "clock", days: 8 });
+    await pause(300);
+    expect(await names()).toEqual(["one.png"]);
+    await close();
+    await open();
+    await until(names, []);
+    expect(await results()).toEqual([]);
+    expect(existsSync(join(from, "one.png"))).toBe(true);
+    const saved = join(folder, "apps/converter/files.json");
+    expect(existsSync(saved) ? readFileSync(saved, "utf8") : "").not.toContain("one.png");
+  }, 60000);
+
+  test("a video that was stopped ten times is the same as an unbroken one (CR20)", async () => {
+    const { drop, choose, start, over, results, way, until, place } = await converter();
+    const path = join(newFolder(), "long.mp4");
+    film(path, 20);
+    await drop([path], 1);
+    await choose("WEBM");
+    await start();
+    await over(60000);
+    await choose("WEBM");
+    await start();
+    const share = async () => Number.parseInt((await results())[0][1], 10);
+    for (let turn = 0; turn < 10; turn++) {
+      const before = await share();
+      await until(async () => (await share()) > before, true, 20000);
+      await start();
+      await until(way, "Resume");
+      await pause(60);
+      await start();
+      await until(way, "Stop");
+    }
+    await over(60000);
+    expect(sum(join(place, "long (1).webm"))).toBe(sum(join(place, "long.webm")));
+  }, 180000);
+
+  test("nobody ever sees an unfinished file, and no part of the work opens a connection (CR24, CR29, CR34)", async () => {
+    const { program, drop, choose, start, results, place } = await converter();
+    await drop(put(newFolder(), Object.fromEntries(Array.from({ length: 20 }, (_, at) => [`${at}.png`, png(2400, 1800)]))), 20);
+    await choose("WEBP");
+    await start();
+    const seen = new Map();
+    const others = [];
+    for (let turn = 0; turn < 100; turn++) {
+      for (const name of readdirSync(place)) {
+        const { size } = statSync(join(place, name));
+        seen.set(name, [...(seen.get(name) ?? []), size]);
+      }
+      if (turn % 10 === 0) {
+        const parts = execFileSync("ps", ["-Ao", "pid,ppid"]).toString().trim().split("\n").slice(1).map((line) => line.trim().split(/\s+/).map(Number));
+        const own = new Set([program.child.pid]);
+        for (const [id, parent] of [...parts, ...parts]) if (own.has(parent)) own.add(id);
+        try {
+          others.push(execFileSync("lsof", ["-nP", "-a", "-i", "-p", [...own].join(",")], { stdio: ["ignore", "pipe", "ignore"] }).toString());
+        } catch {
+          // lsof ends with a failure if it finds nothing.
+        }
+      }
+      await pause(20);
+    }
+    await expect.poll(async () => (await results()).every(([, note]) => !/^(Waiting|\d+%)$/.test(note)), { timeout: 60000 }).toBe(true);
+    expect(seen.size).toBeGreaterThan(5);
+    for (const [name, sizes] of seen) expect(new Set(sizes).size, name).toBe(1);
+    expect([...seen.keys()].filter((name) => name.startsWith("."))).toEqual([]);
+    expect(others).toEqual([]);
+  }, 120000);
+
+  test("names of every kind are kept, and a long one is shortened (CR27)", async () => {
+    const { drop, choose, start, over, place } = await converter();
+    const names = ["🧪 emoji", "عربي", "中文 文件", "a:b?c*d", "x".repeat(251), "..", "tail. "];
+    await drop(put(newFolder(), Object.fromEntries(names.map((name) => [`${name}.png`, png(30, 30)]))), names.length);
+    await choose("WEBP");
+    await start();
+    await over();
+    const made = readdirSync(place).filter((name) => name !== ".DS_Store");
+    expect(made).toHaveLength(names.length);
+    expect(made).toEqual(expect.arrayContaining(["🧪 emoji.webp", "عربي.webp", "中文 文件.webp"]));
+    expect(made.every((name) => name.endsWith(".webp") && Buffer.byteLength(name) <= 255)).toBe(true);
+  }, 60000);
+
+  test("a drawing loads nothing, neither from a folder nor from the internet (CR24)", async () => {
+    const { drop, choose, start, over, results, place } = await converter();
+    let asked = 0;
+    const server = createServer((_, answer) => {
+      asked += 1;
+      answer.end();
+    }).listen(0, "127.0.0.1");
+    await new Promise((ready) => server.once("listening", ready));
+    const [picture] = put(newFolder(), { "red.png": png(50, 50) });
+    const image = (address) => `<image href="${address}" width="50" height="50"/>`;
+    const drawing = `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><style>@import url("http://127.0.0.1:${server.address().port}/a.css");</style>${image(`http://127.0.0.1:${server.address().port}/b.png`)}${image(picture)}${image(`file://${picture}`)}</svg>`;
+    await drop(put(newFolder(), { "drawing.svg": drawing }), 1);
+    await choose("PNG");
+    await start();
+    await over();
+    server.close();
+    expect((await results())[0][1]).toMatch(/KB$/);
+    expect(asked).toBe(0);
+    const { size } = statSync(join(place, "drawing.png"));
+    await drop(put(newFolder(), { "empty.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"/>' }), 2);
+    await choose("PNG");
+    await start();
+    await over();
+    expect(size).toBe(statSync(join(place, "empty.png")).size);
   }, 60000);
 
   test("a full disk pauses the work, and it goes on as soon as there is space (CR29, CR32)", async () => {

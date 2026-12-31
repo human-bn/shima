@@ -552,6 +552,8 @@ pub fn open_entrance(app: AppHandle) {
             }
             Request::Clock { days } => {
                 app.state::<crate::math::Rows>().shift_clock(days);
+                app.state::<std::sync::Arc<crate::convert::work::Work>>()
+                    .shift_clock(days);
                 let shift = (days * 86_400_000.0) as u64;
                 app.state::<Program>().shift.store(shift, Ordering::Release);
                 ask(&app, super::care::look_after);

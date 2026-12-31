@@ -639,6 +639,12 @@ impl Work {
         }
     }
 
+    #[cfg(feature = "test-entrance")]
+    pub fn shift_clock(&self, days: f64) {
+        let mut state = self.lock();
+        state.used = state.used.saturating_sub((days * 86_400.0) as u64);
+    }
+
     /// The user looks at the results now.
     pub fn seen(&self) {
         self.lock().unseen = None;
