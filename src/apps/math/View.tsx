@@ -5,7 +5,7 @@ import type { ViewProps } from "../../apps";
 import { Icon, type IconName } from "../../icons";
 import { signs } from "../../keys";
 import look from "../../look.json";
-import { keep, kept } from "../../parts";
+import { keep, kept, Scrollbar, type Total } from "../../parts";
 import { useLong } from "../../parts/long";
 import { followMath, readText, setBeside, setRows } from "../../system/bridge";
 import texts from "../../texts.json";
@@ -437,33 +437,6 @@ function useLight() {
     return () => query.removeEventListener("change", see);
   }, [query]);
   return light;
-}
-
-interface Total {
-  top: number;
-  share: number;
-}
-
-function Scrollbar({ top, share, scroller }: Total & { scroller: React.RefObject<HTMLDivElement | null> }) {
-  const grab = (event: PointerEvent<HTMLSpanElement>) => {
-    const part = scroller.current;
-    if (!part) return;
-    const bar = event.currentTarget;
-    const [begin, before] = [event.clientY, part.scrollTop];
-    const long = bar.parentElement?.clientHeight ?? 1;
-    bar.setPointerCapture(event.pointerId);
-    bar.onpointermove = ({ clientY }) => {
-      part.scrollTop = before + ((clientY - begin) / long) * part.scrollHeight;
-    };
-    bar.onlostpointercapture = () => {
-      bar.onpointermove = null;
-    };
-  };
-  return (
-    <div className="scrollbar">
-      <span style={{ top: `${top * 100}%`, height: `${share * 100}%` }} onPointerDown={grab} />
-    </div>
-  );
 }
 
 /** Keeps the row in use in sight and tells how much of the list is seen. */

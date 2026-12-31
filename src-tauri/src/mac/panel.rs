@@ -2,6 +2,7 @@ use std::{
     cell::{Cell, OnceCell, RefCell},
     ffi::c_void,
     ptr::NonNull,
+    rc::Rc,
 };
 
 use block2::RcBlock;
@@ -10,17 +11,18 @@ use objc2::{
     runtime::AnyObject, sel,
 };
 use objc2_app_kit::{
-    NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
-    NSApplication, NSBackingStoreType, NSColor, NSEvent, NSEventMask, NSEventModifierFlags,
-    NSImage, NSPanel, NSStatusWindowLevel, NSWindow, NSWindowAnimationBehavior,
-    NSWindowCollectionBehavior, NSWindowOrderingMode, NSWindowStyleMask,
+    NSAnimationContext, NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua,
+    NSAppearanceNameDarkAqua, NSApplication, NSBackingStoreType, NSColor, NSEvent, NSEventMask,
+    NSEventModifierFlags, NSEventType, NSImage, NSPanel, NSStatusWindowLevel, NSWindow,
+    NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowOrderingMode, NSWindowStyleMask,
 };
 use objc2_foundation::{NSError, NSObjectProtocol, NSRect, NSTimer};
 use objc2_quartz_core::CATransaction;
 use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
 
 use super::{
-    motion::Clock,
+    layer,
+    motion::{Clock, curve},
     screens,
     sheet::Sheet,
     stage::{Picture, Stage, shadow_reach},
@@ -154,6 +156,8 @@ pub struct Panel {
     drawn: Cell<Option<(bool, bool)>>,
     solid: Cell<bool>,
     program: Cell<bool>,
+    /// Whether the program is hidden because an area is being drawn.
+    gone: Cell<bool>,
     tray: Cell<Option<Area>>,
     /// Is told about every press of the mouse in another program.
     pressed: Box<dyn Fn()>,
@@ -199,6 +203,7 @@ impl Panel {
             drawn: Cell::default(),
             solid: Cell::default(),
             program: Cell::default(),
+            gone: Cell::default(),
             tray: Cell::default(),
             pressed,
             watchers: RefCell::default(),
@@ -254,8 +259,9 @@ impl Panel {
         self.follow_pointer();
     }
 
-    /// Takes the theme and the background. Without a theme, that of the system counts.
-    pub fn look(&self, light: Option<bool>, solid: bool) {
+    /// Takes the theme and the background. Without a theme, that of the system counts. Tells whether it
+    /// is light now.
+    pub fn look(&self, light: Option<bool>, solid: bool) -> bool {
         let name = |light| unsafe {
             if light {
                 NSAppearanceNameAqua
@@ -274,6 +280,7 @@ impl Panel {
             time: times().medium,
         });
         self.stage.paint(solid, clock);
+        self.stage.light()
     }
 
     /// Dims the row above the window as long as it cannot be used.
@@ -297,6 +304,7 @@ impl Panel {
     /// The movement needs no page. It shows the picture that was taken at the last closing, and the
     /// page takes over when everything has arrived.
     pub fn open(&self, first: bool) {
+        self.come_back();
         let turn = self.next_turn();
         let layout = self.layout.borrow();
         let Some(layout) = &*layout else { return };
@@ -362,7 +370,50 @@ impl Panel {
         self.follow_pointer();
     }
 
+    /// Puts the program above the cover of a test. WebKit stops the movements of a hidden window.
+    #[cfg(feature = "test-entrance")]
+    pub fn lift(&self, level: isize) {
+        self.back.setLevel(level);
+        self.front.setLevel(level);
+    }
+
+    #[cfg(feature = "test-entrance")]
+    pub fn is_gone(&self) -> bool {
+        self.gone.get()
+    }
+
+    /// Hides the program while an area is drawn, and shows it again. It keeps the keyboard, so that Esc
+    /// still arrives.
+    pub fn vanish(&self, gone: bool) {
+        if self.gone.replace(gone) == gone {
+            return;
+        }
+        let (time, alpha) = if gone {
+            (times().small, 0.0)
+        } else {
+            (times().medium, 1.0)
+        };
+        NSAnimationContext::beginGrouping();
+        let context = NSAnimationContext::currentContext();
+        context.setDuration(f64::from(time) / 1000.0);
+        context.setTimingFunction(Some(&curve()));
+        let windows: [&NSWindow; 2] = [&self.front, &self.back];
+        for window in windows {
+            let moved: Retained<AnyObject> = unsafe { msg_send![window, animator] };
+            let _: () = unsafe { msg_send![&*moved, setAlphaValue: alpha] };
+        }
+        NSAnimationContext::endGrouping();
+        self.follow_pointer();
+    }
+
+    fn come_back(&self) {
+        self.gone.set(false);
+        self.front.setAlphaValue(1.0);
+        self.back.setAlphaValue(1.0);
+    }
+
     pub fn close(&self, then: impl Fn() + Clone + 'static) {
+        self.come_back();
         let turn = self.next_turn();
         self.program.set(false);
         self.tray.set(None);
@@ -532,11 +583,27 @@ impl Panel {
         }
     }
 
+    /// While the display sleeps, WebKit never finishes a picture. After a moment, everything goes on
+    /// without it.
     fn take_picture(&self, then: impl Fn(&Self, Option<Picture>) + 'static) {
         let Some(layout) = self.layout.borrow().clone() else {
             return;
         };
         let scale = self.front.backingScaleFactor();
+        let waits = Rc::new(Cell::new(true));
+        let then = Rc::new(then);
+        let (late, without) = (waits.clone(), then.clone());
+        let over = RcBlock::new(move |_: NonNull<NSTimer>| {
+            if late.replace(false) {
+                with(|panel| without(panel, None));
+            }
+        });
+        let longest = f64::from(LOOK.times.settle) / 1000.0;
+        unsafe { NSTimer::scheduledTimerWithTimeInterval_repeats_block(longest, false, &over) };
+        #[cfg(feature = "test-entrance")]
+        if std::env::var_os("TEST_NO_PICTURES").is_some() {
+            return;
+        }
         let done = RcBlock::new(move |image: *mut NSImage, _: *mut NSError| {
             let image = NonNull::new(image).and_then(|image| unsafe { image.as_ref() }.cg_image());
             let picture = image.map(|image| Picture {
@@ -544,7 +611,9 @@ impl Panel {
                 scale,
                 layout: layout.clone(),
             });
-            with(|panel| then(panel, picture));
+            if waits.replace(false) {
+                with(|panel| then(panel, picture));
+            }
         });
         let wish = unsafe { WKSnapshotConfiguration::new(self.front.mtm()) };
         unsafe {
@@ -576,11 +645,16 @@ impl Panel {
     fn watch(&self) {
         self.unwatch();
         let mask = NSEventMask::MouseMoved | NSEventMask::LeftMouseDragged;
-        let outside = RcBlock::new(|_: NonNull<NSEvent>| {
-            with(Self::follow_pointer);
+        let outside = RcBlock::new(|event: NonNull<NSEvent>| {
+            if unsafe { event.as_ref() }.r#type() == NSEventType::ScrollWheel {
+                layer::with(layer::Layer::scrolled);
+                return;
+            }
+            layer::with(layer::Layer::catch_again);
+            Self::follow_everywhere();
         });
         let inside = RcBlock::new(|event: NonNull<NSEvent>| {
-            with(Self::follow_pointer);
+            Self::follow_everywhere();
             event.as_ptr()
         });
         let elsewhere = RcBlock::new(|_: NonNull<NSEvent>| {
@@ -589,7 +663,10 @@ impl Panel {
         let press = NSEventMask::LeftMouseDown | NSEventMask::RightMouseDown;
         let watchers = unsafe {
             [
-                NSEvent::addGlobalMonitorForEventsMatchingMask_handler(mask, &outside),
+                NSEvent::addGlobalMonitorForEventsMatchingMask_handler(
+                    mask | NSEventMask::ScrollWheel,
+                    &outside,
+                ),
                 NSEvent::addLocalMonitorForEventsMatchingMask_handler(mask, &inside),
                 NSEvent::addGlobalMonitorForEventsMatchingMask_handler(press, &elsewhere),
             ]
@@ -609,6 +686,14 @@ impl Panel {
         self.pointer_at(x, y);
     }
 
+    /// The hint beside the pointer belongs to the layer below the program.
+    fn follow_everywhere() {
+        with(Self::follow_pointer);
+        if let Some(main) = MainThreadMarker::new() {
+            layer::with(|layer| layer.follow(screens::pointer(main)));
+        }
+    }
+
     pub fn pointer_at(&self, x: f64, y: f64) {
         if self.watchers.borrow().is_empty() {
             return;
@@ -616,17 +701,24 @@ impl Panel {
         let layout = self.layout.borrow();
         let Some(layout) = &*layout else { return };
         let view = self.view.borrow();
-        let on = layout.holds(
-            Seen {
-                view: self.program.get().then_some(&*view),
-                tray: self.tray.get(),
-            },
-            x - layout.canvas.x,
-            y - layout.canvas.y,
-        );
+        let on = !self.gone.get()
+            && layout.holds(
+                Seen {
+                    view: self.program.get().then_some(&*view),
+                    tray: self.tray.get(),
+                },
+                x - layout.canvas.x,
+                y - layout.canvas.y,
+            );
         if self.front.ignoresMouseEvents() == on {
             self.front.setIgnoresMouseEvents(!on);
         }
+    }
+
+    /// Whether a part of the program that can be used lies at a point of the display.
+    pub fn is_at(&self, x: f64, y: f64) -> bool {
+        self.pointer_at(x, y);
+        !self.watchers.borrow().is_empty() && !self.front.ignoresMouseEvents()
     }
 
     /// Whether the program can be seen, and whether the keyboard belongs to it or to the panel.
@@ -713,7 +805,8 @@ impl Panel {
                 false,
                 code,
             )?;
-            self.front.sendEvent(&event);
+            // Like a real key, it passes the program first and then reaches the window.
+            objc2_app_kit::NSApplication::sharedApplication(self.front.mtm()).sendEvent(&event);
         }
         Some(())
     }

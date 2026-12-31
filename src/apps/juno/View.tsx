@@ -1,15 +1,27 @@
 import "./juno.css";
-import type { ViewProps } from "../../apps";
+import "./select.css";
+import type { Facts, ViewProps } from "../../apps";
 import { Icon } from "../../icons";
 import { Button } from "../../parts";
 import { setupStep } from "../../system/bridge";
 import texts from "../../texts.json";
+import { Chat } from "./Chat";
+import { Modes } from "./Modes";
 
 const { setup } = texts;
 const names: Record<string, string> = { allow: setup.allow, restart: setup.restart, connect: setup.connect };
 
 /** Until a model is connected, Juno shows the steps of its setup. */
-export function View({ facts }: ViewProps) {
+export function View(props: ViewProps) {
+  return props.facts.setup.step === "done" ? <Chat {...props} /> : <Steps {...props} />;
+}
+
+/** The row above the window. */
+export function Extras({ facts }: { facts: Facts }) {
+  return <Modes off={facts.setup.step !== "done" || facts.recording !== "allowed"} />;
+}
+
+function Steps({ facts }: ViewProps) {
   const { steps, step } = facts.setup;
   const now = steps.indexOf(step);
   return (

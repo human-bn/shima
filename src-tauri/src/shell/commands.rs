@@ -8,8 +8,9 @@ use tauri::{
 };
 
 use super::{
-    Order, Program, Target, apply, care, chosen, go, held, leave, left, on_main, open_first,
-    opened, renew, return_to_start, start_again, system, take_shortcut, tell, tray_drawn,
+    Order, Program, Target, apply, care, chooser, chosen, go, held, leave, left, on_main,
+    open_first, opened, renew, return_to_start, start_again, system, take_shortcut, tell,
+    tray_drawn,
 };
 use crate::{
     details,
@@ -63,6 +64,9 @@ pub fn change_view(app: AppHandle, program: State<Program>, view: String, run: u
         held(&program.view).clone_from(&view);
         on_main(&app, move |app| {
             system::change_view(app, &view);
+            if view != chooser::APP {
+                chooser::stop(app);
+            }
             opened(app, &view);
         });
     }
@@ -128,6 +132,7 @@ pub fn change_setting(app: AppHandle, of: Option<String>, key: String, value: Va
                 app.state::<Rows>().follow_settings(&next);
             }
             apply(app, &next);
+            chooser::follow_settings(app);
             system::login(app, next.login);
             tell(app);
         });
@@ -304,7 +309,34 @@ pub fn ask(
             on_main(&app, move |app| system::open_link(app, &address));
             Value::Null
         }
+        Work::Capture { mode } => {
+            on_main(&app, move |app| chooser::set_mode(app, mode));
+            Value::Null
+        }
+        Work::ForgetPicture { id } => {
+            app.state::<chooser::Pictures>().drop_one(id);
+            Value::Null
+        }
     })
+}
+
+/// Tells the page which mode is on, and every picture that was taken.
+#[tauri::command]
+pub fn follow_selecting(program: State<Program>, news: Channel<Value>) {
+    *held(&program.juno) = Some(news);
+}
+
+/// The pixels of a picture that waits in the chat: its width, its height, and four bytes for each one.
+#[tauri::command]
+pub fn picture(
+    pictures: State<chooser::Pictures>,
+    from: String,
+    id: u64,
+    width: u32,
+    height: u32,
+) -> Result<Response, &'static str> {
+    let bytes = chooser::may(&from).then(|| pictures.preview(id, width, height));
+    bytes.flatten().map(Response::new).ok_or(gate::REFUSED)
 }
 
 /// Tells the page every answer of the engine, and gives it the saved rows.

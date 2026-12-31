@@ -9,8 +9,8 @@ use tauri::{AppHandle, Manager, State, ipc::Channel};
 #[cfg(windows)]
 use super::icon_clicked;
 use super::{
-    HeldShortcut, Ordering, Program, facts, held, icon_clicked_right, on_main, pressed_elsewhere,
-    shortcut_pressed, system, tell,
+    HeldShortcut, Ordering, Program, chooser, facts, held, icon_clicked_right, on_main,
+    pressed_elsewhere, shortcut_pressed, system, tell,
 };
 #[cfg(target_os = "macos")]
 use super::{first_view, look_changed};
@@ -106,7 +106,7 @@ mod only_here {
 
     use super::*;
     use crate::{
-        mac::{icon, measure, panel},
+        mac::{icon, layer, measure, panel},
         place::{self, Area},
     };
 
@@ -196,6 +196,7 @@ mod only_here {
                 "ground": panel::with(panel::Panel::ground),
                 "panel": panel::with(panel::Panel::tray_shown),
                 "processes": panel::with(panel::Panel::processes),
+                "gone": panel::with(panel::Panel::is_gone),
             }))
         }).flatten() })
     }
@@ -291,7 +292,8 @@ mod only_here {
             BACKDROP.with(|cell| {
                 // The old one goes first, so that the windows of the program get back their level.
                 cell.borrow_mut().take();
-                let windows = panel::with(panel::Panel::windows).unwrap_or_default();
+                let mut windows = layer::with(layer::Layer::windows).unwrap_or_default();
+                windows.extend(panel::with(panel::Panel::windows).unwrap_or_default());
                 *cell.borrow_mut() = picture.and_then(|picture| measure::backdrop(&picture, windows));
                 cell.borrow().is_some()
             })
@@ -302,6 +304,24 @@ mod only_here {
         json!({ "kept": ask(app, move |_| {
             BACKDROP.with(|cell| Some(cell.borrow().as_ref()?.keep(&path)))
         }).flatten() })
+    }
+
+    pub fn cover(app: &AppHandle, process: i64) -> Value {
+        measure::trust_cover(process);
+        ask(app, |_| {
+            panel::with(|panel| measure::above_cover().map(|level| panel.lift(level)))
+        });
+        json!({ "covered": measure::is_covered() })
+    }
+
+    pub fn mouse(app: &AppHandle, kind: String, at: (f64, f64)) -> Value {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        let sent = ask(app, move |_| layer::with(|layer| layer.play(&kind, at))).flatten();
+        json!({ "sent": sent, "moment": now.unwrap_or_default().as_secs_f64() * 1000.0 })
+    }
+
+    pub fn layer(app: &AppHandle) -> Value {
+        json!({ "layer": ask(app, |_| layer::with(layer::Layer::shown)).flatten() })
     }
 }
 
@@ -372,6 +392,32 @@ mod only_here {
     pub fn keep(_: &AppHandle, _: String) -> Value {
         missing()
     }
+
+    pub fn cover(_: &AppHandle, _: i64) -> Value {
+        missing()
+    }
+
+    pub fn mouse(_: &AppHandle, _: String, _: (f64, f64)) -> Value {
+        missing()
+    }
+
+    pub fn layer(_: &AppHandle) -> Value {
+        missing()
+    }
+}
+
+fn picture(app: &AppHandle, id: u64, at: &[(u32, u32)]) -> Value {
+    let Some((pixels, file)) = app.state::<chooser::Pictures>().look_at(id) else {
+        return json!({ "picture": null });
+    };
+    let color = |(x, y): &(u32, u32)| {
+        let place = ((y * pixels.width + x) * 4) as usize;
+        pixels.bytes.get(place..place + 4).map(<[u8]>::to_vec)
+    };
+    let colors: Vec<_> = at.iter().map(color).collect();
+    json!({ "picture": {
+        "width": pixels.width, "height": pixels.height, "file": file, "colors": colors,
+    } })
 }
 
 /// Plays an app with work: Stop ends the work and takes its detail away.
@@ -474,6 +520,10 @@ pub fn open_entrance(app: AppHandle) {
             Request::At { x, y } => only_here::window_at(&app, x, y),
             Request::Backdrop { picture } => only_here::backdrop(&app, picture),
             Request::Keep { path } => only_here::keep(&app, path),
+            Request::Cover { process } => only_here::cover(&app, process),
+            Request::Mouse { kind, x, y } => only_here::mouse(&app, kind, (x, y)),
+            Request::Layer => only_here::layer(&app),
+            Request::Picture { id, at } => picture(&app, id, &at),
             Request::Press {
                 code,
                 letters,

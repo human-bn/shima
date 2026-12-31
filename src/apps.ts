@@ -6,7 +6,9 @@ import texts from "./texts.json";
 export type Setting =
   | { key: string; choices: string[] }
   | { key: string; fonts: string[] }
-  | { key: string; history: History };
+  | { key: string; history: History }
+  /** On or off. The title stands above it and above the settings that follow. */
+  | { key: string; on: boolean; title?: string };
 
 export interface History {
   when: "time" | "off" | "never";
@@ -91,12 +93,19 @@ export interface Facts {
   update: Update;
   details: Record<string, Detail[]>;
   setup: { steps: string[]; step: string };
+  /** Whether macOS allows pictures of the screen, or will after a restart. */
+  recording: "allowed" | "restart" | "missing";
 }
 
 type View = ComponentType<ViewProps>;
+/** The part of an app that is loaded when it is needed, with the row above its window if it has one. */
+export interface Loaded {
+  View: View;
+  Extras?: ComponentType<{ facts: Facts }>;
+}
 interface App {
   about: Description;
-  load?: () => Promise<{ View: View }>;
+  load?: () => Promise<Loaded>;
 }
 
 const apps = new Map<string, App>();

@@ -11,6 +11,7 @@ use super::{PROGRAM, icon_clicked, icon_clicked_right, on_main, pressed_elsewher
 use crate::{
     notes::{self, Setup},
     place::{Area, Display, Edge, Layout},
+    select::Mode,
     settings::{Accent, Settings, times},
     win::wishes,
 };
@@ -200,6 +201,25 @@ pub fn display_sleeps() -> bool {
 
 pub fn seconds_without_input() -> f64 {
     0.0
+}
+
+/// Selecting is built for macOS first. Until Windows has its own layer, no mode can be turned on there.
+pub fn set_mode(_: &AppHandle, _: Option<Mode>) {}
+
+pub fn renew_layer(_: &AppHandle) {}
+
+pub fn set_goes(_: &AppHandle, _: bool) {}
+
+pub fn vanish(_: &AppHandle, _: bool) {}
+
+pub fn may_record() -> bool {
+    false
+}
+
+pub fn forget_permission(_: &AppHandle) {}
+
+pub fn recording(_: &AppHandle) -> &'static str {
+    "allowed"
 }
 
 /// Windows goes on with the clean-up of a hidden page.

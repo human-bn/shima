@@ -8,5 +8,8 @@
   "extras": true,
   "typesOnOpen": false,
   "access": ["data", "details", "copy", "link", "prompt", "work", "capture", "provider"],
-  "settings": []
+  "settings": [
+    { "key": "auto-upload", "on": true, "title": "after-selection" },
+    { "key": "keep-mode", "on": false }
+  ]
 }

@@ -65,13 +65,16 @@ struct Setting {
     #[serde(default)]
     fonts: Vec<String>,
     history: Option<History>,
+    /// A setting that is only on or off, with its first value.
+    on: Option<bool>,
 }
 
 impl Setting {
     fn first(&self) -> Value {
-        match &self.history {
-            Some(history) => json!(history),
-            None => json!(self.choices.first().or(self.fonts.first())),
+        match (&self.history, self.on) {
+            (Some(history), _) => json!(history),
+            (_, Some(on)) => json!(on),
+            _ => json!(self.choices.first().or(self.fonts.first())),
         }
     }
 
@@ -83,6 +86,9 @@ impl Setting {
                 | History::Never { count, .. }) = history;
                 (1..=MOST_UNITS).contains(&count)
             });
+        }
+        if self.on.is_some() {
+            return value.is_boolean();
         }
         value.as_str().is_some_and(|value| {
             self.choices

@@ -27,6 +27,8 @@ use crate::{
 };
 
 mod care;
+#[cfg_attr(windows, allow(dead_code))]
+mod chooser;
 mod commands;
 #[cfg(target_os = "macos")]
 mod mac;
@@ -89,6 +91,8 @@ enum Order {
         plan: Option<Layout>,
     },
     TipOver,
+    /// The user has pressed somewhere outside of the page.
+    Used,
     Facts {
         facts: Value,
     },
@@ -114,6 +118,7 @@ struct Program {
     layout: Mutex<Option<Layout>>,
     orders: Mutex<Option<Channel<Order>>>,
     math: Mutex<Option<Channel<Value>>>,
+    juno: Mutex<Option<Channel<Value>>>,
     tray: AtomicBool,
     tray_run: AtomicU64,
     tip: AtomicBool,
@@ -189,6 +194,7 @@ fn facts(app: &AppHandle) -> Value {
         "version": app.package_info().version.to_string(),
         "details": app.state::<details::Held>().now(),
         "setup": system::setup(app),
+        "recording": system::recording(app),
         "settings": settings,
     })
 }
@@ -288,6 +294,7 @@ fn leave(app: &AppHandle) {
     end_tip(app);
     if program.open.swap(false, Ordering::AcqRel) {
         program.tray.store(false, Ordering::Release);
+        chooser::stop(app);
         let run = program.run.fetch_add(1, Ordering::AcqRel) + 1;
         program.send(Order::Hide { run });
         system::leave(app, run);
@@ -443,6 +450,7 @@ fn end_tip(app: &AppHandle) {
 
 #[cfg_attr(windows, allow(dead_code))]
 fn displays_changed(app: &AppHandle) {
+    system::renew_layer(app);
     let program = app.state::<Program>();
     if program.tray.load(Ordering::Acquire) {
         close_tray(app);
@@ -459,6 +467,16 @@ fn displays_changed(app: &AppHandle) {
             plan: layout,
             moves: false,
         });
+    }
+}
+
+/// Whatever the sleep of the display has interrupted begins again, above all the clean-up.
+#[cfg_attr(windows, allow(dead_code))]
+fn displays_woke(app: &AppHandle) {
+    let program = app.state::<Program>();
+    if !program.is_open() && !program.tray.load(Ordering::Acquire) {
+        system::wake(app);
+        return_to_start(app);
     }
 }
 
@@ -565,6 +583,7 @@ pub fn run() {
     let builder = tauri::Builder::default()
         .manage(Program::default())
         .manage(HeldShortcut::default())
+        .manage(chooser::Pictures::default())
         .manage(details::Held::default());
     #[cfg(target_os = "macos")]
     let builder = builder
@@ -599,6 +618,8 @@ pub fn run() {
             commands::delete_all,
             commands::ask,
             commands::follow_math,
+            commands::follow_selecting,
+            commands::picture,
             commands::set_rows,
             commands::read_text,
             commands::set_beside,

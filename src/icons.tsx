@@ -76,6 +76,13 @@ const drawings = {
   ),
   folder: <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z" />,
   chats: <path d="M5 7h14M5 12h14M5 17h14" />,
+  temporary: (
+    <>
+      <path d="M6 19.2V10.2a6 6 0 0 1 12 0v9l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4Z" />
+      <path d="M10 10.2h.01M14 10.2h.01" />
+    </>
+  ),
+  send: <path d="M12 19V5M6 11l6-6 6 6" />,
   box: <rect x="4.5" y="4.5" width="15" height="15" rx="2.5" />,
   freeform: (
     <>

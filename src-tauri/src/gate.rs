@@ -10,6 +10,7 @@ use serde_json::Value;
 use crate::{
     apps::{self, Access, LIBRARY},
     details::Detail,
+    select::Mode,
     store::Store,
 };
 
@@ -17,16 +18,32 @@ use crate::{
 #[derive(Debug, Deserialize, PartialEq)]
 #[serde(tag = "do", rename_all = "kebab-case", deny_unknown_fields)]
 pub enum Work {
-    Save { content: Value },
+    Save {
+        content: Value,
+    },
     // With braces, a field that does not belong here is refused as well.
     Load {},
-    Details { list: Vec<Detail> },
-    Copy { text: String },
-    OpenLink { address: String },
+    Details {
+        list: Vec<Detail>,
+    },
+    Copy {
+        text: String,
+    },
+    OpenLink {
+        address: String,
+    },
+    /// Turns a mode for selecting on or off.
+    Capture {
+        mode: Option<Mode>,
+    },
+    /// Forgets a picture that was removed from the chat.
+    ForgetPicture {
+        id: u64,
+    },
 }
 
 /// The name of every request and the access that it needs. Some are built with the app that needs them.
-const REQUESTS: [(&str, Access); 11] = [
+const REQUESTS: [(&str, Access); 12] = [
     ("save", Access::Data),
     ("load", Access::Data),
     ("details", Access::Details),
@@ -36,6 +53,7 @@ const REQUESTS: [(&str, Access); 11] = [
     ("start-work", Access::Work),
     ("stop-work", Access::Work),
     ("capture", Access::Capture),
+    ("forget-picture", Access::Capture),
     ("send-request", Access::Provider),
     ("read-file", Access::Files),
 ];
@@ -54,7 +72,16 @@ pub fn check(from: &str, library: u32, order: Value) -> Result<Work, &'static st
     if library != LIBRARY || !app.may(*access) {
         return Err(REFUSED);
     }
-    if !["save", "load", "details", "copy", "open-link"].contains(&name) {
+    const BUILT: [&str; 7] = [
+        "save",
+        "load",
+        "details",
+        "copy",
+        "open-link",
+        "capture",
+        "forget-picture",
+    ];
+    if !BUILT.contains(&name) {
         return Err(NOT_BUILT);
     }
     let work = serde_json::from_value(order).map_err(|_| REFUSED)?;
@@ -156,6 +183,7 @@ mod tests {
     fn an_app_gets_only_what_it_stated_a86() {
         for (app, name) in [
             ("math", "capture"),
+            ("math", "forget-picture"),
             ("math", "send-request"),
             ("math", "read-file"),
             ("juno", "read-file"),
@@ -168,7 +196,20 @@ mod tests {
                 "{app} {name}"
             );
         }
-        assert_eq!(asks("juno", json!({ "do": "capture" })), Err(NOT_BUILT));
+        assert_eq!(
+            asks("juno", json!({ "do": "send-request" })),
+            Err(NOT_BUILT)
+        );
+        assert_eq!(
+            asks("juno", json!({ "do": "capture", "mode": "box" })),
+            Ok(Work::Capture {
+                mode: Some(Mode::Box)
+            })
+        );
+        assert_eq!(
+            asks("juno", json!({ "do": "capture", "mode": "window" })),
+            Err(REFUSED)
+        );
         for app in ["", "settings", "other", "../math"] {
             assert_eq!(asks(app, json!({ "do": "load" })), Err(REFUSED), "{app}");
         }

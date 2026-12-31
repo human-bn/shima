@@ -3,14 +3,15 @@
 use std::{
     ffi::c_void,
     ptr,
+    sync::atomic::{AtomicI64, Ordering},
     thread::sleep,
     time::{Duration, Instant},
 };
 
 use objc2::{AnyThread, MainThreadMarker, MainThreadOnly, rc::Retained};
 use objc2_app_kit::{
-    NSBackingStoreType, NSBitmapImageFileType, NSBitmapImageRep, NSColor, NSImage, NSImageScaling,
-    NSImageView, NSScreen, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSBackingStoreType, NSBitmapImageFileType, NSBitmapImageRep, NSColor, NSCursor, NSImage,
+    NSImageScaling, NSImageView, NSScreen, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 use objc2_core_foundation::{
     CFArray, CFDictionary, CFNumber, CFRetained, CFString, CFType, CGPoint, CGRect, CGSize,
@@ -136,11 +137,17 @@ pub fn backdrop(picture: &str, program: Vec<Retained<NSWindow>>) -> Option<Backd
         .iter()
         .map(|screen| cover(&screen, &image, main))
         .collect();
+    // Those of the program keep their order: the lowest one stands right above the cover.
+    let lowest = program
+        .iter()
+        .map(|window| window.level())
+        .min()
+        .unwrap_or(0);
     let lifted = program
         .into_iter()
         .map(|window| {
             let level = window.level();
-            window.setLevel(CGShieldingWindowLevel() as isize + 1);
+            window.setLevel(CGShieldingWindowLevel() as isize + 1 + level - lowest);
             (window, level)
         })
         .collect();
@@ -152,6 +159,10 @@ pub fn backdrop(picture: &str, program: Vec<Retained<NSWindow>>) -> Option<Backd
 struct Listed {
     number: i64,
     own: bool,
+    /// Whether it belongs to the process whose windows a test has laid over every display.
+    cover: bool,
+    /// Whether it belongs to the window server itself.
+    system: bool,
     alpha: f64,
     place: Area,
 }
@@ -173,11 +184,60 @@ fn is_certain(windows: &[Listed], covers: &[i64], displays: &[Area]) -> bool {
     !displays.is_empty() && covers.len() == displays.len() && displays.iter().all(hides)
 }
 
+/// The process whose windows a test has laid over every display.
+static COVER: AtomicI64 = AtomicI64::new(0);
+
+pub fn trust_cover(process: i64) {
+    COVER.store(process, Ordering::Release);
+}
+
+/// The level of the program above the cover. The layer stands between both, as it does without a cover.
+pub fn above_cover() -> Option<isize> {
+    (COVER.load(Ordering::Acquire) != 0).then(|| CGShieldingWindowLevel() as isize + 2)
+}
+
+pub fn is_cover(process: i64) -> bool {
+    process != 0 && COVER.load(Ordering::Acquire) == process
+}
+
+/// The sign of macOS for a running recording. It stands above everything as long as one runs, and it
+/// holds nothing of the user.
+fn is_recording_sign(window: &Listed, display: &Area) -> bool {
+    window.system
+        && (window.place.width, window.place.height) == (28.0, 28.0)
+        && window.place.y < display.y + 10.0
+        && window.place.x > display.right() - 40.0
+}
+
+/// Whether the windows of the test lie on every display, completely and above everything foreign.
+fn is_hidden(windows: &[Listed], displays: &[Area]) -> bool {
+    let touches = |one: &Area, other: &Area| {
+        one.x < other.right()
+            && other.x < one.right()
+            && one.y < other.bottom()
+            && other.y < one.bottom()
+    };
+    let hides = |display: &Area| {
+        let first = windows
+            .iter()
+            .filter(|window| touches(&window.place, display))
+            .find(|window| !window.own && !is_recording_sign(window, display));
+        first.is_some_and(|window| window.cover && window.alpha >= 1.0 && window.place == *display)
+    };
+    !displays.is_empty() && displays.iter().all(hides)
+}
+
+pub fn is_covered() -> bool {
+    COVER.load(Ordering::Acquire) != 0
+        && listed().is_some_and(|windows| is_hidden(&windows, &displays()))
+}
+
 fn listed() -> Option<Vec<Listed>> {
     let all = CGWindowListCopyWindowInfo(CGWindowListOption::OptionOnScreenOnly, 0)?;
     let all: CFRetained<CFArray<CFDictionary<CFString, CFType>>> =
         unsafe { CFRetained::cast_unchecked(all) };
     let own = i64::from(std::process::id());
+    let trusted = COVER.load(Ordering::Acquire);
     all.iter()
         .map(|window| {
             let value = |name: &str| window.get(&CFString::from_str(name));
@@ -186,9 +246,14 @@ fn listed() -> Option<Vec<Listed>> {
             let place = place.downcast_ref::<CFDictionary>()?;
             let mut rect = CGRect::ZERO;
             let read = unsafe { CGRectMakeWithDictionaryRepresentation(Some(place), &mut rect) };
+            let owner = number("kCGWindowOwnerPID")? as i64;
+            let name = value("kCGWindowOwnerName")
+                .and_then(|name| Some(name.downcast_ref::<CFString>()?.to_string()));
             read.then_some(Listed {
                 number: number("kCGWindowNumber")? as i64,
-                own: number("kCGWindowOwnerPID")? as i64 == own,
+                own: owner == own,
+                cover: owner == trusted,
+                system: name.as_deref() == Some("Window Server"),
                 alpha: number("kCGWindowAlpha")?,
                 place: Area::new(
                     rect.origin.x,
@@ -288,6 +353,18 @@ impl Drop for Backdrop {
     }
 }
 
+/// Puts the pointer somewhere else. This is no event of the mouse and needs no permission.
+pub fn move_cursor((x, y): (f64, f64)) {
+    let _ = objc2_core_graphics::CGWarpMouseCursorPosition(CGPoint::new(x, y));
+}
+
+/// Whether the pointer on the screen looks like this one, whichever program is active.
+pub fn is_cursor(wanted: &NSCursor) -> bool {
+    NSCursor::currentSystemCursor().is_some_and(|now| {
+        now.hotSpot() == wanted.hotSpot() && now.image().size() == wanted.image().size()
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -301,6 +378,8 @@ mod tests {
         let window = |number, own, place| Listed {
             number,
             own,
+            cover: false,
+            system: false,
             alpha: 1.0,
             place,
         };
@@ -340,5 +419,88 @@ mod tests {
         assert!(!certain(&[Listed { alpha: 0.99, ..one }], &[7], &[first]));
         assert!(!certain(&[Listed { own: false, ..one }], &[7], &[first]));
         assert!(!certain(&[], &[7], &[first]) && !certain(&[one], &[7], &[]));
+    }
+
+    #[test]
+    fn a_picture_of_the_screen_needs_the_cover_of_the_test_a42() {
+        let (first, second) = (
+            Area::new(0.0, 0.0, 1440.0, 900.0),
+            Area::new(1440.0, 0.0, 1920.0, 1080.0),
+        );
+        let plain = |place| Listed {
+            number: 1,
+            own: false,
+            cover: false,
+            system: false,
+            alpha: 1.0,
+            place,
+        };
+        let cover = |place| Listed {
+            cover: true,
+            ..plain(place)
+        };
+        let own = Listed {
+            own: true,
+            ..plain(first)
+        };
+        let sign = Listed {
+            system: true,
+            ..plain(Area::new(1418.0, -6.0, 28.0, 28.0))
+        };
+        let note = plain(Area::new(1100.0, 40.0, 320.0, 80.0));
+        assert!(is_hidden(
+            &[sign, own, cover(first), note, plain(first)],
+            &[first]
+        ));
+        assert!(is_hidden(
+            &[own, cover(second), cover(first), note],
+            &[first, second]
+        ));
+        assert!(!is_hidden(&[own, note, cover(first)], &[first]));
+        assert!(!is_hidden(&[own, cover(first)], &[first, second]));
+        assert!(!is_hidden(
+            &[own, plain(second), cover(first), cover(second)],
+            &[first, second]
+        ));
+        assert!(
+            !is_hidden(&[own, plain(first)], &[first])
+                && !is_hidden(&[own], &[first])
+                && !is_hidden(&[], &[])
+        );
+        assert!(!is_hidden(
+            &[Listed {
+                alpha: 0.9,
+                ..cover(first)
+            }],
+            &[first]
+        ));
+        assert!(!is_hidden(
+            &[cover(Area {
+                height: 870.0,
+                ..first
+            })],
+            &[first]
+        ));
+        // Only the small sign in the corner may stand above the cover, and only that of the system.
+        assert!(!is_hidden(
+            &[
+                Listed {
+                    system: true,
+                    ..note
+                },
+                cover(first)
+            ],
+            &[first]
+        ));
+        assert!(!is_hidden(
+            &[
+                Listed {
+                    system: false,
+                    ..sign
+                },
+                cover(first)
+            ],
+            &[first]
+        ));
     }
 }

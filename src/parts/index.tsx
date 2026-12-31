@@ -8,6 +8,7 @@ import texts from "../texts.json";
 import { times } from "../times";
 
 export { keep, kept } from "./keep";
+export { Scrollbar, type Total } from "./Scrollbar";
 
 interface Press {
   off?: boolean;

@@ -6,7 +6,7 @@ import { footprint, isSomebodyThere, nobodyThere, opened, save } from "./process
 const [path, target, wanted = "8", seed = "1"] = process.argv.slice(2);
 const until = Date.now() + Number(wanted) * 3_600_000;
 const between = 10 * 60_000;
-const rest = 35_000;
+const rest = 80_000;
 const slowest = 1000;
 
 let state = Number(seed);
@@ -18,7 +18,7 @@ const random = (count) => {
 const one = (list) => list[random(list.length)];
 const formulas = ["2+3", "x^2-9=0", "5/6+1/4", "k=2.5", "3k+2", "sin(10x)=0", "x+y=5", "x-y=1", "2^5000", "sqrt(2)x", "[1,2,3]^2", "x^2>=9", "abs(x-1)<=2", "9^9^9^9", "cos(x)=x", "(1", "x^5-x-1=0", "ln(x)=3", "1/0", "y=x^2-4", "y=kx", "y>2x+1", "x^2+y^2=9"];
 
-const { program, now } = await opened(path);
+const { program, now } = await opened(path, { TEST_CHAT: "1", TEST_ALLOWED: "1" });
 let longest = 0;
 let actions = 0;
 const ask = async (request) => {
@@ -51,6 +51,16 @@ const inGraph = async () => {
   if (random(3) === 0) await use({ click: one(['[aria-label="Zoom in"]', '[aria-label="Zoom out"]', '[aria-label="Home view"]']) }, { wait: random(300) });
   if (random(2) === 0) await use({ click: '[aria-label="Collapse graph"]' });
 };
+/** Without the cover of the tests, the program refuses every picture. So nothing of the screen is ever taken. */
+const inJuno = async () => {
+  await toApp("Juno");
+  await use({ click: `.mode[aria-label="${one(["Box", "Freeform", "Screen"])}"]` }, { wait: random(200) });
+  const mouse = (kind) => ask({ do: "mouse", kind, x: random(1400), y: 40 + random(800) });
+  for (const kind of ["down", "drag", "drag", "drag"]) await mouse(kind);
+  if (random(3) === 0) await use({ press: "Escape" });
+  await mouse("up");
+  if (random(3) === 0) await use({ value: "What is the molar mass?", into: ".message-line textarea" });
+};
 const kinds = ["working", "progress", "done", "failed"];
 const detail = (id) => ({ id: String(id), kind: one(kinds), name: `Work ${id}`, percent: random(101), value: "Answered", button: "stop" });
 const things = [
@@ -65,6 +75,7 @@ const things = [
   async () => (await isOpen()) && inMath(),
   async () => (await isOpen()) && inMath(),
   async () => (await isOpen()) && inGraph(),
+  async () => (await isOpen()) && inJuno(),
   async () => (await isOpen()) && setting(".accent", 4),
   async () => (await isOpen()) && setting('[aria-label="Theme"] button', 3),
   async () => (await isOpen()) && use({ press: one(["Tab", "Escape", "Enter", "1", "2", "3"]) }),

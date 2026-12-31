@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { appOf, type History, type Setting } from "../apps";
 import look from "../look.json";
-import { Picker, Segmented } from "../parts";
+import { Picker, Segmented, Switch } from "../parts";
 import { changeSetting } from "../system/bridge";
 import texts from "../texts.json";
 import { Row } from "./Settings";
@@ -20,6 +20,16 @@ export function AppTab({ app, own }: { app: string; own: Record<string, unknown>
 function One({ app, setting, value }: { app: string; setting: Setting; value: unknown }) {
   const change = (next: unknown) => changeSetting(setting.key, next, app);
   const name = text(setting.key);
+  if ("on" in setting) {
+    return (
+      <>
+        {setting.title && <div className="section-title section-more">{text(setting.title)}</div>}
+        <Row name={name}>
+          <Switch text={name} on={(value ?? setting.on) as boolean} onChange={change} />
+        </Row>
+      </>
+    );
+  }
   if ("history" in setting) return <HistoryRow name={name} value={(value ?? setting.history) as History} onChange={change} />;
   return (
     <Row name={name}>

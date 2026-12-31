@@ -29,6 +29,9 @@ pub struct Notes {
     /// How wide the user has made the second part of an app.
     #[serde(default)]
     pub beside: Option<f64>,
+    /// Whether the tip after the first selection was shown.
+    #[serde(default)]
+    pub selected: bool,
 }
 
 impl Notes {

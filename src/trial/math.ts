@@ -17,6 +17,7 @@ export type Step =
   | { value: string; into: string }
   | { look: "rows" }
   | { look: "time"; until: string }
+  | { look: "moment"; until: string; count: number }
   | { look: "color"; at: [number, number] }
   | { look: "loaded" }
   | { look: "parts"; of: string }
@@ -133,7 +134,10 @@ export async function math(steps: Step[]) {
       document.execCommand("insertText", false, step.value);
     } else if (step.look === "rows") seen.push(rows());
     else if (step.look === "time") seen.push(await until(step.until));
-    else if (step.look === "places") seen.push(places(step.of));
+    else if (step.look === "moment") {
+      await until(step.until, step.count);
+      seen.push(performance.timeOrigin + performance.now());
+    } else if (step.look === "places") seen.push(places(step.of));
     else if (step.look === "color") seen.push(color(...step.at));
     else if (step.look === "loaded") seen.push([...document.querySelectorAll("link")].map(({ href }) => href));
     else seen.push([...document.querySelectorAll<HTMLElement>(step.of)].map((one) => ({ text: text(one), ...one.dataset })));

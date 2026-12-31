@@ -51,6 +51,8 @@ pub struct Size {
 pub struct Shadows {
     pub button: Shadow,
     pub window: Shadow,
+    #[cfg_attr(windows, allow(dead_code))]
+    pub tip: Shadow,
 }
 
 #[derive(Deserialize)]
@@ -86,6 +88,13 @@ impl Look {
             Color::Same(color) => color,
             Color::Themes(colors) => &colors[usize::from(light)],
         }
+    }
+
+    /// The parts of an accent color: red, green and blue.
+    #[cfg_attr(windows, allow(dead_code))]
+    pub fn accent(&self, color: &str) -> [f64; 3] {
+        let [red, green, blue, _] = parts(color);
+        [red, green, blue]
     }
 
     pub fn parts(&self, name: &str, light: bool) -> [f64; 4] {

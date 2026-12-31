@@ -1,8 +1,10 @@
+pub mod capture;
 pub mod clipboard;
 pub mod crash;
 pub mod icon;
 pub mod install;
 pub mod keys;
+pub mod layer;
 pub mod login;
 #[cfg(feature = "test-entrance")]
 pub mod measure;
@@ -16,6 +18,7 @@ pub mod secrets;
 mod sheet;
 mod skin;
 mod stage;
+mod text;
 pub mod wishes;
 
 pub use objc2::MainThreadMarker as Main;

@@ -124,28 +124,6 @@ body {
   transform: translateY(var(--extras-up));
 }
 
-.modes {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 100%;
-  box-sizing: border-box;
-  padding: calc(var(--space-1) - var(--border));
-}
-
-.modes[data-off="true"] {
-  opacity: var(--off);
-}
-
-.modes .mode {
-  flex: 1;
-  min-width: 0;
-  height: var(--mode);
-  border-radius: var(--mode-corner);
-  color: var(--secondary);
-  opacity: 1;
-}
-
 .window {
   border-radius: var(--corner);
   overflow: hidden;

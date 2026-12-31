@@ -36,20 +36,27 @@ fn area(rect: NSRect, main: MainThreadMarker) -> Area {
     )
 }
 
+/// A point that macOS counts from below, counted from above like everything here.
+pub fn from_below(point: NSPoint, main: MainThreadMarker) -> (f64, f64) {
+    (point.x, top(main) - point.y)
+}
+
 pub fn pointer(main: MainThreadMarker) -> (f64, f64) {
-    let pointer = NSEvent::mouseLocation();
-    (pointer.x, top(main) - pointer.y)
+    from_below(NSEvent::mouseLocation(), main)
+}
+
+/// The place of a display and the height of its menu bar, also while the bar is hidden.
+pub fn with_bar(screen: &NSScreen, main: MainThreadMarker) -> (Area, f64) {
+    let whole = area(screen.frame(), main);
+    let bar = area(screen.visibleFrame(), main).y - whole.y;
+    let hidden = || NSStatusBar::systemStatusBar().thickness();
+    (whole, if bar > 0.0 { bar } else { hidden() })
 }
 
 pub fn in_use(main: MainThreadMarker) -> Option<Display> {
-    let hidden_bar = NSStatusBar::systemStatusBar().thickness();
     let displays: Vec<_> = NSScreen::screens(main)
         .iter()
-        .map(|screen| {
-            let whole = area(screen.frame(), main);
-            let bar = area(screen.visibleFrame(), main).y - whole.y;
-            (whole, if bar > 0.0 { bar } else { hidden_bar })
-        })
+        .map(|screen| with_bar(&screen, main))
         .collect();
     let icon = icon::place().map(|rect| {
         let icon = area(rect, main);

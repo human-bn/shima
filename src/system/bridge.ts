@@ -56,6 +56,11 @@ function copy(text: string, ask: () => Promise<null>) {
   return import.meta.env.TAURI_ENV_PLATFORM === "windows" ? navigator.clipboard.writeText(text) : ask();
 }
 
+/** Tells which mode is on, and every picture that was taken. */
+export const followSelecting = <News>(take: (news: News) => void) => invoke<void>("follow_selecting", { news: new Channel<News>(take) });
+/** The pixels of a picture in at most this size: first its width and height, then four bytes for each pixel. */
+export const picture = (id: number, width: number, height: number) => invoke<ArrayBuffer>("picture", { from: "juno", id, width, height });
+
 export const followMath = <News, Row>(take: (news: News) => void) =>
   invoke<Row[]>("follow_math", { news: new Channel<News>(take) });
 /** A row that has not changed is told by its number. Without an answer, one of them was never told. */

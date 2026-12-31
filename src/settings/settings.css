@@ -124,6 +124,10 @@
   font-weight: 500;
 }
 
+.section-more:not(:first-child) {
+  margin-top: var(--space-5);
+}
+
 .setting,
 .order-row {
   position: relative;

@@ -32,6 +32,7 @@ export type Order =
   | { do: "go"; target: Target }
   | { do: "tray"; open: boolean; turn: number; plan: Layout | null }
   | { do: "tip-over" }
+  | { do: "used" }
   | { do: "facts"; facts: Facts }
   | { do: "empty" };
 
@@ -65,7 +66,6 @@ export type Action =
   | { do: "app"; app: string }
   | { do: "settings"; open: boolean }
   | { do: "tab-of"; tab: string }
-  | { do: "used" }
   | { do: "pointer" }
   | { do: "tab"; back: boolean; count: number };
 

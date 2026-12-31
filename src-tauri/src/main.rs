@@ -17,10 +17,14 @@ mod net;
 mod notes;
 #[cfg_attr(windows, allow(dead_code))]
 mod place;
+#[cfg_attr(windows, allow(dead_code))]
+mod select;
 mod settings;
 mod shell;
 mod single;
 mod store;
+#[cfg(target_os = "macos")]
+mod texts;
 mod updates;
 #[cfg(windows)]
 mod win;

@@ -2,14 +2,22 @@ use serde_json::{Value, json};
 use tauri::{App, AppHandle, Manager, WebviewWindow};
 
 use super::{
-    displays_changed, icon_clicked, icon_clicked_right, icon_moved, left, look_changed,
-    pressed_elsewhere,
+    chooser, displays_changed, displays_woke, icon_clicked, icon_clicked_right, icon_moved, left,
+    look_changed, pressed_elsewhere,
 };
 use crate::{
-    mac::{icon, memory, panel, recording, screens, wishes},
+    look::LOOK,
+    mac::{
+        capture::{self, Refusal},
+        icon,
+        layer::{self, Choice, Event, Look},
+        memory, panel, recording, screens, wishes,
+    },
     notes::{self, Setup},
     place::{Area, Display, Layout},
+    select::{LONGEST, Mode, Pixels, fitted},
     settings::{Accent, Background, Settings},
+    texts::TEXTS,
 };
 
 pub use crate::mac::install::install;
@@ -35,11 +43,97 @@ pub fn build(app: &App, window: &WebviewWindow, accent: Accent) -> tauri::Result
         clicked: call(icon_clicked),
         second: call(icon_clicked_right),
         displays_changed: call(displays_changed),
+        displays_woke: call(displays_woke),
         moved: call(icon_moved),
         look_changed: call(look_changed),
     };
     icon::build(&app.package_info().name, accent.color(), calls);
+    let handle = app.handle().clone();
+    layer::build(Box::new(move |event| heard(&handle, event)));
     Ok(())
+}
+
+/// What the user does on the selection layer.
+fn heard(app: &AppHandle, event: Event) {
+    match event {
+        Event::Pressed => chooser::pressed(app),
+        Event::Draws => chooser::draws(app, true),
+        Event::Back | Event::Waits => chooser::draws(app, false),
+        Event::Off => chooser::turned_off(app),
+        Event::Chosen(choice) => {
+            // The program comes back while the picture is taken, because it is never in it.
+            let middle = |from: f64, length: f64| from + length / 2.0;
+            let title = if choice.mode == Mode::Screen {
+                let number = choice.display.to_string();
+                Some(TEXTS.select.display_name.replace("{number}", &number))
+            } else {
+                capture::title_at(
+                    middle(choice.area.x, choice.area.width),
+                    middle(choice.area.y, choice.area.height),
+                )
+            };
+            let handle = app.clone();
+            let own = choice.clone();
+            capture::take(choice.screen, choice.area, move |picture| match picture {
+                Ok(pixels) => {
+                    let size = (own.area.width, own.area.height);
+                    let ready = finished(pixels, &own);
+                    chooser::arrived(&handle, own.mode, title.clone(), size, ready);
+                }
+                Err(refusal) => chooser::failed(&handle, refusal == Refusal::Permission),
+            });
+            chooser::chosen_area(app);
+        }
+    }
+}
+
+/// Removes everything outside of a free line, and makes the picture as small as every provider wants it.
+fn finished(mut pixels: Pixels, choice: &Choice) -> Pixels {
+    if choice.mode == Mode::Freeform {
+        let scale = f64::from(pixels.width) / choice.area.width;
+        let line: Vec<_> = choice
+            .line
+            .iter()
+            .map(|(x, y)| ((x - choice.area.x) * scale, (y - choice.area.y) * scale))
+            .collect();
+        pixels.keep_inside(&line);
+    }
+    let (width, height) = fitted(pixels.width, pixels.height, LONGEST);
+    pixels.scaled(width, height)
+}
+
+pub fn set_mode(_: &AppHandle, mode: Option<Mode>) {
+    layer::with(|layer| layer.set_mode(mode));
+}
+
+pub fn renew_layer(_: &AppHandle) {
+    layer::with(layer::Layer::displays_changed);
+}
+
+pub fn set_goes(_: &AppHandle, goes: bool) {
+    layer::with(|layer| layer.set_goes(goes));
+}
+
+pub fn vanish(_: &AppHandle, gone: bool) {
+    panel::with(|panel| panel.vanish(gone));
+}
+
+pub fn may_record() -> bool {
+    recording::is_allowed()
+}
+
+pub fn forget_permission(_: &AppHandle) {
+    recording::take_away();
+}
+
+/// Whether pictures are allowed now, after a restart, or not yet.
+pub fn recording(app: &AppHandle) -> &'static str {
+    let asked = app.state::<notes::Held>().now().setup == Setup::Restart;
+    match (recording::is_allowed(), asked) {
+        (true, _) => "allowed",
+        (_, true) => "restart",
+        _ => "missing",
+    }
 }
 
 pub fn display(_: &AppHandle) -> Option<Display> {
@@ -50,11 +144,21 @@ pub fn prepare(_: &AppHandle, layout: &Layout, view: &str) {
     panel::with(|panel| panel.place(layout, view));
 }
 
-pub fn look(_: &AppHandle, light: Option<bool>, solid: bool, accent: Accent) {
+pub fn look(app: &AppHandle, light: Option<bool>, solid: bool, accent: Accent) {
+    let font = super::chosen(app).font;
     #[cfg(feature = "test-entrance")]
     let light = light.or(wishes::trial(0));
-    panel::with(|panel| panel.look(light, solid));
+    let light = panel::with(|panel| panel.look(light, solid));
     icon::paint(accent.color());
+    let [red, green, blue] = LOOK.accent(accent.color());
+    layer::with(|layer| {
+        layer.look(Look {
+            light: light.unwrap_or_default(),
+            solid,
+            accent: [red, green, blue, 1.0],
+            font,
+        });
+    });
 }
 
 pub fn wake(_: &AppHandle) {
@@ -168,7 +272,12 @@ pub fn switch_off(app: &AppHandle) {
 }
 
 /// The step at which the setup of Juno stands. A permission that is there already skips its step.
+/// Until round 10 connects a model, only tests show the steps of the setup. Everyone else can use the
+/// chat.
 pub fn setup(app: &AppHandle) -> Value {
+    if !cfg!(feature = "test-entrance") || std::env::var_os("TEST_CHAT").is_some() {
+        return json!({ "steps": [], "step": "done" });
+    }
     let step = app.state::<notes::Held>().now().setup;
     let step = if step == Setup::Allow && recording::is_allowed() {
         Setup::Connect

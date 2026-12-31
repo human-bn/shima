@@ -104,6 +104,9 @@
     "time": "After a set time",
     "off": "When computer turns off",
     "never": "Never",
+    "after-selection": "After selection is made",
+    "auto-upload": "Auto-upload selection",
+    "keep-mode": "Keep selection mode",
     "hours": "Hours",
     "days": "Days",
     "weeks": "Weeks"
@@ -183,5 +186,26 @@
   "zoom-out": "Zoom out",
   "home-view": "Home view",
   "hide-curve": "Hide curve",
-  "show-curve": "Show curve"
+  "show-curve": "Show curve",
+  "select": {
+    "hint": "Drag to select",
+    "display": "Click to select this display",
+    "display-size": "Display {number} · {width} × {height}",
+    "display-name": "Display {number}",
+    "again": "Click a mode to select again",
+    "upload": "Upload",
+    "allow": "Allow Screen Recording to select",
+    "restart": "Restart to start selecting",
+    "remove": "Remove selection"
+  },
+  "chat": {
+    "new": "New chat",
+    "temporary": "Temporary chat",
+    "anything": "Ask anything",
+    "this-selection": "Ask about this selection",
+    "these-selections": "Ask about these selections",
+    "who": "Who answers",
+    "model": "Claude Auto",
+    "send": "Send"
+  }
 }

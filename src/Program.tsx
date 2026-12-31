@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import "virtual:look.css";
 import "./fonts.css";
 import "./Program.css";
-import { appOf, type Facts, nameOf, type ViewProps } from "./apps";
+import { appOf, type Facts, type Loaded, nameOf } from "./apps";
 import { AppIcon, Icon } from "./icons";
 import { layers } from "./layers";
 import { curvesFor } from "./curves";
@@ -28,7 +28,7 @@ const at = ({ x, y, width, height }: Area): CSSProperties => ({ left: x, top: y,
 
 /** The first app is there at once, the others follow in the quiet time after the first opening. */
 function useViews(state: State) {
-  const [views, setViews] = useState<ReadonlyMap<string, React.ComponentType<ViewProps>>>(new Map());
+  const [views, setViews] = useState<ReadonlyMap<string, Loaded>>(new Map());
   const [quiet, setQuiet] = useState(false);
   const asked = useRef(new Set<string>());
   const { open, turn } = state;
@@ -45,7 +45,7 @@ function useViews(state: State) {
       asked.current.add(app);
       appOf(app)
         ?.load?.()
-        .then(({ View }) => setViews((before) => new Map(before).set(app, View)));
+        .then((loaded) => setViews((before) => new Map(before).set(app, loaded)));
     }
   }, [wanted]);
   return views;
@@ -226,6 +226,7 @@ export function Program() {
   if (!plan || !facts) return <div ref={page} />;
   const parts = plan.panes[view] ?? Object.values(plan.panes)[0];
   if (!parts) return <div ref={page} />;
+  const Extras = [...views.values()].find((one) => one.Extras)?.Extras;
   const anyExtras = Object.values(plan.panes).find(({ extras }) => extras)?.extras;
   const settingsAt = apps.length * (side + gap) - gap + 2 * space + divider;
   const places = new Map(apps.map((app, index) => [app, index * (side + gap)]));
@@ -251,13 +252,13 @@ export function Program() {
       <div className="body" style={origin}>
         {anyExtras && (
           <div className="glass extras" data-seen={parts.extras !== null} style={at(anyExtras)}>
-            <Extras off={facts.setup.step !== "done"} />
+            {Extras && <Extras facts={facts} />}
           </div>
         )}
         <main className="glass window" style={at(parts.window)} data-view={view}>
           {apps.map((app) => {
             const own = plan.panes[app]?.window;
-            const View = views.get(app);
+            const View = views.get(app)?.View;
             return (
               own &&
               View && (
@@ -356,23 +357,6 @@ function Content({ app, seen, open, children }: { app: string; seen: boolean; op
   return (
     <div className="content" data-app={app} data-seen={seen} hidden={rests}>
       <Shield>{children}</Shield>
-    </div>
-  );
-}
-
-/** The three ways to select. They work as soon as the setup of Juno is done. */
-function Extras({ off }: { off: boolean }) {
-  const { setup } = texts;
-  const mode = (icon: "box" | "freeform" | "screen") => (
-    <button type="button" className="part mode" aria-label={setup[icon]} aria-pressed={false} disabled={off}>
-      <Icon name={icon} />
-    </button>
-  );
-  return (
-    <div className="modes" role="group" aria-label={setup.mode} data-off={off}>
-      {mode("box")}
-      {mode("freeform")}
-      {mode("screen")}
     </div>
   );
 }

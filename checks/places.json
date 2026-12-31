@@ -33,7 +33,9 @@
     "objc2-quartz-core": "src-tauri/src/mac/",
     "block2": "src-tauri/src/mac/",
     "objc2-web-kit": "src-tauri/src/mac/",
+    "objc2-screen-capture-kit": "src-tauri/src/mac/capture.rs",
     "num-bigint": "src-tauri/engine/src/",
+    "image-webp": "src-tauri/src/shell/chooser.rs",
     "engine": [
       "src-tauri/src/math.rs",
       "src-tauri/src/graph.rs"

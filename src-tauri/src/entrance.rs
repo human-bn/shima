@@ -81,6 +81,22 @@ pub enum Request {
     Keep {
         path: String,
     },
+    /// The process whose windows a test has laid over every display. Without it, no picture is taken.
+    Cover {
+        process: i64,
+    },
+    /// An event of the mouse on the selection layer, at a point of the space of all displays.
+    Mouse {
+        kind: String,
+        x: f64,
+        y: f64,
+    },
+    Layer,
+    /// The size of a picture that was taken, and its colors at some points.
+    Picture {
+        id: u64,
+        at: Vec<(u32, u32)>,
+    },
     Press {
         code: u16,
         letters: String,

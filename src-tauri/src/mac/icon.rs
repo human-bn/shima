@@ -9,6 +9,7 @@ use objc2_app_kit::{
     NSEventMask, NSEventModifierFlags, NSEventType, NSImage, NSStatusBar, NSStatusItem,
     NSWindowDidMoveNotification, NSWorkspace,
     NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification,
+    NSWorkspaceScreensDidWakeNotification,
 };
 use objc2_foundation::{
     NSData, NSDistributedNotificationCenter, NSNotificationCenter, NSObject, NSRect, NSString,
@@ -33,6 +34,11 @@ define_class!(
         #[unsafe(method(displaysChanged:))]
         fn displays_changed(&self, _: Option<&AnyObject>) {
             with(|icon| (icon.calls.displays_changed)());
+        }
+
+        #[unsafe(method(displaysWoke:))]
+        fn displays_woke(&self, _: Option<&AnyObject>) {
+            with(|icon| (icon.calls.displays_woke)());
         }
 
         /// The system moves the icon when others come or go, and a moment after the start.
@@ -68,6 +74,7 @@ pub struct Calls {
     /// A right click, or Control and a click.
     pub second: Box<dyn Fn()>,
     pub displays_changed: Box<dyn Fn()>,
+    pub displays_woke: Box<dyn Fn()>,
     pub moved: Box<dyn Fn()>,
     /// The theme of the system, or its wish for less motion or less transparency.
     pub look_changed: Box<dyn Fn()>,
@@ -160,6 +167,14 @@ pub fn build(name: &str, accent: &str, calls: Calls) {
                 &listener,
                 sel!(themeChanged:),
                 Some(NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification),
+                None,
+            );
+        NSWorkspace::sharedWorkspace()
+            .notificationCenter()
+            .addObserver_selector_name_object(
+                &listener,
+                sel!(displaysWoke:),
+                Some(NSWorkspaceScreensDidWakeNotification),
                 None,
             );
     }
