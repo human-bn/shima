@@ -9,6 +9,7 @@ export const close = () => void invoke("close");
 export const closed = (turn: number) => void invoke("closed", { run: turn });
 export const rested = (turn: number) => void invoke("rested", { run: turn });
 export const swept = (turn: number) => void invoke("swept", { run: turn });
+export const handedOver = (kept: string) => void invoke("handed_over", { kept });
 export const quit = () => void invoke("quit");
 
 export const changeSetting = (key: string, value: unknown, of: string | null = null) =>

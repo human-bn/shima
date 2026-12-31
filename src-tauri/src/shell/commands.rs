@@ -9,7 +9,7 @@ use tauri::{
 
 use super::{
     Order, Program, Target, apply, care, chosen, go, held, leave, left, on_main, open_first,
-    opened, return_to_start, start_again, system, take_shortcut, tell, tray_drawn,
+    opened, renew, return_to_start, start_again, system, take_shortcut, tell, tray_drawn,
 };
 use crate::{
     details,
@@ -26,6 +26,9 @@ use crate::{
 #[tauri::command]
 pub fn follow_program(app: AppHandle, program: State<Program>, orders: Channel<Order>) {
     *held(&program.orders) = Some(orders);
+    if let Some(kept) = held(&program.kept).take() {
+        program.send(Order::Kept { kept });
+    }
     on_main(&app, |app| {
         tell(app);
         let program = app.state::<Program>();
@@ -84,6 +87,12 @@ pub fn swept(app: AppHandle, program: State<Program>, run: u64) {
     }
 }
 
+/// The page tells what only it knows, and then it starts anew.
+#[tauri::command]
+pub fn handed_over(app: AppHandle, kept: String) {
+    on_main(&app, |app| renew::handed_over(app, kept));
+}
+
 #[tauri::command]
 pub fn rested(app: AppHandle, program: State<Program>, run: u64) {
     let tray = program.tray.load(Ordering::Acquire);
@@ -95,6 +104,7 @@ pub fn rested(app: AppHandle, program: State<Program>, run: u64) {
                 open_first(app);
             }
             care::remind(app);
+            renew::rested(app);
         });
     }
 }

@@ -187,6 +187,21 @@ pub fn rest(app: &AppHandle) {
     }
 }
 
+/// Windows gets its own limit later. Until then, its page never starts anew.
+pub fn memory(_: &AppHandle) -> Option<u64> {
+    None
+}
+
+pub fn end_page(_: &AppHandle) {}
+
+pub fn display_sleeps() -> bool {
+    false
+}
+
+pub fn seconds_without_input() -> f64 {
+    0.0
+}
+
 /// Windows goes on with the clean-up of a hidden page.
 pub fn swept(_: &AppHandle) {}
 

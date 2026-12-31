@@ -195,6 +195,7 @@ mod only_here {
                 "tip": layout.tip, "icon": display.icon, "bar": display.bar_size,
                 "ground": panel::with(panel::Panel::ground),
                 "panel": panel::with(panel::Panel::tray_shown),
+                "processes": panel::with(panel::Panel::processes),
             }))
         }).flatten() })
     }
@@ -288,7 +289,10 @@ mod only_here {
     pub fn backdrop(app: &AppHandle, picture: Option<String>) -> Value {
         json!({ "backdrop": ask(app, move |_| {
             BACKDROP.with(|cell| {
-                *cell.borrow_mut() = picture.and_then(|picture| measure::backdrop(&picture));
+                // The old one goes first, so that the windows of the program get back their level.
+                cell.borrow_mut().take();
+                let windows = panel::with(panel::Panel::windows).unwrap_or_default();
+                *cell.borrow_mut() = picture.and_then(|picture| measure::backdrop(&picture, windows));
                 cell.borrow().is_some()
             })
         }) })
@@ -296,11 +300,7 @@ mod only_here {
 
     pub fn keep(app: &AppHandle, path: String) -> Value {
         json!({ "kept": ask(app, move |_| {
-            let number = panel::with(panel::Panel::number)?;
-            BACKDROP.with(|cell| {
-                let backdrop = cell.borrow();
-                Some(backdrop.as_ref()?.keep(u32::try_from(number).ok()?, &path))
-            })
+            BACKDROP.with(|cell| Some(cell.borrow().as_ref()?.keep(&path)))
         }).flatten() })
     }
 }

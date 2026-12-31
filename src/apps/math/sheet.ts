@@ -194,3 +194,27 @@ export function slid(slider: Slider, share: number, width: number) {
   const value = Math.round((low + share * (high - low)) / step) * step;
   return written(Math.min(high, Math.max(low, value)));
 }
+
+/** The steps of Undo share almost all of their rows, so each row is written only once. */
+export interface Packed {
+  rows: Row[];
+  /** The numbers of the rows in every state, with the row in use: the past, the present and the future. */
+  states: [number[], number | null][];
+  past: number;
+  next: number;
+}
+
+export function pack({ rows, active, past, future, next }: Sheet): Packed {
+  const all = new Map<Row, number>();
+  const numberOf = (row: Row) => {
+    if (!all.has(row)) all.set(row, all.size);
+    return all.get(row) as number;
+  };
+  const states = [...past, { rows, active }, ...future].map((step): [number[], number | null] => [step.rows.map(numberOf), step.active]);
+  return { rows: [...all.keys()], states, past: past.length, next };
+}
+
+export function unpack({ rows, states, past, next }: Packed): Sheet {
+  const steps = states.map(([numbers, active]): Step => ({ rows: numbers.map((number) => rows[number] as Row), active }));
+  return { ...(steps[past] as Step), past: steps.slice(0, past), future: steps.slice(past + 1), next };
+}

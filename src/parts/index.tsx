@@ -7,6 +7,8 @@ import { sweep } from "../system/sweep";
 import texts from "../texts.json";
 import { times } from "../times";
 
+export { keep, kept } from "./keep";
+
 interface Press {
   off?: boolean;
   onPress?: () => void;

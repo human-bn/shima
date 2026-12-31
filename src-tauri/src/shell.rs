@@ -30,6 +30,7 @@ mod care;
 mod commands;
 #[cfg(target_os = "macos")]
 mod mac;
+mod renew;
 #[cfg(target_os = "macos")]
 use mac as system;
 #[cfg(windows)]
@@ -93,6 +94,12 @@ enum Order {
     },
     /// Everything was deleted, and every app begins again.
     Empty,
+    /// The page will start anew and tells first what only it knows.
+    HandOver,
+    /// What the page before this one has handed over.
+    Kept {
+        kept: String,
+    },
 }
 
 /// The folder in which everything is saved.
@@ -116,6 +123,8 @@ struct Program {
     telling: AtomicBool,
     /// A shift of the clock in milliseconds, for tests only.
     shift: AtomicU64,
+    /// What an old page has left for the new one.
+    kept: Mutex<Option<String>>,
     /// What opens as soon as the page is ready for the first time.
     first: Mutex<Option<Target>>,
 }
@@ -575,6 +584,7 @@ pub fn run() {
             commands::closed,
             commands::rested,
             commands::swept,
+            commands::handed_over,
             commands::quit,
             commands::change_setting,
             commands::wait_for_keys,
@@ -618,6 +628,7 @@ pub fn run() {
             app.manage(notes);
             app.manage(gate::Works::new(&folder));
             care::begin(app.handle(), &folder);
+            renew::begin(app.handle());
             app.manage(Folder(folder));
             build(app)?;
             #[cfg(feature = "test-entrance")]

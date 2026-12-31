@@ -18,7 +18,7 @@ const random = (count) => {
 const one = (list) => list[random(list.length)];
 const formulas = ["2+3", "x^2-9=0", "5/6+1/4", "k=2.5", "3k+2", "sin(10x)=0", "x+y=5", "x-y=1", "2^5000", "sqrt(2)x", "[1,2,3]^2", "x^2>=9", "abs(x-1)<=2", "9^9^9^9", "cos(x)=x", "(1", "x^5-x-1=0", "ln(x)=3", "1/0", "y=x^2-4", "y=kx", "y>2x+1", "x^2+y^2=9"];
 
-const { program, processes } = await opened(path);
+const { program, now } = await opened(path);
 let longest = 0;
 let actions = 0;
 const ask = async (request) => {
@@ -80,7 +80,7 @@ const close = async () => {
 const measure = async () => {
   await close();
   await pause(rest);
-  const mb = processes.map((pid) => footprint(pid).mb).reduce((sum, part) => sum + part, 0);
+  const mb = (await now()).map((pid) => footprint(pid).mb).reduce((sum, part) => sum + part, 0);
   memory.push(Math.round(mb));
   process.stdout.write(`${new Date().toISOString()} ${actions} actions, ${Math.round(mb)} MB, slowest answer ${Math.round(longest)} ms\n`);
 };

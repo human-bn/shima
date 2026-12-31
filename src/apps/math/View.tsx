@@ -5,6 +5,7 @@ import type { ViewProps } from "../../apps";
 import { Icon, type IconName } from "../../icons";
 import { signs } from "../../keys";
 import look from "../../look.json";
+import { keep, kept } from "../../parts";
 import { useLong } from "../../parts/long";
 import { followMath, readText, setBeside, setRows } from "../../system/bridge";
 import texts from "../../texts.json";
@@ -14,10 +15,16 @@ import { type Curve, curveOf } from "./curve";
 import type { Field } from "./Input";
 import { Line, type Motion } from "./Line";
 import { inOrder } from "./order";
-import { type Action, act, most, type Row, type Sheet, start } from "./sheet";
+import { type Action, act, most, type Packed, pack, type Row, type Sheet, start, unpack } from "./sheet";
 
 const curve: Curve = curveOf(look.curve);
 const { follow: wait } = look.times;
+
+/** What a renewed page needs to go on. */
+interface Left {
+  sheet: Packed;
+  top: number;
+}
 
 interface Shown {
   row: Row;
@@ -80,6 +87,8 @@ export function View({ shown: onDisplay, open, width, height, settings, facts, i
   const scroller = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const change = useRef(0);
+  /** Where the rows were scrolled to in the page before this one. */
+  const top = useRef<number | null>(null);
   const answered = useRef(new Map<number, number>());
   /** The rows that the engine knows. */
   const told = useRef(new Map<number, Row>());
@@ -156,13 +165,25 @@ export function View({ shown: onDisplay, open, width, height, settings, facts, i
       setSlow((before) => (news.reports.some(({ id }) => before.has(id)) ? new Set([...before].filter((id) => !news.reports.some((one) => one.id === id))) : before));
     };
     followMath<News, Row>(take).then((rows) => {
-      const next = act(now.current, { do: "load", rows });
+      const left = kept<Left>("math");
+      const before = left && unpack(left.sheet);
+      const same = before?.rows.length === rows.length && before.rows.every(({ id, text }, place) => id === rows[place]?.id && text === rows[place]?.text);
+      const next = before && same ? before : act(now.current, { do: "load", rows });
+      if (left && same) top.current = left.top;
       now.current = next;
       setSheet(next);
       setShown(next.rows.map((row) => ({ row, motion: null })));
       send(next.rows);
     });
   }, [run, send]);
+
+  useEffect(() => keep("math", (): Left => ({ sheet: pack(now.current), top: scroller.current?.scrollTop ?? 0 })), []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the place counts as soon as the rows stand there
+  useLayoutEffect(() => {
+    if (top.current === null || !scroller.current) return;
+    scroller.current.scrollTop = top.current;
+    top.current = null;
+  }, [shown]);
 
   const angles = useRef(settings.angles);
   useEffect(() => {

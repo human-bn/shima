@@ -6,13 +6,14 @@ use super::{
     pressed_elsewhere,
 };
 use crate::{
-    mac::{icon, panel, recording, screens, wishes},
+    mac::{icon, memory, panel, recording, screens, wishes},
     notes::{self, Setup},
     place::{Area, Display, Layout},
     settings::{Accent, Background, Settings},
 };
 
 pub use crate::mac::install::install;
+pub use memory::{display_sleeps, seconds_without_input};
 pub use wishes::{boot, version};
 
 pub fn build(app: &App, window: &WebviewWindow, accent: Accent) -> tauri::Result<()> {
@@ -66,6 +67,20 @@ pub fn rest(_: &AppHandle) {
 
 pub fn swept(_: &AppHandle) {
     panel::with(panel::Panel::swept);
+}
+
+/// The memory of the program with its page, in bytes.
+pub fn memory(_: &AppHandle) -> Option<u64> {
+    let own = i32::try_from(std::process::id()).ok()?;
+    let page = panel::with(panel::Panel::processes)?;
+    Some(memory::of(own) + page.map(memory::of).iter().sum::<u64>())
+}
+
+/// Ends the process of the page. The system tells it like a crash, and then the page starts anew.
+pub fn end_page(_: &AppHandle) {
+    if let Some([page, _]) = panel::with(panel::Panel::processes) {
+        memory::end(page);
+    }
 }
 
 pub fn show(_: &AppHandle, first: bool) {

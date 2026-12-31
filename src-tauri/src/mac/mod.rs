@@ -6,6 +6,7 @@ pub mod keys;
 pub mod login;
 #[cfg(feature = "test-entrance")]
 pub mod measure;
+pub mod memory;
 mod motion;
 pub mod net;
 pub mod panel;

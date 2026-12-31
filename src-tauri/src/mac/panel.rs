@@ -15,7 +15,7 @@ use objc2_app_kit::{
     NSImage, NSPanel, NSStatusWindowLevel, NSWindow, NSWindowAnimationBehavior,
     NSWindowCollectionBehavior, NSWindowOrderingMode, NSWindowStyleMask,
 };
-use objc2_foundation::{NSError, NSRect, NSTimer};
+use objc2_foundation::{NSError, NSObjectProtocol, NSRect, NSTimer};
 use objc2_quartz_core::CATransaction;
 use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
 
@@ -495,6 +495,27 @@ impl Panel {
         }
     }
 
+    /// The processes of the page and of its graphics. WebKit tells them only under names that it does
+    /// not promise to keep. Without them, the page never starts anew.
+    pub fn processes(&self) -> [i32; 2] {
+        let page = &*self.page;
+        let knows = |name| page.respondsToSelector(name);
+        unsafe {
+            [
+                if knows(sel!(_webProcessIdentifier)) {
+                    msg_send![page, _webProcessIdentifier]
+                } else {
+                    0
+                },
+                if knows(sel!(_gpuProcessIdentifier)) {
+                    msg_send![page, _gpuProcessIdentifier]
+                } else {
+                    0
+                },
+            ]
+        }
+    }
+
     /// The page has given back what it no longer needs.
     pub fn swept(&self) {
         self.swept.set(true);
@@ -707,6 +728,14 @@ impl Panel {
         use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
         NSApplication::sharedApplication(self.front.mtm()).activationPolicy()
             == NSApplicationActivationPolicy::Accessory
+    }
+
+    /// The windows of the program, from back to front.
+    #[cfg(feature = "test-entrance")]
+    pub fn windows(&self) -> Vec<Retained<NSWindow>> {
+        let front: &NSWindow = &self.front;
+        let back: &NSWindow = &self.back;
+        vec![objc2::Message::retain(back), objc2::Message::retain(front)]
     }
 
     #[cfg(feature = "test-entrance")]

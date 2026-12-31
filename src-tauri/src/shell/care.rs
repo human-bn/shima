@@ -70,7 +70,7 @@ pub fn remind(app: &AppHandle) {
     }
 }
 
-fn is_quiet(app: &AppHandle) -> bool {
+pub fn is_quiet(app: &AppHandle) -> bool {
     let program = app.state::<Program>();
     program.ready.load(Ordering::Acquire)
         && !program.is_open()

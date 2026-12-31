@@ -9,11 +9,12 @@ import { layers } from "./layers";
 import { curvesFor } from "./curves";
 import look from "./look.json";
 import { Prompt } from "./parts";
-import { Shield } from "./parts/Shield";
+import { handOver, receive } from "./parts/keep";
 import { Label } from "./parts/Label";
+import { Shield } from "./parts/Shield";
 import { Settings } from "./settings/Settings";
-import { type Action, type Area, appsOf, commandFor, next, type Order, type State, start, viewOf } from "./state";
-import { changeView, close, closed, closeTray, deleteAll, endTip, followProgram, quit, rested, swept } from "./system/bridge";
+import { type Action, type Area, appsOf, commandFor, next, type Order, type Renewal, type State, start, viewOf } from "./state";
+import { changeView, close, closed, closeTray, deleteAll, endTip, followProgram, handedOver, quit, rested, swept } from "./system/bridge";
 import { sweep } from "./system/sweep";
 import texts from "./texts.json";
 import { setTimes, times } from "./times";
@@ -115,7 +116,9 @@ export function Program() {
   });
 
   useEffect(() => {
-    followProgram<Order>((order) => {
+    followProgram<Order | Renewal>((order) => {
+      if (order.do === "hand-over") return handedOver(handOver());
+      if (order.do === "kept") return receive(order.kept);
       flushSync(() => {
         if (order.do === "hide" || order.do === "rest") setAsks(false);
         act(order);

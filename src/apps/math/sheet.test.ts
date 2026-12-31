@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type Action, act, around, fits, numberOf, type Sheet, slid, start } from "./sheet";
+import { type Action, act, around, fits, numberOf, pack, type Sheet, slid, start, unpack } from "./sheet";
 
 const run = (sheet: Sheet, ...actions: Action[]) => actions.reduce(act, sheet);
 const texts = ({ rows }: Sheet) => rows.map(({ text }) => text);
@@ -125,4 +125,19 @@ test("a slider moves in round steps", () => {
 
 test("only a plain number can have a slider", () => {
   expect([numberOf("k=2.5"), numberOf("k=-3"), numberOf("k=2+1"), numberOf("2k"), numberOf("k=")]).toEqual([2.5, -3, null, null, null]);
+});
+
+test("a packed sheet is small and comes back with all its steps (A95)", () => {
+  let sheet = start;
+  for (let step = 0; step < 1200; step++) {
+    if (step % 6 === 5) sheet = act(sheet, { do: "add", after: null });
+    sheet = act(sheet, { do: "type", id: sheet.active ?? 0, text: `${step}+1` });
+  }
+  sheet = act(act(sheet, { do: "undo" }), { do: "undo" });
+  const text = JSON.stringify(pack(sheet));
+  expect(text.length).toBeLessThan(1_500_000);
+  const back = unpack(JSON.parse(text));
+  expect(back).toEqual(sheet);
+  expect(act(back, { do: "undo" })).toEqual(act(sheet, { do: "undo" }));
+  expect(act(back, { do: "redo" })).toEqual(act(sheet, { do: "redo" }));
 });

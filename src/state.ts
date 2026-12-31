@@ -35,6 +35,9 @@ export type Order =
   | { do: "facts"; facts: Facts }
   | { do: "empty" };
 
+/** Before the closed program renews its page, the old page hands over what only it knows. */
+export type Renewal = { do: "hand-over" } | { do: "kept"; kept: string };
+
 export interface State {
   turn: number;
   began: number;

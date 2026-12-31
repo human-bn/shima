@@ -2,7 +2,7 @@ import { type CSSProperties, type PointerEvent, useCallback, useEffect, useLayou
 import "./graph.css";
 import { Icon, type IconName } from "../../icons";
 import look from "../../look.json";
-import { useTidy } from "../../parts";
+import { keep, kept, useTidy } from "../../parts";
 import { graphLines, graphPoints, graphValue, library, setBeside } from "../../system/bridge";
 import texts from "../../texts.json";
 import type { Outcome } from "./answers";
@@ -20,7 +20,8 @@ interface Spot {
 }
 
 /** What stays while the window is closed. After a new start, the view begins at the origin again. */
-const kept: { plane: Plane } = { plane: home };
+const seenLast: { plane: Plane } = { plane: kept<Plane>("graph") ?? home };
+keep("graph", () => seenLast.plane);
 
 interface Picture {
   block: ArrayBuffer | null;
@@ -152,7 +153,7 @@ interface Props extends Size {
 
 export function Graph({ width, height, rows, outcomes, active, order, look: colored, onUnfinished }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [plane, setPlane] = useState(kept.plane);
+  const [plane, setPlane] = useState(seenLast.plane);
   const [picture, setPicture] = useState(none);
   const [spots, setSpots] = useState<Spot[]>([]);
   const [read, setRead] = useState<{ id: number; spot: Spot } | null>(null);
@@ -162,7 +163,7 @@ export function Graph({ width, height, rows, outcomes, active, order, look: colo
   const ratio = window.devicePixelRatio;
   const now = useRef({ plane, size, held });
   now.current = { plane, size, held };
-  kept.plane = plane;
+  seenLast.plane = plane;
 
   /** Only one question is on its way, and the next one asks for the newest view. */
   const asked = useRef({ busy: false, again: false, slow: false });
