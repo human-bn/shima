@@ -14,7 +14,21 @@
     "CDLA-Permissive-2.0"
   ],
   "fontLicenses": ["OFL-1.1"],
-  "partLicenses": { "FFmpeg": "LGPL-2.1-or-later" },
+  "partLicenses": {
+    "FFmpeg": "LGPL-2.1-or-later",
+    "Anti-Grain Geometry 2.3 (in PDFium)": "LicenseRef-AGG-2.3",
+    "FreeType (in PDFium)": "FTL",
+    "HarfBuzz (in PDFium)": "MIT-Modern-Variant",
+    "libjpeg-turbo (in PDFium)": "IJG AND BSD-3-Clause AND Zlib",
+    "LLVM libc (in PDFium)": "Apache-2.0 WITH LLVM-exception"
+  },
+  "holes": {
+    "libvorbis": {
+      "ids": ["CVE-2026-137078", "CVE-2026-137079"],
+      "newest": "v1.3.7",
+      "without": ["ov_clear", "ov_open", "ov_open_callbacks", "ov_read", "ov_time_tell", "ov_pcm_seek_lap", "ov_crosslap"]
+    }
+  },
   "young": {},
   "features": {
     ".devicePixelRatio": "WebKit leaves out only the zoom of a page, and this page has none.",

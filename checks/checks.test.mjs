@@ -6,8 +6,8 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { tooYoung } from "./age.mjs";
 import { deny, loadKnownHoles } from "./deny.mjs";
 import { codeProblems, styleProblems } from "./features.mjs";
-import { moduleHoles, partHoles } from "./holes.mjs";
-import { wrongKinds } from "./kinds.mjs";
+import { moduleHoles, open, partHoles } from "./holes.mjs";
+import { wrongKinds, wrongNames } from "./kinds.mjs";
 import { fits, wrongModules, wrongParts as wrongLicenses } from "./licenses.mjs";
 import { foreign, twice, typed } from "./look.mjs";
 import { named } from "./names.mjs";
@@ -15,7 +15,7 @@ import { direct, strangers } from "./places.mjs";
 import { json, root, text } from "./read.mjs";
 import { untested } from "./requirements.mjs";
 import { written } from "./texts.mjs";
-import { looseActions, looseCrates, looseModules, wrongParts } from "./versions.mjs";
+import { looseActions, looseCrates, looseModules, wrongParts, wrongReleases } from "./versions.mjs";
 
 const slow = 60000;
 
@@ -114,6 +114,35 @@ describe("B11 licenses and holes", () => {
   test("a page library with a known hole is found", () => {
     expect(moduleHoles(join(root, "checks/fixtures/hole")).join()).toContain("minimist");
   }, slow);
+
+  test("only the accepted holes are left out, and only until a newer version appears", () => {
+    const accepted = { a: { ids: ["ONE", "TWO"], newest: "v1.3.7" } };
+    expect(open("a", ["ONE", "TWO"], accepted, ["v1.3.6", "v1.3.7"])).toEqual([]);
+    expect(open("a", ["ONE", "TWO", "THREE"], accepted, ["v1.3.7"])).toEqual(["a: THREE"]);
+    expect(open("b", ["ONE"], accepted)).toEqual(["b: ONE"]);
+    expect(open("a", ["ONE", "TWO"], accepted, ["v1.3.7", "v1.3.10"])).toEqual(["a: v1.3.10 has appeared, take it over and remove the exception", "a: ONE", "a: TWO"]);
+    expect(open("a", ["ONE"], accepted, ["v1.3.7"])).toEqual(["a: TWO is no longer known, remove its exception"]);
+  });
+
+  test("code with a known hole is found in a program file", () => {
+    const folder = mkdtempSync(join(tmpdir(), "names-"));
+    const program = (names) => Buffer.concat([Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 7, 0, 0, 1]), Buffer.from(`\0${names.join("\0")}\0`)]);
+    const path = join(folder, "ffmpeg");
+    expect(wrongNames(folder, ["ov_open"])).toEqual([`${folder} holds no FFmpeg`]);
+    writeFileSync(path, program(["_vorbis_analysis", "_main"]));
+    expect(wrongNames(folder, ["ov_open"])).toEqual([]);
+    writeFileSync(path, program(["_vorbis_analysis", "_ov_open"]));
+    expect(wrongNames(folder, ["ov_open"])).toEqual([`${path} holds ov_open`]);
+    writeFileSync(path, program(["_main"]));
+    expect(wrongNames(folder, ["ov_open"])).toEqual([`${path} shows no names`]);
+    rmSync(folder, { recursive: true });
+  });
+
+  test("a ready-made package that is not the one of its release is found", () => {
+    const part = { name: "a", release: { file: "a.tgz", sha256: "12" }, checksums: { "vendor/a.tgz": "12" } };
+    expect(wrongReleases([part])).toEqual([]);
+    expect(wrongReleases([{ ...part, checksums: { "vendor/a.tgz": "34" } }])).toEqual(["a is not the package of its release"]);
+  });
 
   test("an own copy with a known hole is found", async () => {
     const part = { name: "old", commit: "6879efc2c1596d11a6a6ad296f80063b558d5e0f" };

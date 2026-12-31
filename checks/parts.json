@@ -251,6 +251,13 @@
     "kind": "code",
     "license": "BSD-3-Clause AND Apache-2.0",
     "source": "https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8230",
+    "release": {
+      "file": "pdfium-mac-univ.tgz",
+      "size": 7521711,
+      "sha256": "e22a14f8bc8e4f735d1884f003d080da5bb61a1af7d23b6a899f9951a6a8dec0",
+      "published": "2026-12-23",
+      "compared": "2026-12-31"
+    },
     "checksums": {
       "vendor/converter/pdfium-mac-univ.tgz": "e22a14f8bc8e4f735d1884f003d080da5bb61a1af7d23b6a899f9951a6a8dec0"
     }

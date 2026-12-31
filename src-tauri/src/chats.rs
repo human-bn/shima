@@ -567,7 +567,18 @@ mod tests {
             Message::User { .. } => panic!("this is a question"),
         };
         assert_eq!(text(&chats), ("The curve rises".into(), false, None, true));
-        thread::sleep(SECOND + Duration::from_millis(400));
+        // Nothing is on the disk before the second is over. How soon a busy computer writes it then is not
+        // the concern of this test.
+        assert_eq!(SECOND, Duration::from_secs(1));
+        assert!(apart(&chats.folder, 5).load::<Apart>(|_, _| None).is_none());
+        let begin = Instant::now();
+        while apart(&chats.folder, 5).load::<Apart>(|_, _| None).is_none() {
+            assert!(
+                begin.elapsed() < 10 * SECOND,
+                "the answer was never written"
+            );
+            thread::sleep(Duration::from_millis(20));
+        }
         // Another program that starts now finds what was written, because this one has been killed.
         let later = Chats::new(&folder);
         let interrupted = Some(json!({ "why": "interrupted" }));

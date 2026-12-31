@@ -39,6 +39,14 @@ export function wrongParts(parts, read = (path) => readFileSync(join(root, path)
   );
 }
 
+/** A ready-made package has to be the one of its release. */
+export function wrongReleases(parts) {
+  return parts
+    .filter(({ release }) => release)
+    .filter(({ release, checksums }) => !Object.entries(checksums).some(([path, sum]) => path.endsWith(`/${release.file}`) && sum === release.sha256))
+    .map(({ name }) => `${name} is not the package of its release`);
+}
+
 export function versions() {
   const cargo = text("src-tauri/Cargo.toml");
   const wanted = cargo.match(/^rust-version = "(.+)"$/m)[1];
@@ -48,6 +56,7 @@ export function versions() {
     ...looseCrates(cargo),
     ...files(".github/workflows", [".yml"]).flatMap((path) => looseActions(text(path))),
     ...wrongParts(json("checks/parts.json")),
+    ...wrongReleases(json("checks/parts.json")),
     ...crates()
       .filter(({ source, checksum }) => source && !checksum)
       .map(({ name }) => `${name} has no checksum`),

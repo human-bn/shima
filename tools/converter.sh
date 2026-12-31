@@ -12,6 +12,11 @@ export MACOSX_DEPLOYMENT_TARGET=14.0
 flags="-arch $arch -O2 -mmacosx-version-min=14.0"
 jobs=$(sysctl -n hw.ncpu)
 own=$work/own
+# Every archive has to be the one whose checksum stands in checks/parts.json, also the ready-made one of PDFium.
+for path in $from/*; do
+  sum=$(shasum -a 256 $path | cut -d ' ' -f 1)
+  grep -q "\"vendor/converter/${path:t}\": \"$sum\"" $from/../../checks/parts.json || { echo "${path:t} has another checksum"; exit 1 }
+done
 unpack() { mkdir -p $work/$1 && tar -xf $from/$2 -C $work/$1 --strip-components=1 }
 library() { (cd $work/$1 && shift && CFLAGS=$flags LDFLAGS="-arch $arch" ./configure --host=${arch/arm64/aarch64}-apple-darwin --prefix=$own --disable-shared --enable-static --disable-dependency-tracking "$@" > log 2>&1 && make -j$jobs >> log 2>&1 && make install >> log 2>&1) || { tail -40 $work/$1/log; exit 1 } }
 
@@ -71,6 +76,10 @@ unpack ffmpeg ffmpeg-9.1.tar.xz
   --enable-bsf=$(list aac_adtstoasc extract_extradata h264_mp4toannexb hevc_mp4toannexb null vp9_superframe) \
   --enable-filter=$(list aformat anull aresample color crop format fps hflip null overlay pad palettegen paletteuse rotate scale setsar split transpose vflip) \
   > log 2>&1 && sed -i '' 's/^#define FFMPEG_CONFIGURATION .*/#define FFMPEG_CONFIGURATION ""/' config.h && make -j$jobs >> log 2>&1) || { tail -40 $work/ffmpeg/log $work/ffmpeg/ffbuild/config.log; exit 1 }
+# The part of libvorbis that reads files has known holes. It must not be in the program (checks/allowed.json).
+nm $work/ffmpeg/ffmpeg > $work/names
+grep -q " _vorbis_analysis$" $work/names || { echo "FFmpeg shows no names"; exit 1 }
+grep -E " _(ov_(bitrate|clear|comment|crosslap|fopen|halfrate|info|open|pcm|raw|read|seekable|serialnumber|streams|test|time)[a-z_]*|_ov_getlap)$" $work/names && { echo "vorbisfile is in FFmpeg"; exit 1 }
 grep -q "License: LGPL version 2.1 or later" $work/ffmpeg/log || { echo "FFmpeg has a wrong license"; exit 1 }
 strip -x -o $out/ffmpeg $work/ffmpeg/ffmpeg
 grep -qaE "${work:t}|$HOME" $out/ffmpeg && { echo "FFmpeg names a folder of this computer"; exit 1 }

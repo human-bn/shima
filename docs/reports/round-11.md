@@ -6,7 +6,7 @@ Tested on this Mac: MacBook Pro M1, 16 GB, macOS 26.5.2, one display of 1440 × 
 
 ## Libraries
 
-Everything lies in the repository and is built from there. Nothing is loaded during a build. The sizes are those for Apple chips. A version for both kinds of chips is about twice as large.
+**Correction of December 31:** PDFium is a ready-made package and is not built from its source, as this report said before. Google does not offer finished files, so it comes from the project [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8230). I compared its checksum with the one of its release, and they are the same. The checksum is stored, and every build stops if the package differs. All other parts lie in the repository as their source and are built from there. Nothing is loaded during a build. The sizes are those for Apple chips. A version for both kinds of chips is about twice as large.
 
 | Part | What it does | License | Size |
 | --- | --- | --- | --- |

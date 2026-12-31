@@ -349,6 +349,8 @@ test.each(boards)("$board, step $step: every part stands where the board has it 
       return sides(place).some((value, side) => Math.abs(value - shown[side]) > 1) ? [`${name} ${at}: ${places[name][at]} instead of ${place}`] : [];
     });
   });
+  // A page that macOS does not draw stands still in the middle of its movements.
+  if (far.length) console.log("the page:", JSON.stringify((await use({ look: "life" }))[0]));
   expect(far).toEqual([]);
 }, 60000);
 

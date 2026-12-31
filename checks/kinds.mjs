@@ -1,5 +1,6 @@
-import { closeSync, openSync, readdirSync, readSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { closeSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
+import { basename, join } from "node:path";
+import { json } from "./read.mjs";
 
 const intel = 0x01000007;
 const apple = 0x0100000c;
@@ -34,8 +35,23 @@ export function wrongKinds(folder) {
     .map(([path]) => `${path} is not built for both kinds of chips`);
 }
 
+/** The code with a known hole must be missing from every program file. The names of what is used prove that names can be seen at all. */
+export function wrongNames(folder, holes, used = ["_vorbis_analysis"]) {
+  const programs = readdirSync(folder, { recursive: true })
+    .map((name) => join(folder, name))
+    .filter((path) => statSync(path).isFile() && kinds(head(path)));
+  const has = (bytes, name) => bytes.includes(`\0_${name}\0`);
+  const all = programs.map((path) => [path, readFileSync(path)]);
+  const coders = all.filter(([path]) => basename(path) === "ffmpeg");
+  if (!coders.length) return [`${folder} holds no FFmpeg`];
+  const blind = coders.filter(([, bytes]) => !used.every((name) => bytes.includes(`${name}\0`))).map(([path]) => `${path} shows no names`);
+  const found = all.flatMap(([path, bytes]) => holes.filter((name) => has(bytes, name)).map((name) => `${path} holds ${name}`));
+  return [...blind, ...found];
+}
+
 if (import.meta.main) {
-  const problems = process.argv.slice(2).flatMap(wrongKinds);
+  const without = Object.values(json("checks/allowed.json").holes).flatMap((hole) => hole.without);
+  const problems = process.argv.slice(2).flatMap((folder) => [...wrongKinds(folder), ...wrongNames(folder, without)]);
   console.log(problems.join("\n") || "kinds: passed");
   process.exitCode = problems.length || process.argv.length < 3 ? 1 : 0;
 }

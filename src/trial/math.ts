@@ -25,6 +25,7 @@ export type Step =
   | { online: boolean }
   | { look: "color"; at: [number, number] }
   | { look: "loaded" }
+  | { look: "life" }
   | { look: "parts"; of: string }
   | { look: "places"; of: string[] };
 
@@ -93,6 +94,21 @@ function places(names: string[]) {
   return Object.fromEntries(names.map((name) => [name, [...document.querySelectorAll(`.math .${name}:not([data-seen="false"])`)].map(place)]));
 }
 
+/** Whether macOS draws this page at all: how many pictures it gets in a moment, and what still moves. */
+async function life() {
+  let frames = 0;
+  let counts = true;
+  const count = () => {
+    frames += 1;
+    if (counts) requestAnimationFrame(count);
+  };
+  requestAnimationFrame(count);
+  await pause(200);
+  counts = false;
+  const moving = document.getAnimations().map((one) => `${one instanceof CSSAnimation ? one.animationName : one.id} ${one.playState} ${one.currentTime}`);
+  return { seen: document.visibilityState, frames, moving };
+}
+
 /** The color of the graph at a place, as red, green, blue and strength. */
 function color(x: number, y: number) {
   const picture = part("canvas") as HTMLCanvasElement;
@@ -159,6 +175,7 @@ export async function math(steps: Step[]) {
       seen.push({ top: scrollTop, below: Math.round(scrollHeight - clientHeight - scrollTop) });
     } else if (step.look === "places") seen.push(places(step.of));
     else if (step.look === "color") seen.push(color(...step.at));
+    else if (step.look === "life") seen.push(await life());
     else if (step.look === "loaded") seen.push([...document.querySelectorAll("link")].map(({ href }) => href));
     else seen.push([...document.querySelectorAll<HTMLElement>(step.of)].map((one) => ({ text: text(one), ...one.dataset })));
   }

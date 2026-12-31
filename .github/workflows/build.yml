@@ -95,7 +95,10 @@ jobs:
       - run: cp "$OUT/${{ matrix.file }}" out/public/ && cp -R "$OUT/bundle" out/bundle
       - if: runner.os == 'macOS'
         run: node checks/kinds.mjs out/bundle
-      - run: npm run test:system
+      - if: runner.os == 'macOS'
+        name: Tell when the display of this computer would fall asleep
+        run: pmset -g custom | grep -i displaysleep
+      - run: ${{ runner.os == 'macOS' && 'caffeinate -d -i ' || '' }}npm run test:system
         env:
           TEST_PROGRAM: out/test/${{ matrix.file }}
           PUBLIC_PROGRAM: out/public/${{ matrix.file }}
