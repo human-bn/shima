@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, describe, expect, test } from "vitest";
 import { launch, newFolder } from "./parts.mjs";
-import { facts as told, film, parts, pdf, png, put, wav } from "./samples.mjs";
+import { facts as told, film, noise, parts, pdf, png, put, wav } from "./samples.mjs";
 
 const running = [];
 afterEach(async () => {
@@ -487,32 +487,29 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
   }, 60000);
 
   test("a full disk pauses the work, and it goes on as soon as there is space (CR29, CR32)", async () => {
-    const { program, drop, choose, start, over, words, until, results } = await converter();
+    const { program, drop, choose, start, over, words, until, results, use } = await converter();
     const from = newFolder();
     const image = join(from, "disk.dmg");
     const at = join(from, "disk");
     mkdirSync(at);
-    execFileSync("hdiutil", ["create", "-size", "4m", "-fs", "HFS+", "-volname", "small", image], { stdio: "ignore" });
+    execFileSync("hdiutil", ["create", "-size", "12m", "-fs", "HFS+", "-volname", "small", image], { stdio: "ignore" });
     execFileSync("hdiutil", ["attach", image, "-nobrowse", "-mountpoint", at], { stdio: "ignore" });
     try {
-      writeFileSync(join(at, "filler"), Buffer.alloc(2_600_000));
+      writeFileSync(join(at, "filler"), Buffer.alloc(8_500_000));
       await program.ask({ do: "save-to", folder: at });
-      await drop(put(from, { "a.png": png(1400, 1400) }), 1);
+      await drop(put(from, { "a.png": noise(1400, 1400) }), 1);
       await choose("TIFF");
-      const noise = join(from, "noise.png");
-      writeFileSync(noise, png(8, 8));
       await start();
-      await pause(300);
-      const asks = await words('.veil[data-open="true"] .prompt .title');
-      if (asks.length) await program.ask({ do: "trial", order: { trial: "math", steps: [{ click: '.veil[data-open="true"] .button', at: 1 }] } });
-      await until(async () => (await words(".converter-problem-line"))[0] ?? (await results())[0]?.[1], expect.stringMatching(/Disk full|KB|MB/));
-      if ((await words(".converter-problem-line"))[0]) {
-        expect((await results())[0]).toEqual(["a.tiff", "Not saved"]);
-        expect(readdirSync(at).filter((name) => !name.startsWith("."))).toEqual(["filler"]);
-        rmSync(join(at, "filler"));
-        await start();
-        await over();
-      }
+      await until(() => words('.veil[data-open="true"] .prompt-text > *'), ["Not enough space", expect.stringMatching(/^Needs about [\d.]+ MB but only [\d.]+ (MB|KB) is free$/)]);
+      await use({ click: '.veil[data-open="true"] .button', at: 1 });
+      await until(() => words(".converter-problem-line"), ["Disk full"]);
+      expect(await words(".converter-problem .converter-wide")).toEqual(["Open storage settings"]);
+      expect(await results()).toEqual([["a.tiff", "Not saved"]]);
+      expect(readdirSync(at).filter((name) => !name.startsWith("."))).toEqual(["filler"]);
+      rmSync(join(at, "filler"));
+      await start();
+      await over();
+      expect(await words(".converter-problem-line")).toEqual([]);
       expect(readdirSync(at)).toContain("a.tiff");
     } finally {
       await program.stop();

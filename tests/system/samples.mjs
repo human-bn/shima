@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { deflateSync } from "node:zlib";
@@ -17,10 +18,7 @@ const long = (value) => {
   return bytes;
 };
 
-/** A picture whose four quarters are red, green, blue and white. */
-export function png(width = 400, height = 300) {
-  const colors = [[255, 0, 0], [0, 160, 0], [0, 0, 255], [255, 255, 255]];
-  const lines = Array.from({ length: height }, (_, y) => Buffer.concat([Buffer.from([0]), ...Array.from({ length: width }, (_, x) => Buffer.from(colors[(y < height / 2 ? 0 : 2) + (x < width / 2 ? 0 : 1)]))]));
+function picture(width, height, lines) {
   const chunk = (name, content) => {
     const all = Buffer.concat([Buffer.from(name), content]);
     return Buffer.concat([long(content.length), all, long(check(all))]);
@@ -28,6 +26,15 @@ export function png(width = 400, height = 300) {
   const head = Buffer.concat([long(width), long(height), Buffer.from([8, 2, 0, 0, 0])]);
   return Buffer.concat([Buffer.from("\x89PNG\r\n\x1a\n", "latin1"), chunk("IHDR", head), chunk("tEXt", Buffer.from("Author\0a secret name")), chunk("IDAT", deflateSync(Buffer.concat(lines))), chunk("IEND", Buffer.alloc(0))]);
 }
+
+/** A picture whose four quarters are red, green, blue and white. */
+export function png(width = 400, height = 300) {
+  const colors = [[255, 0, 0], [0, 160, 0], [0, 0, 255], [255, 255, 255]];
+  return picture(width, height, Array.from({ length: height }, (_, y) => Buffer.concat([Buffer.from([0]), ...Array.from({ length: width }, (_, x) => Buffer.from(colors[(y < height / 2 ? 0 : 2) + (x < width / 2 ? 0 : 1)]))])));
+}
+
+/** A picture that no format can make smaller. */
+export const noise = (width, height) => picture(width, height, Array.from({ length: height }, () => Buffer.concat([Buffer.from([0]), randomBytes(width * 3)])));
 
 /** A PDF with one word on each page. */
 export function pdf(pages, padding = 0) {
