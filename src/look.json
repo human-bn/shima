@@ -204,7 +204,8 @@
     "content": 40,
     "look-again": 2000,
     "lights": 1000,
-    "row-apart": 20
+    "row-apart": 20,
+    "start-late": 40
   },
   "speeds": {
     "slow": [

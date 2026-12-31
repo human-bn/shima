@@ -4,7 +4,7 @@ import look from "../../look.json";
 import { Button, Folds } from "../../parts";
 import texts from "../../texts.json";
 import { addFiles, type Facts, removeFile, unlock, type useConverting } from "./converting";
-import { Lines } from "./Lines";
+import { Lines, useGrowth } from "./Lines";
 import { Row } from "./Row";
 import { type File, type Kind, placesOf, sizeOf } from "./types";
 
@@ -28,6 +28,7 @@ function wordsOf(held: NonNullable<Facts["held"]>) {
 export function Files({ state, type, works, seen }: Props) {
   const { items, held, again, lit } = state;
   const places = placesOf(items, type);
+  const { isFirst } = useGrowth(items.length);
   const isWrong = held?.what === "nothing";
   const isFull = held?.what === "too-many";
   // Over a list, only what cannot be dropped needs words.
@@ -39,7 +40,7 @@ export function Files({ state, type, works, seen }: Props) {
         <span className="converter-drop-title">{tells ? wordsOf(tells) : words.add}</span>
         {!tells && <span className="converter-drop-way">{words.way}</span>}
       </button>
-      <div className="converter-list" data-seen={items.length > 0 && !tells} inert={!items.length}>
+      <div className="converter-list" data-first={isFirst} data-seen={items.length > 0 && !tells} inert={!items.length}>
         <Lines>
           <Folds items={places} keyOf={({ file }) => String(file.id)} moves={seen}>
             {({ file, off, label, note, isMade }) => {

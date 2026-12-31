@@ -33,10 +33,10 @@ CR1 to CR38, A47, A48 and T16.
 
 | Kind | Result |
 | --- | --- |
-| Page tests | 102 of 102. Two of them ask the internet. They failed in two runs, because the connection of this Mac broke off, and pass now. |
+| Page tests | 102 of 102. Two of them ask the internet. They failed in several runs, because the connection of this Mac kept breaking off, and pass when it holds. |
 | Rust tests | 148 of 148 in the program, 10 of 10 in the converter |
 | New window tests | 19 of 19, repeated after the last change |
-| All window tests, release version | 245 of 253 pass, and one more exists only for Windows. Five need the keys Option Shift S, which your open Shima holds. The two tests of the public version pass with the finished bundle. One found failure 9, was repaired, and passes since then. |
+| All window tests, release version | 244 of 253 passed in the last complete run, and one more exists only for Windows. Of the other nine, five need the keys Option Shift S, which your open Shima holds. Two test the public version and pass with the finished bundle. One found failure 9 and passes since its repair. One failed because of my trial with the video encoder (13) and passes now. After this run, I changed only failure 9 and the movements, and repeated the tests of File Converter. |
 | Every type into every type | 274 of 280. The other six are videos without sound that should become sound. |
 | Results examined by other programs | 274 of 274 can be opened and have the right size, colors and length, and no hidden name or place. |
 | 50 damaged files | 36 turn red. The other 14 can still be read to their end, see the decisions. |
@@ -86,7 +86,7 @@ I measured 28 states of 11 boards against the program. All positions, sizes, col
 
 **Two boards contradict each other.** ConvTexts shows the box “DWG files can’t be converted” in gray, FilmConv step 4 in red. I took FilmConv.
 
-I compared the movements of AnimConv only by their values, not frame by frame.
+**Movements:** I compared the parts, delays, lengths, curves and end values of all twelve films of AnimConv with the running page. They agree. I did not record them frame by frame.
 
 ## Failures
 
@@ -101,9 +101,10 @@ All of them are repaired.
 7. **Sizes and long names differed from the boards:** “21 MB” instead of “21.4 MB”, and a gap behind “…”.
 8. **FFmpeg carried the path of my build folder.** The build now stops if a part names a folder of the computer.
 9. **Several files said “Not saved” at once** if the folder disappeared while they ran side by side. The plan allows this only for one.
-10. **The panel told about results that you had already seen.**
-11. **A hidden note stayed in two kinds of results:** in the cover of a song and in the pictures of old camera videos. Both were only copied. They are now drawn anew.
-12. **In my tests:** One accepted two different endings of a full disk and is strict now. Another looked too early. One could not make its sample video, because I overloaded the video encoder of macOS with a trial at the same time.
+10. **Six movements differed from AnimConv,** for example the type menu, which came from below instead of above.
+11. **The panel told about results that you had already seen.**
+12. **A hidden note stayed in two kinds of results:** in the cover of a song and in the pictures of old camera videos. Both were only copied. They are now drawn anew.
+13. **In my tests:** One accepted two different endings of a full disk and is strict now. Another looked too early. One could not make its sample video, because I overloaded the video encoder of macOS with a trial at the same time.
 
 ## Changed tests
 

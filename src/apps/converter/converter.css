@@ -25,6 +25,7 @@
 
 .converter-clear[data-seen="true"] {
   opacity: 1;
+  transition-duration: var(--medium);
 }
 
 .converter-body {
@@ -65,6 +66,7 @@
 }
 
 .converter-drop {
+  transition-duration: var(--small);
   flex-direction: column;
   gap: 0;
   justify-content: center;
@@ -166,7 +168,23 @@
   mask-image: linear-gradient(to top, transparent, black var(--file-fade));
 }
 
-.file-arrives {
+/* The first rows come with their list and go with it. Later ones fold. */
+.converter-body [data-first="true"] .fold[data-motion="enters"],
+.converter-body [data-seen="false"] .fold[data-motion="leaves"] {
+  animation-name: stays;
+}
+
+.converter-made[data-newer="true"] .fold[data-motion="enters"] {
+  animation-duration: var(--large);
+}
+
+@keyframes stays {
+  from {
+    opacity: 1;
+  }
+}
+
+.converter-list[data-first="true"] .file-arrives {
   animation: file-arrives var(--medium) var(--curve) backwards;
   animation-delay: calc(var(--row-apart) * var(--at));
 }
@@ -427,7 +445,7 @@
 
 .converter-start[data-seen="true"] {
   opacity: 1;
-  transition: opacity var(--medium) var(--curve);
+  transition: opacity var(--medium) var(--curve) var(--start-late);
 }
 
 .converter-results {
@@ -625,4 +643,16 @@
 .converter-fold[data-open="true"] {
   grid-template-rows: 1fr;
   opacity: 1;
+}
+
+/* This menu stands below its button and comes from there. */
+.converter-menu[data-open="true"] {
+  animation-name: converter-menu-in;
+}
+
+@keyframes converter-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--menu-up) * -1));
+  }
 }

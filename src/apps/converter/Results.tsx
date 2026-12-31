@@ -2,7 +2,7 @@ import { Icon } from "../../icons";
 import { Folds } from "../../parts";
 import texts from "../../texts.json";
 import { chooseFolder, openStorage, type Result, showResults, type useConverting } from "./converting";
-import { Lines } from "./Lines";
+import { Lines, useGrowth } from "./Lines";
 import { Row } from "./Row";
 import { sizeOf } from "./types";
 
@@ -23,13 +23,14 @@ function linesOf(results: Result[]): Line[] {
 export function Results({ state, seen }: { state: ReturnType<typeof useConverting>; seen: boolean }) {
   const { results, problem, folder } = state;
   const first = results.find(({ now }) => now === "unsaved") ?? results.find(({ now }) => now === "running");
+  const { isFirst, isNewer } = useGrowth(results.length, Math.max(0, ...results.map(({ batch }) => batch)));
   return (
     <div className="converter-results" data-some={results.length > 0}>
       <div className="converter-none" data-seen={!results.length}>
         <Icon name="file" />
         <span>{words.results}</span>
       </div>
-      <div className="converter-made" data-seen={results.length > 0} inert={!results.length}>
+      <div className="converter-made" data-first={isFirst} data-newer={isNewer} data-seen={results.length > 0} inert={!results.length}>
         <Lines follows={first?.id}>
           <Folds items={linesOf(results)} keyOf={({ key }) => key} moves={seen}>
             {(own) => (own.line ? <div className="file-line-between" aria-hidden="true" /> : <One result={own.result} />)}

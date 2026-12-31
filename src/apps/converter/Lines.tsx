@@ -7,6 +7,24 @@ interface Props {
   follows?: number | undefined;
 }
 
+interface Growth {
+  count: number;
+  batch: number;
+  /** The list was empty before, so its rows come as a whole. */
+  isFirst: boolean;
+  /** Newer work has begun above the older one. */
+  isNewer: boolean;
+}
+
+/** How a list has reached its present rows. */
+export function useGrowth(count: number, batch = 0): Growth {
+  const [now, setNow] = useState<Growth>({ count, batch, isFirst: false, isNewer: false });
+  if (now.count === count && now.batch === batch) return now;
+  const next = { count, batch, isFirst: now.count === 0, isNewer: now.count > 0 && batch > now.batch };
+  setNow(next);
+  return next;
+}
+
 /** The width of the list. It is 0 as long as nobody sees the list. */
 export const Room = createContext(0);
 
