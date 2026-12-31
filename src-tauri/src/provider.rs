@@ -3,8 +3,17 @@
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
+use crate::events::Events;
+
+pub mod chatgpt;
 pub mod claude;
+pub mod gemini;
+pub mod mistral;
+pub mod models;
+
+use models::{Lines, Model};
 
 /// The fixed instructions of Juno, word for word as in the plan.
 pub const INSTRUCTIONS: &str = include_str!("provider/instructions.txt");
@@ -15,6 +24,38 @@ pub const LONGEST_ANSWER: u32 = 32_000;
 /// How often the model may search the web for one answer.
 pub const MOST_SEARCHES: u32 = 3;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Name {
+    Claude,
+    Chatgpt,
+    Gemini,
+    Mistral,
+}
+
+impl Name {
+    pub const ALL: [Self; 4] = [Self::Claude, Self::Chatgpt, Self::Gemini, Self::Mistral];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Claude => "claude",
+            Self::Chatgpt => "chatgpt",
+            Self::Gemini => "gemini",
+            Self::Mistral => "mistral",
+        }
+    }
+
+    /// The adapter of this provider. All its addresses begin with the same server.
+    pub fn at(self, server: Option<String>) -> Box<dyn Provider> {
+        match self {
+            Self::Claude => Box::new(claude::Claude::at(server)),
+            Self::Chatgpt => Box::new(chatgpt::Chatgpt::at(server)),
+            Self::Gemini => Box::new(gemini::Gemini::at(server)),
+            Self::Mistral => Box::new(mistral::Mistral::at(server)),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Effort {
@@ -22,6 +63,16 @@ pub enum Effort {
     #[default]
     Medium,
     High,
+}
+
+impl Effort {
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::High => "high",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -50,8 +101,7 @@ pub struct Message {
 /// One question with everything that was said before.
 #[derive(Clone, Debug)]
 pub struct Chat {
-    /// Without a name, the default model of the provider answers.
-    pub model: Option<String>,
+    pub model: Model,
     pub effort: Effort,
     pub search: bool,
     /// Nothing of a temporary chat stays at the provider, wherever it allows that.
@@ -72,6 +122,8 @@ pub enum News {
     Searches(bool),
     Text(String),
     Source(Source),
+    /// The search suggestions of Google, as Google draws them.
+    Suggestions(String),
     End(End),
 }
 
@@ -79,7 +131,7 @@ pub enum News {
 pub enum End {
     Done,
     /// The provider paused a long answer. The same question goes on with these parts of its answer.
-    Paused(serde_json::Value),
+    Paused(Value),
     Failed(Failure),
 }
 
@@ -102,24 +154,119 @@ pub trait Provider: Sync {
     /// The address that a question goes to, and nothing else.
     fn address(&self) -> String;
     /// The headers with the key, and the body. Earlier messages always look exactly the same.
-    fn question(&self, chat: &Chat, paused: &[serde_json::Value], key: &str) -> Written;
+    fn question(&self, chat: &Chat, paused: &[Value], key: &str) -> Written;
     fn reader(&self) -> Box<dyn Reader>;
     /// What an answer without the status 200 means.
     fn failure(&self, status: u16, wait: Option<u64>, body: &[u8]) -> Failure;
-    /// How many tokens a question may have altogether.
-    fn room(&self) -> u64;
     /// How many tokens a picture needs.
     fn weight(&self, picture: &Picture) -> u64;
+    /// The address of the list of models with its headers. Reading it costs nothing.
+    fn list(&self, key: &str) -> (String, Headers);
+    /// The models that can answer a question of Juno.
+    fn models(&self, list: &[u8]) -> Option<Vec<Model>>;
+    fn lines(&self) -> Lines;
 }
 
+pub type Headers = Vec<(&'static str, String)>;
+
 pub struct Written {
-    pub headers: Vec<(&'static str, String)>,
+    pub headers: Headers,
     pub body: Vec<u8>,
 }
 
 pub trait Reader {
     /// Reads the next piece and tells what is new. False means that the stream is damaged.
     fn read(&mut self, data: &[u8], tell: &mut dyn FnMut(News)) -> bool;
+}
+
+/// What an adapter makes of the events of its provider.
+trait Hears {
+    /// Tells what is new. The last event gives the end of the answer.
+    fn hear(&mut self, event: &Value, tell: &mut dyn FnMut(News)) -> Option<End>;
+}
+
+#[derive(Default)]
+struct Stream<T> {
+    events: Events,
+    ended: bool,
+    hears: T,
+}
+
+impl<T: Hears> Reader for Stream<T> {
+    fn read(&mut self, data: &[u8], tell: &mut dyn FnMut(News)) -> bool {
+        let (hears, ended) = (&mut self.hears, &mut self.ended);
+        let mut fine = true;
+        let whole = self.events.read(data, |text| {
+            if *ended || !fine {
+                return;
+            }
+            match serde_json::from_str::<Value>(text) {
+                Ok(event) => {
+                    if let Some(end) = hears.hear(&event, tell) {
+                        *ended = true;
+                        tell(News::End(end));
+                    }
+                }
+                Err(_) => fine = false,
+            }
+        });
+        whole && fine
+    }
+}
+
+/// The visible text of an answer. The results of a search stand between two texts.
+#[derive(Default)]
+struct Speech {
+    said: bool,
+    apart: bool,
+}
+
+impl Speech {
+    fn part(&mut self) {
+        self.apart = self.said;
+    }
+
+    fn say(&mut self, text: &str, tell: &mut dyn FnMut(News)) {
+        if text.is_empty() {
+            return;
+        }
+        if std::mem::take(&mut self.apart) {
+            tell(News::Text("\n\n".into()));
+        }
+        self.said |= !text.trim().is_empty();
+        tell(News::Text(text.into()));
+    }
+
+    fn end(&self) -> End {
+        if self.said {
+            End::Done
+        } else {
+            End::Failed(Failure::Empty)
+        }
+    }
+}
+
+fn tell_source(source: &Value, tell: &mut dyn FnMut(News)) {
+    if let Some(address) = source["url"].as_str() {
+        let title = source["title"].as_str().filter(|title| !title.is_empty());
+        tell(News::Source(Source {
+            title: title.unwrap_or(address).into(),
+            address: address.into(),
+        }));
+    }
+}
+
+/// The failures that mean the same at every provider. The rest is a matter of its own words.
+fn meaning(status: u16, wait: Option<u64>) -> Failure {
+    match (status, wait) {
+        (401, _) => Failure::Key,
+        (402, _) => Failure::Credit,
+        (403 | 404, _) => Failure::Model,
+        (413, _) => Failure::Large,
+        (429, Some(seconds)) => Failure::Limited { seconds },
+        (429 | 503 | 529, _) => Failure::Overloaded,
+        _ => Failure::Failed,
+    }
 }
 
 /// A token holds at least this many bytes of text. A smaller guess would leave out too little.
@@ -139,8 +286,9 @@ pub fn fit(chat: &mut Chat, provider: &dyn Provider) {
             .sum();
         words(&message.text) + pictures + FRAME
     };
-    let room = provider
-        .room()
+    let room = chat
+        .model
+        .room
         .saturating_sub(u64::from(LONGEST_ANSWER) + words(INSTRUCTIONS));
     let mut all: u64 = chat.messages.iter().map(weigh).sum();
     let newest = chat.messages.len().saturating_sub(1);
@@ -163,6 +311,8 @@ pub fn fit(chat: &mut Chat, provider: &dyn Provider) {
 
 #[cfg(test)]
 pub mod tests {
+    use serde_json::json;
+
     use super::*;
 
     pub fn says(from: From, text: &str) -> Message {
@@ -181,9 +331,13 @@ pub mod tests {
         }
     }
 
-    pub fn chat(messages: Vec<Message>) -> Chat {
+    /// A chat with the default model of a provider.
+    pub fn chat(name: Name, messages: Vec<Message>) -> Chat {
+        let provider = name.at(None);
+        let models = provider.models(&list(name)).unwrap();
+        let model = models::sort(models, provider.lines()).auto.unwrap();
         Chat {
-            model: None,
+            model,
             effort: Effort::Medium,
             search: true,
             temporary: false,
@@ -191,34 +345,250 @@ pub mod tests {
         }
     }
 
-    struct Small(u64);
+    /// The list of models as each provider sends it.
+    pub fn list(name: Name) -> Vec<u8> {
+        let can = |yes: bool| json!({ "supported": yes });
+        let claude = |id: &str, name: &str, day: &str, new: bool| {
+            json!({ "type": "model", "id": id, "display_name": name, "created_at": format!("{day}T00:00:00Z"),
+                "max_input_tokens": if new { 1_000_000 } else { 200_000 },
+                "capabilities": { "effort": can(new), "image_input": can(true), "code_execution": can(new),
+                    "server_tools": { "supported": true, "web_search": can(true) } } })
+        };
+        let gemini = |id: &str, name: &str, method: &str| {
+            json!({ "name": format!("models/{id}"), "displayName": name, "inputTokenLimit": 1_048_576,
+                "supportedGenerationMethods": [method], "thinking": true })
+        };
+        let mistral = |id: &str, aliases: Value, made: u64, chats: bool| {
+            json!({ "id": id, "aliases": aliases, "created": made, "max_context_length": 1_000_000, "archived": false,
+                "capabilities": { "completion_chat": chats, "vision": true, "reasoning": true, "function_calling": true } })
+        };
+        let list = match name {
+            Name::Claude => json!({ "data": [
+                claude("claude-sonnet-5-6", "Claude Sonnet 5.6", "2026-12-02", true),
+                claude("claude-opus-5-6", "Claude Opus 5.6", "2026-12-03", true),
+                claude("claude-haiku-5-5", "Claude Haiku 5.5", "2026-11-01", true),
+                claude("claude-haiku-4-5", "Claude Haiku 4.5", "2025-10-01", false),
+            ] }),
+            Name::Chatgpt => json!({ "data": [
+                { "id": "gpt-6.2-sol", "created": 30 }, { "id": "gpt-6.3-astra", "created": 40 },
+                { "id": "gpt-6-luna", "created": 20 }, { "id": "gpt-6.1-terra", "created": 25 },
+                { "id": "gpt-5.4-mini", "created": 5 }, { "id": "gpt-5.4-mini-2026-03-17", "created": 5 },
+                { "id": "gpt-5.5-pro", "created": 6 }, { "id": "gpt-image-2.6-flare", "created": 41 },
+                { "id": "gpt-audio-1.5", "created": 1 }, { "id": "gpt-4.1", "created": 1 },
+                { "id": "text-embedding-4", "created": 1 }, { "id": "gpt-oss-120b", "created": 2 },
+            ] }),
+            Name::Gemini => json!({ "models": [
+                gemini("gemini-3.8-flash", "Gemini 3.8 Flash", "generateContent"),
+                gemini("gemini-3.6-flash", "Gemini 3.6 Flash", "generateContent"),
+                gemini("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "generateContent"),
+                gemini("gemini-4-carbon", "Gemini Carbon", "generateContent"),
+                gemini("gemini-4-live", "Gemini 4 Live", "bidiGenerateContent"),
+                gemini("gemini-3.8-flash-tts", "Gemini 3.8 Flash TTS", "generateContent"),
+                gemini("gemma-5", "Gemma 5", "generateContent"),
+            ] }),
+            Name::Mistral => json!({ "object": "list", "data": [
+                mistral("mistral-5-0-flash", json!(["mistral-5-flash"]), 30, true),
+                mistral("mistral-5-flash", json!(["mistral-5-0-flash"]), 30, true),
+                mistral("mistral-large-latest", json!(["mistral-large-4-0", "mistral-large-4"]), 20, true),
+                mistral("mistral-5-nano", json!([]), 30, true),
+                mistral("mistral-medium-3-5", json!(["mistral-medium-latest"]), 10, true),
+                mistral("mistral-embed", json!([]), 1, false),
+            ] }),
+        };
+        list.to_string().into_bytes()
+    }
 
-    impl Provider for Small {
-        fn address(&self) -> String {
-            String::new()
+    pub fn body(chat: &Chat, name: Name) -> Value {
+        serde_json::from_slice(&name.at(None).question(chat, &[], "a-key").body).unwrap()
+    }
+
+    /// Reads a stream in pieces of this size.
+    pub fn read(name: Name, stream: &str, size: usize) -> Vec<News> {
+        let (mut reader, mut news) = (name.at(None).reader(), Vec::new());
+        for piece in stream.as_bytes().chunks(size) {
+            assert!(reader.read(piece, &mut |one| news.push(one)));
         }
+        news
+    }
 
-        fn question(&self, _: &Chat, _: &[serde_json::Value], _: &str) -> Written {
-            Written {
-                headers: Vec::new(),
-                body: Vec::new(),
+    /// Writes events as a provider sends them.
+    pub fn stream(events: &[Value]) -> String {
+        events
+            .iter()
+            .map(|event| format!("event: some\ndata: {event}\n\n"))
+            .collect()
+    }
+
+    pub fn source(title: &str, address: &str) -> News {
+        News::Source(Source {
+            title: title.into(),
+            address: address.into(),
+        })
+    }
+
+    #[test]
+    fn every_provider_sends_earlier_messages_in_the_same_form_jr27_jr28() {
+        for name in Name::ALL {
+            let mut question = says(From::User, "Where is it? \"ä\" \n $x$");
+            question.pictures = vec![picture(536)];
+            let first = chat(name, vec![question]);
+            let mut second = first.clone();
+            second.messages.extend([
+                says(From::Model, "At **25 mL**."),
+                says(From::User, "And why?"),
+            ]);
+            let field = match name {
+                Name::Claude => "messages",
+                Name::Chatgpt | Name::Gemini => "input",
+                Name::Mistral => "inputs",
+            };
+            let (first, second) = (body(&first, name), body(&second, name));
+            assert_eq!(second[field].as_array().unwrap().len(), 3, "{name:?}");
+            assert_eq!(first[field][0].to_string(), second[field][0].to_string());
+            assert!(second[field][0].to_string().contains("AQID"), "{name:?}");
+            assert!(second[field][1].to_string().contains("At **25 mL**."));
+        }
+    }
+
+    #[test]
+    fn auto_asks_only_the_default_model_of_every_provider_jr30_jr34() {
+        for (name, model, longest) in [
+            (Name::Claude, "claude-sonnet-5-6", "/max_tokens"),
+            (Name::Chatgpt, "gpt-6.2-sol", "/max_output_tokens"),
+            (
+                Name::Gemini,
+                "gemini-3.8-flash",
+                "/generation_config/max_output_tokens",
+            ),
+            (
+                Name::Mistral,
+                "mistral-5-flash",
+                "/completion_args/max_tokens",
+            ),
+        ] {
+            let asked = body(&chat(name, vec![says(From::User, "a")]), name);
+            assert_eq!(asked["model"], model);
+            assert_eq!(asked.pointer(longest), Some(&json!(32_000)), "{name:?}");
+            assert_eq!(asked["stream"], true);
+        }
+    }
+
+    #[test]
+    fn no_provider_stores_a_question_jr29() {
+        for name in [Name::Chatgpt, Name::Gemini, Name::Mistral] {
+            let asked = body(&chat(name, vec![says(From::User, "a")]), name);
+            assert_eq!(asked["store"], false, "{name:?}");
+        }
+    }
+
+    #[test]
+    fn the_effort_is_sent_only_to_a_model_with_levels_j19() {
+        for (name, place) in [
+            (Name::Claude, "/output_config/effort"),
+            (Name::Chatgpt, "/reasoning/effort"),
+            (Name::Gemini, "/generation_config/thinking_level"),
+            (Name::Mistral, "/completion_args/reasoning_effort"),
+        ] {
+            let mut one = chat(name, vec![says(From::User, "a")]);
+            one.model.efforts = true;
+            for (effort, word) in [
+                (Effort::Low, "low"),
+                (Effort::Medium, "medium"),
+                (Effort::High, "high"),
+            ] {
+                one.effort = effort;
+                assert_eq!(
+                    body(&one, name).pointer(place),
+                    Some(&json!(word)),
+                    "{name:?}"
+                );
             }
+            one.model.efforts = false;
+            assert_eq!(body(&one, name).pointer(place), None, "{name:?}");
         }
+    }
 
-        fn reader(&self) -> Box<dyn Reader> {
-            claude::Claude::default().reader()
+    #[test]
+    fn the_search_can_be_left_out() {
+        for name in Name::ALL {
+            let mut one = chat(name, vec![says(From::User, "a")]);
+            assert!(body(&one, name)["tools"][0]["type"].is_string(), "{name:?}");
+            one.search = false;
+            assert_eq!(body(&one, name).get("tools"), None, "{name:?}");
+            one.search = true;
+            one.model.search = None;
+            assert_eq!(body(&one, name).get("tools"), None, "{name:?}");
         }
+    }
 
-        fn failure(&self, _: u16, _: Option<u64>, _: &[u8]) -> Failure {
-            Failure::Failed
+    #[test]
+    fn the_key_stands_only_in_a_header_and_goes_only_to_its_provider_jr32() {
+        for (name, server) in [
+            (Name::Claude, "https://api.anthropic.com/v1/"),
+            (Name::Chatgpt, "https://api.openai.com/v1/"),
+            (
+                Name::Gemini,
+                "https://generativelanguage.googleapis.com/v1beta/",
+            ),
+            (Name::Mistral, "https://api.mistral.ai/v1/"),
+        ] {
+            let provider = name.at(None);
+            let written = provider.question(&chat(name, vec![says(From::User, "a")]), &[], "a-key");
+            let (list, headers) = provider.list("a-key");
+            for (address, headers) in [(provider.address(), written.headers), (list, headers)] {
+                assert!(
+                    address.starts_with(server) && !address.contains("a-key"),
+                    "{address}"
+                );
+                assert_eq!(
+                    headers
+                        .iter()
+                        .filter(|(_, value)| value.contains("a-key"))
+                        .count(),
+                    1
+                );
+            }
+            assert!(!String::from_utf8(written.body).unwrap().contains("a-key"));
         }
+    }
 
-        fn room(&self) -> u64 {
-            u64::from(LONGEST_ANSWER) + INSTRUCTIONS.len().div_ceil(2) as u64 + self.0
+    #[test]
+    fn a_damaged_stream_is_noticed_everywhere() {
+        for name in Name::ALL {
+            assert!(!name.at(None).reader().read(b"data: {broken\n", &mut |_| {}));
         }
+    }
 
-        fn weight(&self, _: &Picture) -> u64 {
-            1000
+    /// Every row of the table of failures that a status decides, for every provider.
+    #[test]
+    fn every_status_has_its_meaning_everywhere_jr46() {
+        for name in Name::ALL {
+            for (status, wait, failure) in [
+                (401, None, Failure::Key),
+                (402, None, Failure::Credit),
+                (403, None, Failure::Model),
+                (404, None, Failure::Model),
+                (413, None, Failure::Large),
+                (429, Some(24), Failure::Limited { seconds: 24 }),
+                (429, None, Failure::Overloaded),
+                (503, None, Failure::Overloaded),
+                (529, None, Failure::Overloaded),
+                (500, None, Failure::Failed),
+                (400, None, Failure::Failed),
+                (302, None, Failure::Failed),
+            ] {
+                for body in [
+                    "{}",
+                    "no json",
+                    "{\"error\":{\"code\":null,\"message\":null}}",
+                ] {
+                    assert_eq!(
+                        name.at(None).failure(status, wait, body.as_bytes()),
+                        failure,
+                        "{name:?} {status}"
+                    );
+                }
+            }
         }
     }
 
@@ -232,26 +602,31 @@ pub mod tests {
                 messages.extend([question, says(From::Model, "answer")]);
             }
             messages.push(says(From::User, "the newest"));
-            chat(messages)
+            messages
+        };
+        // Every picture weighs 16 tokens at Claude. The room is told without the answer and the instructions.
+        let cut = |messages: Vec<Message>, room: u64| {
+            let mut one = chat(Name::Claude, messages);
+            one.model.room =
+                u64::from(LONGEST_ANSWER) + INSTRUCTIONS.len().div_ceil(2) as u64 + room;
+            fit(&mut one, &*Name::Claude.at(None));
+            one
         };
         let pictures = |chat: &Chat| -> Vec<usize> {
             let has = |(at, one): (usize, &Message)| (!one.pictures.is_empty()).then_some(at / 2);
             chat.messages.iter().enumerate().filter_map(has).collect()
         };
-        let mut whole = long();
-        fit(&mut whole, &Small(1_000_000));
+        let whole = cut(long(), 1_000_000);
         assert_eq!((whole.messages.len(), pictures(&whole).len()), (201, 100));
-        let mut fewer = long();
-        fit(&mut fewer, &Small(53_000));
+        let words: u64 = 100 * (6 + 8) + 100 * (3 + 8) + 5 + 8;
+        let fewer = cut(long(), words + 50 * 16);
         assert_eq!(fewer.messages.len(), 201);
         assert_eq!(pictures(&fewer).first(), Some(&50));
-        let mut short = long();
-        fit(&mut short, &Small(300));
+        let short = cut(long(), 300);
         assert!(pictures(&short).is_empty() && short.messages.len() < 30);
         assert_eq!(short.messages[0].from, From::User);
         assert_eq!(short.messages.last().unwrap().text, "the newest");
-        let mut only = chat(vec![says(From::User, &"word ".repeat(1000))]);
-        fit(&mut only, &Small(10));
+        let only = cut(vec![says(From::User, &"word ".repeat(1000))], 10);
         assert_eq!(only.messages.len(), 1);
     }
 

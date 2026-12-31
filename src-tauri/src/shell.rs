@@ -16,7 +16,7 @@ use tauri::{
 };
 
 use crate::{
-    apps, details, gate,
+    apps, details, gate, keyring,
     keys::{self, Keys, Refusal, Shortcut},
     look::LOOK,
     math::Rows,
@@ -44,7 +44,7 @@ use win as system;
 #[cfg(feature = "test-entrance")]
 mod trials;
 
-pub use asking::Said;
+pub use asking::Asked;
 
 const PROGRAM: &str = "program";
 
@@ -198,6 +198,7 @@ fn facts(app: &AppHandle) -> Value {
         "details": app.state::<details::Held>().now(),
         "setup": system::setup(app),
         "recording": system::recording(app),
+        "models": app.state::<keyring::Held>().facts(),
         "settings": settings,
     })
 }
@@ -612,6 +613,8 @@ pub fn run() {
             commands::change_setting,
             commands::wait_for_keys,
             commands::choose_keys,
+            commands::submit_key,
+            commands::delete_key,
             commands::draw_tray,
             commands::close_tray,
             commands::choose_tray,
@@ -652,6 +655,15 @@ pub fn run() {
             app.manage(settings);
             app.manage(notes);
             app.manage(gate::Works::new(&folder));
+            app.manage(keyring::Held::new(
+                &folder,
+                system::service(&app.config().identifier),
+            ));
+            let handle = app.handle().clone();
+            spawn(move || {
+                handle.state::<keyring::Held>().load();
+                tell_soon(&handle);
+            });
             care::begin(app.handle(), &folder);
             renew::begin(app.handle());
             app.manage(Folder(folder));

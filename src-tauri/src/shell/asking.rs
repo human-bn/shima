@@ -1,7 +1,7 @@
 //! One question to a provider and its answer. The page knows the chat, and only this part knows the key
 //! and the pictures.
 
-use std::{fs, thread, time::Duration};
+use std::{thread, time::Duration};
 
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -10,14 +10,19 @@ use tauri::{AppHandle, Manager};
 use super::chooser::{self, APP, Pictures};
 use crate::{
     gate::Works,
+    keyring::{self, is_key},
     net::{self, Go, Part, Patience, Question, Stop},
-    provider::{self, Chat, Effort, End, Failure, From, Message, News, Provider, claude::Claude},
+    provider::{
+        self, Chat, Effort, End, Failure, From, Message, Name, News, Provider, models::Model,
+    },
+    settings,
 };
 
 /// A provider may pause a long answer. It goes on at most this many times.
 const MOST_PAUSES: usize = 5;
 /// The text of an error is never longer.
 const LONGEST_ERROR: usize = 64 * 1024;
+const LONGEST_LIST: usize = 16 << 20;
 
 const PATIENCE: Patience = Patience {
     open: Duration::from_secs(20),
@@ -33,12 +38,24 @@ pub struct Said {
     pub pictures: Vec<u64>,
 }
 
-fn provider() -> Claude {
+/// The question of a chat with everything before it, and who answers it.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Asked {
+    pub provider: Name,
+    /// Without an address, the default model of the provider answers.
+    pub model: Option<String>,
+    pub messages: Vec<Said>,
+    #[serde(default)]
+    pub temporary: bool,
+}
+
+fn provider(name: Name) -> Box<dyn Provider> {
     #[cfg(feature = "test-entrance")]
-    if let Ok(address) = std::env::var("TEST_PROVIDER") {
-        return Claude { address };
+    if let Ok(server) = std::env::var("TEST_PROVIDER") {
+        return name.at(Some(format!("{server}/{}", name.word())));
     }
-    Claude::default()
+    name.at(None)
 }
 
 fn patience() -> Patience {
@@ -55,28 +72,90 @@ fn patience() -> Patience {
     PATIENCE
 }
 
-/// Until the settings can take a key, it lies in a file beside the saved data, outside of the program and
-/// of its code.
-fn key(app: &AppHandle) -> Option<String> {
-    let text = fs::read_to_string(super::folder(app).ok()?.join("claude-key.txt")).ok()?;
-    let key = text.trim();
-    // A key is one word. Anything else would change the headers of the request.
-    let is_word = !key.is_empty() && key.bytes().all(|byte| byte.is_ascii_graphic());
-    is_word.then(|| key.to_owned())
+/// Asks a provider for its models with this key. This costs nothing.
+fn read_list(name: Name, key: &str) -> Result<Vec<Model>, Failure> {
+    let provider = provider(name);
+    let (address, headers) = provider.list(key);
+    let question = Question {
+        address,
+        headers,
+        body: None,
+    };
+    let (mut status, mut wait, mut all) = (0, None, Vec::new());
+    let result = net::send(question, patience(), &Stop::default(), |part| {
+        match part {
+            Part::Begin {
+                status: own,
+                wait: seconds,
+                ..
+            } => (status, wait) = (own, seconds),
+            Part::Data(data) => all.extend(data),
+        }
+        if all.len() > LONGEST_LIST {
+            Go::End
+        } else {
+            Go::On
+        }
+    });
+    match status {
+        0 => Err(Failure::Lost),
+        200 if result.is_err() => Err(Failure::Lost),
+        200 => provider.models(&all).ok_or(Failure::Failed),
+        _ => Err(provider.failure(status, wait, &all)),
+    }
 }
 
-/// Opens the connection with the first typed sign, so that Send finds it ready.
-pub fn connect() {
-    let address = provider().address();
+/// Checks a key once with its provider, and stores it if it was accepted.
+pub fn submit(app: &AppHandle, name: Name, key: &str) -> Result<(), Failure> {
+    let key = key.trim();
+    if !is_key(key) {
+        return Err(Failure::Key);
+    }
+    let models = read_list(name, key)?;
+    if !app.state::<keyring::Held>().accept(name, key, models) {
+        return Err(Failure::Failed);
+    }
+    super::tell_soon(app);
+    Ok(())
+}
+
+fn renew(app: &AppHandle, name: Name) {
+    let held = app.state::<keyring::Held>();
+    let Some(key) = held.key(name) else {
+        return;
+    };
+    match read_list(name, &key) {
+        Ok(models) => held.renew(name, Some(models)),
+        Err(Failure::Lost) => return,
+        Err(failure) => {
+            held.renew(name, None);
+            if failure == Failure::Key {
+                held.refuse(name, true);
+            }
+        }
+    }
+    super::tell_soon(app);
+}
+
+/// Opens the connection with the first typed sign, so that Send finds it ready. Lists that are a day old
+/// are read again.
+pub fn connect(app: &AppHandle, name: Name) {
+    let address = provider(name).address();
     let end = address
         .match_indices('/')
         .nth(2)
         .map_or(address.len(), |(at, _)| at);
     net::connect(&address[..end]);
+    let app = app.clone();
+    thread::spawn(move || {
+        for name in app.state::<keyring::Held>().old() {
+            renew(&app, name);
+        }
+    });
 }
 
 /// Asks once. Whatever happens, nothing is repeated by itself.
-pub fn ask(app: &AppHandle, id: u64, said: Vec<Said>, temporary: bool) {
+pub fn ask(app: &AppHandle, id: u64, asked: Asked) {
     let stop = Stop::default();
     let press = stop.clone();
     let name = id.to_string();
@@ -91,30 +170,46 @@ pub fn ask(app: &AppHandle, id: u64, said: Vec<Said>, temporary: bool) {
             }
             chooser::tell(&app, whole);
         };
-        let end = follow(&app, said, temporary, &stop, &tell);
+        let provider = asked.provider;
+        let end = follow(&app, asked, &stop, &tell);
         app.state::<Works>().end(APP, &name);
-        let end = if stop.is_pressed() {
-            json!({ "why": "stopped" })
-        } else {
-            json!(end)
-        };
+        if stop.is_pressed() {
+            return tell(json!({ "end": { "why": "stopped" } }));
+        }
+        note(&app, provider, end);
         tell(json!({ "end": end }));
+        if end == Some(Failure::Model) {
+            renew(&app, provider);
+        }
     });
 }
 
-fn follow(
-    app: &AppHandle,
-    said: Vec<Said>,
-    temporary: bool,
-    stop: &Stop,
-    tell: &dyn Fn(Value),
-) -> Option<Failure> {
-    let provider = provider();
-    let Some(key) = key(app) else {
+/// A refused key is marked until a question works again.
+fn note(app: &AppHandle, name: Name, end: Option<Failure>) {
+    let rejected = match end {
+        Some(Failure::Key) => true,
+        None => false,
+        Some(_) => return,
+    };
+    if app.state::<keyring::Held>().refuse(name, rejected) {
+        super::tell_soon(app);
+    }
+}
+
+fn follow(app: &AppHandle, asked: Asked, stop: &Stop, tell: &dyn Fn(Value)) -> Option<Failure> {
+    let provider = provider(asked.provider);
+    let held = app.state::<keyring::Held>();
+    let Some(key) = held.key(asked.provider) else {
         return Some(Failure::Key);
     };
+    let Some(model) = held.model(asked.provider, asked.model.as_deref()) else {
+        return Some(Failure::Model);
+    };
+    let own = app.state::<settings::Held>().now().own;
+    let value = |key: &str| own.get(APP).and_then(|own| own.get(key)).cloned();
     let pictures = app.state::<Pictures>();
-    let messages = said
+    let messages = asked
+        .messages
         .into_iter()
         .map(|one| Message {
             from: one.from,
@@ -127,16 +222,18 @@ fn follow(
         })
         .collect();
     let mut chat = Chat {
-        model: None,
-        effort: Effort::default(),
-        search: true,
-        temporary,
+        model,
+        effort: value("effort")
+            .and_then(|effort| serde_json::from_value::<Effort>(effort).ok())
+            .unwrap_or_default(),
+        search: value("web-search") != Some(json!(false)),
+        temporary: asked.temporary,
         messages,
     };
-    provider::fit(&mut chat, &provider);
+    provider::fit(&mut chat, &*provider);
     let mut paused = Vec::new();
     loop {
-        match once(&provider, &chat, &paused, &key, stop, tell) {
+        match once(&*provider, &chat, &paused, &key, stop, tell) {
             End::Done => return None,
             End::Failed(failure) => return Some(failure),
             End::Paused(parts) if paused.len() < MOST_PAUSES => paused.push(parts),
@@ -153,15 +250,18 @@ fn once(
     stop: &Stop,
     tell: &dyn Fn(Value),
 ) -> End {
-    let written = provider.question(chat, paused, key);
+    let mut written = provider.question(chat, paused, key);
+    written
+        .headers
+        .push(("content-type", "application/json".into()));
     let question = Question {
         address: provider.address(),
         headers: written.headers,
-        body: written.body,
+        body: Some(written.body),
     };
     let mut reader = provider.reader();
     let (mut status, mut wait, mut error, mut end) = (0, None, Vec::new(), None);
-    let result = net::send(question, patience(), stop, |part| match part {
+    let _ = net::send(question, patience(), stop, |part| match part {
         Part::Begin {
             status: own,
             wait: seconds,
@@ -182,6 +282,7 @@ fn once(
                     tell(json!({ "searches": searches }));
                 }
                 News::Source(source) => tell(json!({ "source": source })),
+                News::Suggestions(drawn) => tell(json!({ "suggestions": drawn })),
                 News::End(last) => end = Some(last),
             });
             if !fine {
@@ -206,9 +307,6 @@ fn once(
         Some(end) => end,
         None if status != 0 && status != 200 => End::Failed(provider.failure(status, wait, &error)),
         // The stream broke off without its last word.
-        None => {
-            let _ = result;
-            End::Failed(Failure::Lost)
-        }
+        None => End::Failed(Failure::Lost),
     }
 }

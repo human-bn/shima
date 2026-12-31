@@ -190,14 +190,21 @@ pub fn send(
     stop: &Stop,
     mut take: impl FnMut(Part) -> Go,
 ) -> Result<(), Lost> {
-    let request = request(&question.address, ns_string!("POST")).ok_or(Lost)?;
+    let method = if question.body.is_some() {
+        ns_string!("POST")
+    } else {
+        ns_string!("GET")
+    };
+    let request = request(&question.address, method).ok_or(Lost)?;
     for (name, value) in &question.headers {
         request.setValue_forHTTPHeaderField(
             Some(&NSString::from_str(value)),
             &NSString::from_str(name),
         );
     }
-    request.setHTTPBody(Some(&NSData::from_vec(question.body)));
+    if let Some(body) = question.body {
+        request.setHTTPBody(Some(&NSData::from_vec(body)));
+    }
     let (follower, news) = Follower::new(false);
     let task = session().dataTaskWithRequest(&request);
     task.setDelegate(Some(ProtocolObject::from_ref(&*follower)));

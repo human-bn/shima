@@ -317,4 +317,9 @@ pub fn ask_for_recording(_: &AppHandle) {}
 
 /// Round 9 stores the API keys. Windows encrypts them in the folder of the program, which is
 /// deleted as a whole.
+/// The encrypted keys lie in the folder of the program and leave with it.
 pub fn clear_secrets(_: &str) {}
+
+pub fn service(_: &str) -> String {
+    String::new()
+}

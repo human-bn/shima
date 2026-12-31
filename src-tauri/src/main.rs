@@ -8,6 +8,7 @@ mod entrance;
 mod events;
 mod gate;
 mod graph;
+mod keyring;
 mod keys;
 #[cfg_attr(windows, allow(dead_code))]
 mod look;

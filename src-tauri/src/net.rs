@@ -25,11 +25,11 @@ pub enum Part {
     Data(Vec<u8>),
 }
 
-/// A question to a server, with headers that nobody else may see.
+/// A question to a server, with headers that nobody else may see. Without a body it only reads.
 pub struct Question {
     pub address: String,
     pub headers: Vec<(&'static str, String)>,
-    pub body: Vec<u8>,
+    pub body: Option<Vec<u8>>,
 }
 
 /// How long a connection may take to open, and how long it may stay without a word.
@@ -186,7 +186,7 @@ mod tests {
         Question {
             address: address.into(),
             headers: vec![("x-api-key", "a-key".into())],
-            body: b"a question".to_vec(),
+            body: Some(b"a question".to_vec()),
         }
     }
 

@@ -10,8 +10,9 @@ use serde_json::Value;
 use crate::{
     apps::{self, Access, LIBRARY},
     details::Detail,
+    provider::Name,
     select::Mode,
-    shell::Said,
+    shell::Asked,
     store::Store,
 };
 
@@ -40,9 +41,7 @@ pub enum Work {
     /// Asks the provider. The answer arrives piece by piece.
     SendRequest {
         id: u64,
-        messages: Vec<Said>,
-        #[serde(default)]
-        temporary: bool,
+        question: Asked,
     },
     #[serde(rename = "stop-work")]
     End {
@@ -53,7 +52,9 @@ pub enum Work {
         ids: Vec<u64>,
     },
     /// Opens the connection to the provider and sends nothing.
-    Connect {},
+    Connect {
+        provider: Name,
+    },
     /// Forgets a picture that was removed from the chat.
     ForgetPicture {
         id: u64,

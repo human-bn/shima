@@ -291,7 +291,12 @@ pub fn send(
     stop: &Stop,
     mut take: impl FnMut(Part) -> Go,
 ) -> Result<(), Lost> {
-    let (request, _server) = open(&question.address, w!("POST"), patience)?;
+    let method = if question.body.is_some() {
+        w!("POST")
+    } else {
+        w!("GET")
+    };
+    let (request, _server) = open(&question.address, method, patience)?;
     let place = request.0.clone();
     stop.on_press(move || Open::close(&place));
     for (name, value) in &question.headers {
@@ -299,12 +304,13 @@ pub fn send(
         unsafe { WinHttpAddRequestHeaders(request.now()?, &line, WINHTTP_ADDREQ_FLAG_ADD) }
             .map_err(|_| Lost)?;
     }
-    let length = u32::try_from(question.body.len()).map_err(|_| Lost)?;
+    let body = question.body.unwrap_or_default();
+    let length = u32::try_from(body.len()).map_err(|_| Lost)?;
     unsafe {
         WinHttpSendRequest(
             request.now()?,
             None,
-            Some(question.body.as_ptr().cast()),
+            (length > 0).then(|| body.as_ptr().cast()),
             length,
             length,
             0,

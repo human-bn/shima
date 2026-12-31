@@ -16,9 +16,11 @@ use crate::{
     details,
     gate::{self, Work},
     graph::{Point, Seen},
+    keyring,
     keys::Keys,
     math::{self, Given, Row, Rows},
     notes::{self, Setup},
+    provider::{Failure, Name},
     settings,
     updates::Updates,
 };
@@ -281,6 +283,19 @@ pub fn delete_all(app: AppHandle) {
     on_main(&app, care::delete_all);
 }
 
+/// Checks a key with its provider and stores it. Only the settings ask for this, and no app. Nothing means
+/// that the key was accepted.
+#[tauri::command(async)]
+pub fn submit_key(app: AppHandle, provider: Name, key: String) -> Option<Failure> {
+    asking::submit(&app, provider, &key).err()
+}
+
+#[tauri::command]
+pub fn delete_key(app: AppHandle, held: State<keyring::Held>, provider: Name) {
+    held.remove(provider);
+    on_main(&app, tell);
+}
+
 /// The single place through which an app reaches the system.
 #[tauri::command]
 pub fn ask(
@@ -317,20 +332,16 @@ pub fn ask(
             app.state::<chooser::Pictures>().keep(&ids);
             Value::Null
         }
-        Work::SendRequest {
-            id,
-            messages,
-            temporary,
-        } => {
-            asking::ask(&app, id, messages, temporary);
+        Work::SendRequest { id, question } => {
+            asking::ask(&app, id, question);
             Value::Null
         }
         Work::End { id } => {
             app.state::<gate::Works>().press(&from, &id);
             Value::Null
         }
-        Work::Connect {} => {
-            asking::connect();
+        Work::Connect { provider } => {
+            asking::connect(&app, provider);
             Value::Null
         }
         Work::ForgetPicture { id } => {

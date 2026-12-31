@@ -229,11 +229,13 @@ mod only_here {
     }
 
     pub fn secret(app: &AppHandle, store: Option<&str>) -> Value {
-        use crate::mac::secrets::trial;
+        use crate::mac::secrets;
         let service = system::service(&app.config().identifier);
         match store {
-            Some(secret) => json!({ "status": trial::store(&service, "key", secret) }),
-            None => match trial::read(&service, "key") {
+            Some(secret) => {
+                json!({ "status": if secrets::store(&service, "key", secret, "") { 0 } else { 1 } })
+            }
+            None => match secrets::read(&service, "key") {
                 Ok(secret) => json!({ "secret": secret }),
                 Err(status) => json!({ "status": status }),
             },

@@ -4,29 +4,25 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{
-    Chat, Effort, End, Failure, From, INSTRUCTIONS, LONGEST_ANSWER, MOST_SEARCHES, Message, News,
-    Picture, Provider, Reader, Source, Written,
+    Chat, End, Failure, From, Headers, Hears, INSTRUCTIONS, LONGEST_ANSWER, MOST_SEARCHES, Message,
+    News, Picture, Provider, Reader, Speech, Stream, Written, meaning,
+    models::{Lines, Model},
+    tell_source,
 };
-use crate::{events::Events, sixtyfour};
+use crate::sixtyfour;
 
-const ADDRESS: &str = "https://api.anthropic.com/v1/messages";
+const SERVER: &str = "https://api.anthropic.com";
 const VERSION: &str = "2026-10-21";
-/// The default model. Only the user chooses the strong one.
-const AUTO: &str = "claude-sonnet-5-6";
-/// How many tokens fit into every current model.
-const ROOM: u64 = 1_000_000;
+/// How many tokens fit into a model that does not say it.
+const ROOM: u64 = 200_000;
 /// The model sees a picture in squares of this many pixels, and each one is a token.
 const SQUARE: u32 = 28;
 
-pub struct Claude {
-    pub address: String,
-}
+pub struct Claude(String);
 
-impl Default for Claude {
-    fn default() -> Self {
-        Self {
-            address: ADDRESS.into(),
-        }
+impl Claude {
+    pub fn at(server: Option<String>) -> Self {
+        Self(server.unwrap_or_else(|| SERVER.into()))
     }
 }
 
@@ -49,33 +45,37 @@ fn written(message: &Message) -> Value {
     json!({ "role": role, "content": parts })
 }
 
+fn headers(key: &str) -> Headers {
+    vec![
+        ("anthropic-version", VERSION.into()),
+        ("x-api-key", key.into()),
+    ]
+}
+
 impl Provider for Claude {
     fn address(&self) -> String {
-        self.address.clone()
+        format!("{}/v1/messages", self.0)
     }
 
     fn question(&self, chat: &Chat, paused: &[Value], key: &str) -> Written {
-        let effort = match chat.effort {
-            Effort::Low => "low",
-            Effort::Medium => "medium",
-            Effort::High => "high",
-        };
         let mut messages: Vec<Value> = chat.messages.iter().map(written).collect();
         for parts in paused {
             messages.push(json!({ "role": "assistant", "content": parts }));
         }
         let mut body = json!({
-            "model": chat.model.as_deref().unwrap_or(AUTO),
+            "model": chat.model.id,
             "max_tokens": LONGEST_ANSWER,
             "stream": true,
-            "output_config": { "effort": effort },
             "system": INSTRUCTIONS.trim_end(),
             "messages": messages,
         });
-        if chat.search {
+        if chat.model.efforts {
+            body["output_config"] = json!({ "effort": chat.effort.word() });
+        }
+        if let (true, Some(tool)) = (chat.search, &chat.model.search) {
             // The model calls the search itself. Otherwise it would write and run code for it first.
             body["tools"] = json!([{
-                "type": "web_search_20260318", "name": "web_search",
+                "type": tool, "name": "web_search",
                 "max_uses": MOST_SEARCHES, "allowed_callers": ["direct"],
             }]);
         }
@@ -83,41 +83,82 @@ impl Provider for Claude {
             body["cache_control"] = json!({ "type": "ephemeral" });
         }
         Written {
-            headers: vec![
-                ("content-type", "application/json".into()),
-                ("anthropic-version", VERSION.into()),
-                ("x-api-key", key.into()),
-            ],
+            headers: headers(key),
             body: body.to_string().into_bytes(),
         }
     }
 
     fn reader(&self) -> Box<dyn Reader> {
-        Box::new(Stream::default())
+        Box::new(Stream::<Answer>::default())
     }
 
     fn failure(&self, status: u16, wait: Option<u64>, body: &[u8]) -> Failure {
         let error = serde_json::from_slice::<Whole>(body)
             .map(|whole| whole.error)
             .unwrap_or_default();
-        match (status, wait) {
-            (401, _) => Failure::Key,
-            (402, _) => Failure::Credit,
-            (403 | 404, _) => Failure::Model,
-            (413, _) => Failure::Large,
-            _ if error.is_about_credit() => Failure::Credit,
-            (429, Some(seconds)) => Failure::Limited { seconds },
-            (429 | 503 | 529, _) => Failure::Overloaded,
-            _ => Failure::Failed,
+        match meaning(status, wait) {
+            Failure::Limited { .. } | Failure::Overloaded | Failure::Failed
+                if error.is_about_credit() =>
+            {
+                Failure::Credit
+            }
+            failure => failure,
         }
-    }
-
-    fn room(&self) -> u64 {
-        ROOM
     }
 
     fn weight(&self, picture: &Picture) -> u64 {
         u64::from(picture.width.div_ceil(SQUARE)) * u64::from(picture.height.div_ceil(SQUARE))
+    }
+
+    fn list(&self, key: &str) -> (String, Headers) {
+        (format!("{}/v1/models?limit=1000", self.0), headers(key))
+    }
+
+    fn models(&self, list: &[u8]) -> Option<Vec<Model>> {
+        let list: Value = serde_json::from_slice(list).ok()?;
+        let read = |model: &Value| {
+            let id = model["id"].as_str()?;
+            let can = |what: &Value| what["supported"] == true;
+            let abilities = &model["capabilities"];
+            let name = model["display_name"].as_str().unwrap_or(id);
+            let day = model["created_at"].as_str().unwrap_or_default();
+            // Only a model whose code can call the search knows the newer tool.
+            let search = match (
+                can(&abilities["server_tools"]["web_search"]),
+                can(&abilities["code_execution"]),
+            ) {
+                (true, true) => Some("web_search_20260318"),
+                (true, false) => Some("web_search_20250305"),
+                _ => None,
+            };
+            Some(Model {
+                id: id.into(),
+                name: name.strip_prefix("Claude ").unwrap_or(name).into(),
+                efforts: can(&abilities["effort"]),
+                sees: can(&abilities["image_input"]),
+                search: search.map(Into::into),
+                room: model["max_input_tokens"]
+                    .as_u64()
+                    .filter(|room| *room > 0)
+                    .unwrap_or(ROOM),
+                made: day
+                    .chars()
+                    .filter(char::is_ascii_digit)
+                    .take(8)
+                    .collect::<String>()
+                    .parse()
+                    .unwrap_or(0),
+            })
+        };
+        Some(list["data"].as_array()?.iter().filter_map(read).collect())
+    }
+
+    fn lines(&self) -> Lines {
+        Lines {
+            strong: "opus",
+            auto: "sonnet",
+            light: "haiku",
+        }
     }
 }
 
@@ -166,37 +207,15 @@ impl Error {
 
 /// The parts of an answer are kept only until it ends, because a paused answer goes on with them.
 #[derive(Default)]
-struct Stream {
-    events: Events,
+struct Answer {
     parts: Vec<Value>,
     pieces: String,
     reason: Option<String>,
-    said: bool,
-    /// The results of a search stand between two texts.
-    apart: bool,
-    ended: bool,
+    speech: Speech,
 }
 
-impl Reader for Stream {
-    fn read(&mut self, data: &[u8], tell: &mut dyn FnMut(News)) -> bool {
-        let mut events = std::mem::take(&mut self.events);
-        let mut fine = true;
-        let whole = events.read(data, |text| {
-            if self.ended || !fine {
-                return;
-            }
-            match serde_json::from_str::<Value>(text) {
-                Ok(event) => self.hear(&event, tell),
-                Err(_) => fine = false,
-            }
-        });
-        self.events = events;
-        whole && fine
-    }
-}
-
-impl Stream {
-    fn hear(&mut self, event: &Value, tell: &mut dyn FnMut(News)) {
+impl Hears for Answer {
+    fn hear(&mut self, event: &Value, tell: &mut dyn FnMut(News)) -> Option<End> {
         match event["type"].as_str().unwrap_or_default() {
             "content_block_start" => self.begin(&event["content_block"], tell),
             "content_block_delta" => self.go_on(&event["delta"], tell),
@@ -207,51 +226,38 @@ impl Stream {
                 }
             }
             "message_stop" => {
-                self.ended = true;
-                tell(News::End(self.end()));
+                return Some(match self.reason.as_deref() {
+                    Some("pause_turn") => End::Paused(std::mem::take(&mut self.parts).into()),
+                    Some("refusal") => End::Failed(Failure::Failed),
+                    _ => self.speech.end(),
+                });
             }
             "error" => {
-                self.ended = true;
                 let error: Error =
                     serde_json::from_value(event["error"].clone()).unwrap_or_default();
-                tell(News::End(End::Failed(error.failure())));
+                return Some(End::Failed(error.failure()));
             }
             _ => {}
         }
+        None
     }
+}
 
-    fn end(&mut self) -> End {
-        match self.reason.as_deref() {
-            Some("pause_turn") => End::Paused(std::mem::take(&mut self.parts).into()),
-            Some("refusal") => End::Failed(Failure::Failed),
-            _ if !self.said => End::Failed(Failure::Empty),
-            _ => End::Done,
-        }
-    }
-
+impl Answer {
     fn begin(&mut self, part: &Value, tell: &mut dyn FnMut(News)) {
         self.pieces.clear();
         self.parts.push(part.clone());
         match part["type"].as_str().unwrap_or_default() {
             "server_tool_use" => tell(News::Searches(true)),
             "web_search_tool_result" => {
-                self.apart = self.said;
+                self.speech.part();
                 tell(News::Searches(false));
             }
-            "text" => self.say(part["text"].as_str().unwrap_or_default(), tell),
+            "text" => self
+                .speech
+                .say(part["text"].as_str().unwrap_or_default(), tell),
             _ => {}
         }
-    }
-
-    fn say(&mut self, text: &str, tell: &mut dyn FnMut(News)) {
-        if text.is_empty() {
-            return;
-        }
-        if std::mem::take(&mut self.apart) {
-            tell(News::Text("\n\n".into()));
-        }
-        self.said |= !text.trim().is_empty();
-        tell(News::Text(text.into()));
     }
 
     fn go_on(&mut self, delta: &Value, tell: &mut dyn FnMut(News)) {
@@ -266,8 +272,8 @@ impl Stream {
         match delta["type"].as_str().unwrap_or_default() {
             "text_delta" => {
                 add("text");
-                let text = delta["text"].as_str().unwrap_or_default().to_owned();
-                self.say(&text, tell);
+                self.speech
+                    .say(delta["text"].as_str().unwrap_or_default(), tell);
             }
             "thinking_delta" => add("thinking"),
             "signature_delta" => add("signature"),
@@ -283,13 +289,7 @@ impl Stream {
                 if let Some(all) = part["citations"].as_array_mut() {
                     all.push(source.clone());
                 }
-                if let Some(address) = source["url"].as_str() {
-                    let title = source["title"].as_str().filter(|title| !title.is_empty());
-                    tell(News::Source(Source {
-                        title: title.unwrap_or(address).into(),
-                        address: address.into(),
-                    }));
-                }
+                tell_source(source, tell);
             }
             _ => {}
         }
@@ -306,18 +306,13 @@ impl Stream {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::provider::tests::{chat, picture, says};
-
-    fn body(chat: &Chat) -> String {
-        String::from_utf8(Claude::default().question(chat, &[], "a-key").body).unwrap()
-    }
+    use crate::provider::{
+        Name, Source,
+        tests::{self, body, chat, picture, says},
+    };
 
     fn read(stream: &str, size: usize) -> Vec<News> {
-        let (mut reader, mut news) = (Claude::default().reader(), Vec::new());
-        for piece in stream.as_bytes().chunks(size) {
-            assert!(reader.read(piece, &mut |one| news.push(one)));
-        }
-        news
+        tests::read(Name::Claude, stream, size)
     }
 
     /// Writes one event as the provider sends it.
@@ -340,75 +335,16 @@ mod tests {
     }
 
     #[test]
-    fn earlier_messages_are_sent_in_exactly_the_same_form_jr27() {
-        let mut question = says(From::User, "Where is it? \"ä\" \n $x$");
-        question.pictures = vec![picture(536)];
-        let first = chat(vec![question]);
-        let mut second = first.clone();
-        second.messages.extend([
-            says(From::Model, "At **25 mL**."),
-            says(From::User, "And why?"),
-        ]);
-        let messages = |chat: &Chat| {
-            let body = body(chat);
-            let from = body.find("\"messages\":[").unwrap();
-            let to = body.find("],\"model\"").unwrap();
-            body[from..to].to_owned()
-        };
-        assert!(messages(&second).starts_with(&messages(&first)));
-        let whole: Value = serde_json::from_str(&body(&second)).unwrap();
-        assert_eq!(whole["system"], INSTRUCTIONS.trim_end());
-        assert_eq!(
-            whole["messages"][0]["content"][0]["source"]["media_type"],
-            "image/webp"
-        );
-        assert_eq!(whole["messages"][0]["content"][0]["source"]["data"], "AQID");
-        assert_eq!(whole["messages"][1]["content"][0]["text"], "At **25 mL**.");
-        assert_eq!(
-            whole["messages"][2]["content"],
-            json!([{ "type": "text", "text": "And why?" }])
-        );
-    }
-
-    #[test]
-    fn auto_asks_only_the_default_model_jr34_jr30() {
-        for number in 0..100 {
-            let mut one = chat(vec![says(From::User, "a question")]);
-            one.effort = [Effort::Low, Effort::Medium, Effort::High][number % 3];
-            let whole: Value = serde_json::from_str(&body(&one)).unwrap();
-            assert_eq!(whole["model"], "claude-sonnet-5-6");
-            assert_eq!(whole["max_tokens"], 32_000);
-            assert_eq!(
-                whole["output_config"]["effort"],
-                ["low", "medium", "high"][number % 3]
-            );
-            assert_eq!(whole["stream"], true);
-            assert_eq!(whole.get("thinking"), None);
-        }
-    }
-
-    #[test]
     fn the_search_and_the_kept_beginning_can_be_left_out_jr29() {
-        let mut one = chat(vec![says(From::User, "a question")]);
-        let whole: Value = serde_json::from_str(&body(&one)).unwrap();
+        let mut one = chat(Name::Claude, vec![says(From::User, "a question")]);
+        let whole = body(&one, Name::Claude);
         assert_eq!(whole["tools"][0]["max_uses"], 3);
         assert_eq!(whole["cache_control"]["type"], "ephemeral");
         (one.search, one.temporary) = (false, true);
-        let whole: Value = serde_json::from_str(&body(&one)).unwrap();
+        let whole = body(&one, Name::Claude);
         assert_eq!(
             (whole.get("tools"), whole.get("cache_control")),
             (None, None)
-        );
-    }
-
-    #[test]
-    fn the_key_is_only_in_its_header_jr32() {
-        let written = Claude::default().question(&chat(vec![says(From::User, "a")]), &[], "a-key");
-        assert!(written.headers.contains(&("x-api-key", "a-key".into())));
-        assert!(!String::from_utf8(written.body).unwrap().contains("a-key"));
-        assert_eq!(
-            Claude::default().address(),
-            "https://api.anthropic.com/v1/messages"
         );
     }
 
@@ -498,8 +434,8 @@ mod tests {
             parts,
             json!([{ "type": "server_tool_use", "id": "s1", "name": "web_search", "input": { "query": "pH" } }])
         );
-        let written = Claude::default().question(
-            &chat(vec![says(From::User, "a")]),
+        let written = Claude::at(None).question(
+            &chat(Name::Claude, vec![says(From::User, "a")]),
             std::slice::from_ref(&parts),
             "k",
         );
@@ -546,7 +482,7 @@ mod tests {
     #[test]
     fn every_status_has_its_meaning_jr46() {
         let meaning = |status, wait, body: Value| {
-            Claude::default().failure(status, wait, body.to_string().as_bytes())
+            Claude::at(None).failure(status, wait, body.to_string().as_bytes())
         };
         let error = |kind: &str, message: &str| json!({ "type": "error", "error": { "type": kind, "message": message } });
         for (status, wait, body, failure) in [
@@ -614,17 +550,31 @@ mod tests {
     }
 
     #[test]
-    fn a_damaged_stream_is_noticed() {
-        assert!(
-            !Claude::default()
-                .reader()
-                .read(b"data: {broken\n", &mut |_| {})
-        );
+    fn a_picture_needs_as_many_tokens_as_it_has_squares() {
+        assert_eq!(Claude::at(None).weight(&picture(1568)), 56 * 56);
+        assert_eq!(Claude::at(None).weight(&picture(29)), 4);
     }
 
     #[test]
-    fn a_picture_needs_as_many_tokens_as_it_has_squares() {
-        assert_eq!(Claude::default().weight(&picture(1568)), 56 * 56);
-        assert_eq!(Claude::default().weight(&picture(29)), 4);
+    fn the_list_of_models_tells_what_each_one_can_jr57() {
+        let models = Claude::at(None).models(&tests::list(Name::Claude)).unwrap();
+        let facts = |name: &str| {
+            let model = models.iter().find(|model| model.name == name).unwrap();
+            (
+                model.efforts,
+                model.search.as_deref(),
+                model.room,
+                model.made,
+            )
+        };
+        assert_eq!(
+            facts("Sonnet 5.6"),
+            (true, Some("web_search_20260318"), 1_000_000, 20_261_202)
+        );
+        assert_eq!(
+            facts("Haiku 4.5"),
+            (false, Some("web_search_20250305"), 200_000, 20_251_001)
+        );
+        assert_eq!(Claude::at(None).models(b"no list"), None);
     }
 }

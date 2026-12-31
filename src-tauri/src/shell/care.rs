@@ -12,7 +12,7 @@ use super::{
     Folder, Order, Program, apply, epoch, on_main, start_again, system, take_shortcut, tell,
 };
 use crate::{
-    crash, details, gate,
+    crash, details, gate, keyring,
     math::Rows,
     notes, settings,
     updates::{Source, Updates},
@@ -139,6 +139,7 @@ pub fn delete_all(app: &AppHandle) {
     app.state::<gate::Works>().stop_all();
     app.state::<Rows>().clear();
     app.state::<details::Held>().clear();
+    app.state::<keyring::Held>().clear();
     app.state::<Updates>().forget();
     let settings = app.state::<settings::Held>().clear();
     app.state::<notes::Held>()
