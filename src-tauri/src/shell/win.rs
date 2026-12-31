@@ -1,6 +1,5 @@
 use std::{sync::Mutex, thread, time::Duration};
 
-use serde_json::{Value, json};
 use tauri::{
     App, AppHandle, LogicalPosition, LogicalSize, Manager, Theme, WebviewWindow, WindowEvent,
     image::Image,
@@ -316,8 +315,6 @@ pub fn switch_off(_: &AppHandle) {}
 
 pub fn ask_for_recording(_: &AppHandle) {}
 
-/// Round 9 stores the API keys. Windows encrypts them in the folder of the program, which is
-/// deleted as a whole.
 /// The encrypted keys lie in the folder of the program and leave with it.
 pub fn clear_secrets(_: &str) {}
 

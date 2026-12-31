@@ -211,7 +211,7 @@ pub fn look(app: &AppHandle, typed: Option<&str>, web: bool) -> bool {
     if held.found(answers) || typed.is_some() {
         tell_soon(app);
     }
-    if web || held.web() == Web::Unknown {
+    if web || held.web() != Web::Ready {
         let app = app.clone();
         thread::spawn(move || check_web(&app));
     }
@@ -260,7 +260,8 @@ fn is_of_ollama(address: &str) -> bool {
         .is_ok_and(|url| url.scheme() == "https" && url.host_str() == Some("ollama.com"))
 }
 
-/// Opens the page of Ollama for signing in, and waits until the user has done it.
+/// Opens the page of Ollama for signing in, and waits until the user has done it. In a closed program,
+/// nothing repeats, and the next opening asks again.
 pub fn sign_in(app: &AppHandle) {
     static WAITS: AtomicBool = AtomicBool::new(false);
     let (web, address) = account(app);
@@ -276,6 +277,9 @@ pub fn sign_in(app: &AppHandle) {
     thread::spawn(move || {
         for _ in 0..MOST_SIGNING {
             sleep(SIGNING);
+            if !app.state::<super::Program>().open.load(Ordering::Acquire) {
+                break;
+            }
             check_web(&app);
             if app.state::<Held>().web() == Web::Ready {
                 break;

@@ -1,9 +1,9 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { ViewProps } from "../../apps";
 import { Icon } from "../../icons";
 import { Button, Folds, Prompt } from "../../parts";
 import { KeyForm, LocalSource, SourceChoice, sourceOf } from "../../source";
-import { setupStep, signIn } from "../../system/bridge";
+import { lookLocal, setupStep, signIn } from "../../system/bridge";
 import texts from "../../texts.json";
 import { remove } from "./asking";
 import { Chats } from "./Chats";
@@ -26,6 +26,11 @@ export function Steps({ facts, shown, open }: ViewProps) {
   const [deletes, setDeletes] = useState<number | null>(null);
   const { chosen, models } = facts.nearby;
   const connected = chosen && models.find(({ provider, id }) => isSame(chosen, { provider, model: id }));
+
+  // The user may have signed in while the program was closed.
+  useEffect(() => {
+    if (seen && step === "sign") void lookLocal(null, true);
+  }, [seen, step]);
 
   const skip = (id: string) => (
     <Button look="skip" onPress={() => setupStep(id, true)}>
