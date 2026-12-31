@@ -19,7 +19,8 @@ body {
 pre,
 code,
 kbd,
-samp {
+samp,
+textarea {
   font: inherit;
 }
 

@@ -18,7 +18,7 @@ Everything here was done on December 31, 2026. `round-10` is merged into `main`.
 
 ## Repairs
 
-1. **Code in Juno** stands in SF Mono now. The browser has a typeface of its own for such text, and it had won. I compared the typeface of every text that the program shows in my scenes with the boards. Two more differences came out: the dots of a hidden PDF password were too large, and two names were missing in the list of the interface font. A new test checks every text of the open program.
+1. **Code in Juno** stands in SF Mono now. The browser has a typeface of its own for such text, and it had won. I compared the typeface of every text that the program shows in my scenes with the boards. Two more differences came out: the dots of a hidden PDF password were too large, and two names were missing in the list of the interface font. A new test checks every text and field of the open program. On Windows it found one more: the hidden field that receives the keys in Math, which nobody can see. It now has the typeface of the formulas.
 2. **Stop in Math** took too long because of single steps that never asked: a check with 20,000 slow divisions, and products of numbers with a hundred thousand digits. The longest step fell from 5.7 to 1.3 ms, measured here as an Intel program, and it is 1.6 ms on GitHub's Intel Mac. The limit of 5 ms is unchanged.
 3. **PDFium** is a ready-made package. Its checksum is the one of its release. It is stored, and every build compares it. The report of round 11 is corrected.
 4. **Found on the way:** A song with a PNG cover could not be converted. Small models write formulas as `$ x $` with spaces, and Juno showed them as raw text. Both work now.
