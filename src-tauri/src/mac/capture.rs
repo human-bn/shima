@@ -110,7 +110,10 @@ pub fn take(screen: Screen, part: Area, then: impl Fn(Result<Pixels, Refusal>) +
         return then(Err(Refusal::Permission));
     }
     if !is_safe() {
-        note("the cover is not certain before the picture".into());
+        note(format!(
+            "the cover is not certain before the picture{}",
+            lying()
+        ));
         return then(Err(Refusal::Failed));
     }
     if let Some(filter) = filter(screen.number) {
@@ -165,7 +168,10 @@ fn shoot(
         let picture = picture.filter(|_| {
             let safe = is_safe();
             if !safe {
-                note("the cover is not certain after the picture".into());
+                note(format!(
+                    "the cover is not certain after the picture{}",
+                    lying()
+                ));
             }
             safe
         });
@@ -310,6 +316,20 @@ fn note(why: String) {
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .push(why);
+}
+
+/// The sizes of the windows above the cover, without their names.
+#[cfg(feature = "test-entrance")]
+fn lying() -> String {
+    let windows = super::measure::above().into_iter();
+    windows
+        .map(|(_, width, height)| format!(", {width} × {height} lies above it"))
+        .collect()
+}
+
+#[cfg(not(feature = "test-entrance"))]
+fn lying() -> String {
+    String::new()
 }
 
 #[cfg(not(feature = "test-entrance"))]
