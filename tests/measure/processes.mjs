@@ -20,10 +20,10 @@ export async function opened(path, settings = {}, folder = undefined) {
   await placed(program);
   await pause(1500);
   const processes = [String(program.child.pid), ...helpers().filter((pid) => !before.has(pid))];
+  const others = processes.slice(1).filter((pid) => /Networking/.test(footprint(pid).name));
   /** The page can start anew in another process. */
   const now = async () => {
     const [page, graphics] = (await program.ask({ do: "layout" })).layout.processes.map(String);
-    const others = processes.slice(1).filter((pid) => /Networking/.test(footprint(pid).name));
     return [processes[0], graphics, ...others, page];
   };
   return { program, processes, now };
