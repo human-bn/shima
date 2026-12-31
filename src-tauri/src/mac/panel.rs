@@ -170,6 +170,8 @@ pub struct Panel {
     level: Cell<isize>,
     behind: Cell<Behind>,
     tray: Cell<Option<Area>>,
+    /// A menu that reaches out of the window.
+    floating: Cell<Option<Area>>,
     /// Is told about every press of the mouse in another program.
     pressed: Box<dyn Fn()>,
     watchers: RefCell<Vec<Retained<AnyObject>>>,
@@ -218,6 +220,7 @@ impl Panel {
             level: Cell::new(NSStatusWindowLevel),
             behind: Cell::default(),
             tray: Cell::default(),
+            floating: Cell::default(),
             pressed,
             watchers: RefCell::default(),
         })
@@ -393,6 +396,16 @@ impl Panel {
         self.stage
             .open(layout, &view, open, first, self.stage.now());
         CATransaction::commit();
+    }
+
+    #[cfg(feature = "test-entrance")]
+    pub fn floating(&self) -> Option<Area> {
+        self.floating.get()
+    }
+
+    pub fn set_floating(&self, menu: Option<Area>) {
+        self.floating.set(menu);
+        self.follow_pointer();
     }
 
     pub fn change_view(&self, view: &str) {
@@ -744,6 +757,7 @@ impl Panel {
                 Seen {
                     view: self.program.get().then_some(&*view),
                     tray: self.tray.get(),
+                    floating: self.floating.get().filter(|_| self.program.get()),
                 },
                 x - layout.canvas.x,
                 y - layout.canvas.y,

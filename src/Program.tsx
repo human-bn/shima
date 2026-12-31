@@ -3,18 +3,19 @@ import { flushSync } from "react-dom";
 import "virtual:look.css";
 import "./fonts.css";
 import "./Program.css";
-import { appOf, type Facts, type Loaded, nameOf } from "./apps";
+import { appOf, type Facts, type Loaded, nameOf, type Provider } from "./apps";
 import { AppIcon, Icon } from "./icons";
 import { layers } from "./layers";
 import { curvesFor } from "./curves";
 import look from "./look.json";
 import { Prompt } from "./parts";
-import { handOver, receive } from "./parts/keep";
+import { emptied, handOver, receive } from "./parts/keep";
 import { Label } from "./parts/Label";
 import { Shield } from "./parts/Shield";
+import { nameOfProvider } from "./providers";
 import { Settings } from "./settings/Settings";
 import { type Action, type Area, appsOf, commandFor, next, type Order, type Renewal, type State, start, viewOf } from "./state";
-import { changeView, close, closed, closeTray, deleteAll, endTip, followProgram, handedOver, quit, rested, swept } from "./system/bridge";
+import { changeView, close, closed, closeTray, deleteAll, deleteKey, endTip, followProgram, handedOver, quit, rested, swept } from "./system/bridge";
 import { sweep } from "./system/sweep";
 import texts from "./texts.json";
 import { setTimes, times } from "./times";
@@ -96,7 +97,8 @@ export function Program() {
   now.current = state;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const page = useRef<HTMLDivElement>(null);
-  const [asks, setAsks] = useState(false);
+  const [asks, setAsks] = useState<{ open: boolean; key: Provider | null }>({ open: false, key: null });
+  const stopAsking = () => setAsks((before) => ({ ...before, open: false }));
   const { open, turn, plan, facts, tray, tip } = state;
   const view = viewOf(state);
   const apps = appsOf(state);
@@ -111,6 +113,8 @@ export function Program() {
     const usable = (part: HTMLElement) => !part.closest("[inert], [hidden]") && !part.matches(".order-handle");
     if (now.current.tray.open) return { own: false, list: inside(".tray").filter(usable) };
     if (layers.prompt) return { own: false, list: inside(".prompt").filter(usable) };
+    const layer = inside('.layer[data-open="true"]').filter(usable);
+    if (layer.length) return { own: false, list: layer };
     const content = inside('.content[data-seen="true"]').filter((part) => usable(part) && !part.closest('.tab-page[data-seen="false"]'));
     return { own: true, list: [...buttons.current.filter((button) => button !== null), ...content] };
   });
@@ -119,8 +123,9 @@ export function Program() {
     followProgram<Order | Renewal>((order) => {
       if (order.do === "hand-over") return handedOver(handOver());
       if (order.do === "kept") return receive(order.kept);
+      if (order.do === "empty") emptied();
       flushSync(() => {
-        if (order.do === "hide" || order.do === "rest") setAsks(false);
+        if (order.do === "hide" || order.do === "rest") stopAsking();
         act(order);
       });
       if (order.do !== "rest") return;
@@ -141,7 +146,7 @@ export function Program() {
       const loading = Boolean(appOf(app)?.about.typesOnOpen) && !page.current?.querySelector(`[data-app="${app}"] textarea, [data-app="${app}"] .formula`);
       const command = commandFor(event, now.current, { onWindows, typing: field || loading, asks: layers.prompt !== null });
       if (command?.do === "used") {
-        const own = target?.closest(".content, .prompt");
+        const own = target?.closest(".content, .prompt, .layer");
         if (!(event.metaKey || event.ctrlKey || own)) event.preventDefault();
         return act(command);
       }
@@ -271,24 +276,34 @@ export function Program() {
                     settings={facts.settings.own[app] ?? {}}
                     facts={facts}
                     item={view === app ? state.item : null}
+                    onSettings={() => act({ do: "settings", open: true })}
                   />
                 </Content>
               )
             );
           })}
           <Content app="settings" seen={view === "settings"} open={open}>
-            <Settings facts={facts} tab={state.tab} item={state.item} onTab={chooseTab} onDone={() => act({ do: "settings", open: false })} onDelete={() => setAsks(true)} />
+            <Settings
+              facts={facts}
+              open={open && view === "settings"}
+              tab={state.tab}
+              item={state.item}
+              onTab={chooseTab}
+              onDone={() => act({ do: "settings", open: false })}
+              onDelete={(key) => setAsks({ open: true, key })}
+            />
             <Prompt
-              open={asks && view === "settings"}
-              title={texts.prompts["delete-all"].title}
-              second={texts.prompts["delete-all"].second}
-              yes={texts.prompts["delete-all"].yes}
+              open={asks.open && view === "settings"}
+              title={asks.key ? texts.prompts["delete-key"].title.replace("{provider}", nameOfProvider(asks.key)) : texts.prompts["delete-all"].title}
+              second={asks.key ? undefined : texts.prompts["delete-all"].second}
+              yes={asks.key ? texts.prompts["delete-key"].yes : texts.prompts["delete-all"].yes}
               deletes
               onYes={() => {
-                setAsks(false);
-                deleteAll();
+                stopAsking();
+                if (asks.key) deleteKey(asks.key);
+                else deleteAll();
               }}
-              onCancel={() => setAsks(false)}
+              onCancel={stopAsking}
             />
           </Content>
         </main>

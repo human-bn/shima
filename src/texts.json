@@ -105,6 +105,15 @@
     "off": "When computer turns off",
     "never": "Never",
     "after-selection": "After selection is made",
+    "answers": "Answers",
+    "model-source": "Model source",
+    "api-key": "API key",
+    "local-model": "Local model",
+    "web-search": "Web search",
+    "effort": "Effort",
+    "low": "Low",
+    "high": "High",
+    "name-chats": "Name chats with AI",
     "auto-upload": "Auto-upload selection",
     "keep-mode": "Keep selection mode",
     "hours": "Hours",
@@ -158,7 +167,48 @@
       "title": "Delete all stored data?",
       "second": "Chats, rows, API keys and settings",
       "yes": "Delete all"
+    },
+    "delete-key": {
+      "title": "Delete the {provider} key?",
+      "yes": "Delete"
     }
+  },
+  "providers": {
+    "claude": "Claude",
+    "chatgpt": "ChatGPT",
+    "gemini": "Gemini",
+    "mistral": "Mistral"
+  },
+  "api-keys": {
+    "name": "API key",
+    "empty": "Paste an API key",
+    "stored": "Your API key is securely stored on your computer.",
+    "show": "Show",
+    "submit": "Submit",
+    "whose": "Provider",
+    "other": "Other",
+    "every-other": "Every other provider",
+    "checks": "Checking the key",
+    "saved": "Saved API keys",
+    "remove": "Remove {provider} key",
+    "rejected": "Rejected",
+    "free": {
+      "gemini": "With a free Gemini key, Google may read and use what you send.",
+      "mistral": "With a free Mistral key, Mistral may use what you send."
+    }
+  },
+  "failures": {
+    "lost": "Connection lost",
+    "overloaded": "Model overloaded",
+    "limited": "Requests limited, {seconds}s left",
+    "waited": "Requests limited",
+    "empty": "Empty answer",
+    "failed": "Answer failed",
+    "key": "API key rejected",
+    "model": "Model no longer available",
+    "credit": "{provider} out of credit",
+    "large": "Selection too large, select a smaller area",
+    "stopped": "Stopped"
   },
   "tips": {
     "open": "Click here or press {keys} to open",
@@ -207,9 +257,9 @@
     "searches": "Searching the web",
     "newest": "Newest message",
     "stop": "Stop",
-    "stopped": "Stopped",
-    "lost": "Connection lost",
-    "failed": "Answer failed",
+    "open-settings": "Open settings",
+    "add-credit": "Add credit",
+    "select-model": "Select model",
     "retry": "Retry",
     "copy": "Copy",
     "copy-code": "Copy code",
@@ -218,12 +268,15 @@
     "sources": "{count} sources",
     "source": "1 source",
     "source-list": "Sources",
+    "suggestions": "Google Search suggestions",
     "answered": "Answered",
     "anything": "Ask anything",
     "this-selection": "Ask about this selection",
     "these-selections": "Ask about these selections",
     "who": "Who answers",
-    "model": "Claude Auto",
+    "auto": "Auto",
+    "search-models": "Search models",
+    "models-of": "{provider} models",
     "send": "Send"
   }
 }

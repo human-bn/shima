@@ -141,13 +141,17 @@ pub enum End {
 pub enum Failure {
     Lost,
     Overloaded,
-    Limited { seconds: u64 },
+    Limited {
+        seconds: u64,
+    },
     Empty,
     Failed,
     Key,
     Model,
     Credit,
     Large,
+    /// The provider cannot read a picture of the question.
+    Picture,
 }
 
 pub trait Provider: Sync {
@@ -266,6 +270,16 @@ fn meaning(status: u16, wait: Option<u64>) -> Failure {
         (429, Some(seconds)) => Failure::Limited { seconds },
         (429 | 503 | 529, _) => Failure::Overloaded,
         _ => Failure::Failed,
+    }
+}
+
+/// Whether a question was refused because of its pictures. Every provider says it only in words.
+fn or_picture(failure: Failure, status: u16, message: &str) -> Failure {
+    let is_about = message.to_lowercase().contains("image");
+    if status == 400 && failure == Failure::Failed && is_about {
+        Failure::Picture
+    } else {
+        failure
     }
 }
 
@@ -549,6 +563,28 @@ pub mod tests {
                 );
             }
             assert!(!String::from_utf8(written.body).unwrap().contains("a-key"));
+        }
+    }
+
+    #[test]
+    fn a_refused_picture_is_told_apart_jr48() {
+        for name in Name::ALL {
+            let failure = |status, message: &str| {
+                let body = json!({ "error": { "message": message }, "message": message });
+                name.at(None)
+                    .failure(status, None, body.to_string().as_bytes())
+            };
+            assert_eq!(
+                failure(400, "Could not process image"),
+                Failure::Picture,
+                "{name:?}"
+            );
+            assert_eq!(
+                failure(400, "messages: too short"),
+                Failure::Failed,
+                "{name:?}"
+            );
+            assert_eq!(failure(500, "image"), Failure::Failed, "{name:?}");
         }
     }
 

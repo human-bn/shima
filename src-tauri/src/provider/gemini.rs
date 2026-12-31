@@ -6,7 +6,7 @@ use super::{
     Chat, End, Failure, From, Headers, Hears, INSTRUCTIONS, LONGEST_ANSWER, Message, News, Picture,
     Provider, Reader, Speech, Stream, Written, meaning,
     models::{Lines, Model},
-    tell_source,
+    or_picture, tell_source,
 };
 use crate::sixtyfour;
 
@@ -110,7 +110,8 @@ impl Provider for Gemini {
         if status == 400 && message.contains("API key not valid") {
             return Failure::Key;
         }
-        meaning(status, wait.or_else(|| wait_in(message)))
+        let failure = meaning(status, wait.or_else(|| wait_in(message)));
+        or_picture(failure, status, message)
     }
 
     fn weight(&self, picture: &Picture) -> u64 {

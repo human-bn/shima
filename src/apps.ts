@@ -4,7 +4,9 @@ import texts from "./texts.json";
 
 /** One setting of an app. The program draws it from this statement and saves it. */
 export type Setting =
-  | { key: string; choices: string[] }
+  | { key: string; choices: string[]; first?: string }
+  /** Where the answers come from, with the keys of the providers. */
+  | { key: string; choices: string[]; keys: true }
   | { key: string; fonts: string[] }
   | { key: string; history: History }
   /** On or off. The title stands above it and above the settings that follow. */
@@ -39,6 +41,8 @@ export interface ViewProps {
   facts: Facts;
   /** A row or an entry that a click in the right-click panel wants to see. */
   item: string | null;
+  /** Opens the settings of this app. */
+  onSettings: () => void;
 }
 
 export interface Detail {
@@ -75,6 +79,26 @@ export type Update =
   | { state: "downloading"; percent: number }
   | { state: "ready"; version: string };
 
+export type Provider = "claude" | "chatgpt" | "gemini" | "mistral";
+
+export interface Model {
+  id: string;
+  name: string;
+  /** Whether the user can choose how much it thinks. */
+  efforts: boolean;
+  sees: boolean;
+}
+
+/** A provider with a key, and what it offers. Of the key, a page knows only the end. */
+export interface Offer {
+  provider: Provider;
+  end: string;
+  rejected: boolean;
+  auto: Model | null;
+  suggested: Model[];
+  others: Model[];
+}
+
 /** Everything that only the system part knows. */
 export interface Facts {
   /** The name of the program. */
@@ -95,6 +119,7 @@ export interface Facts {
   setup: { steps: string[]; step: string };
   /** Whether macOS allows pictures of the screen, or will after a restart. */
   recording: "allowed" | "restart" | "missing";
+  models: Offer[];
 }
 
 type View = ComponentType<ViewProps>;

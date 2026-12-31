@@ -109,6 +109,19 @@ enum Order {
     },
 }
 
+/// The addresses that a test has clicked, instead of a browser that opens them.
+#[cfg(feature = "test-entrance")]
+static LINKS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+#[cfg(feature = "test-entrance")]
+fn notes_link(address: &str) -> bool {
+    let is_test = std::env::var_os("TEST_LINKS").is_some();
+    if let (true, Ok(mut links)) = (is_test, LINKS.lock()) {
+        links.push(address.into());
+    }
+    is_test
+}
+
 /// The folder in which everything is saved.
 struct Folder(PathBuf);
 
@@ -619,6 +632,7 @@ pub fn run() {
             commands::close_tray,
             commands::choose_tray,
             commands::end_tip,
+            commands::set_floating,
             commands::setup_step,
             commands::check_updates,
             commands::restart_to_update,

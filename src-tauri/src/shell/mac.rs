@@ -223,6 +223,10 @@ pub fn change_view(_: &AppHandle, view: &str) {
     panel::with(|panel| panel.change_view(view));
 }
 
+pub fn set_floating(menu: Option<Area>) {
+    panel::with(|panel| panel.set_floating(menu));
+}
+
 pub fn state(_: &AppHandle) -> (bool, bool) {
     panel::with(panel::Panel::state).unwrap_or_default()
 }
@@ -235,7 +239,7 @@ pub fn open_link(_: &AppHandle, address: &str) {
     panel::with(panel::Panel::step_behind);
     // A test must not open the browser of the user.
     #[cfg(feature = "test-entrance")]
-    if std::env::var_os("TEST_LINKS").is_some() {
+    if super::notes_link(address) {
         return;
     }
     wishes::open(address);

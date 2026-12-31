@@ -18,9 +18,15 @@ export const waitForKeys = (waiting: boolean) => void invoke("wait_for_keys", { 
 /** Tells whether the new keys count now. If another program has them, the old ones stay. */
 export const chooseKeys = <Keys>(keys: Keys) => invoke<boolean>("choose_keys", { keys });
 
+/** Checks a key with its provider. It is stored if nothing comes back. */
+export const submitKey = <Provider, Failure>(provider: Provider, key: string) => invoke<Failure | null>("submit_key", { provider, key });
+export const deleteKey = <Provider>(provider: Provider) => void invoke("delete_key", { provider });
+
 export const drawTray = (turn: number, height: number) => void invoke("draw_tray", { run: turn, height });
 export const closeTray = () => void invoke("close_tray");
 export const chooseTray = <Choice>(choice: Choice) => void invoke("choose_tray", { choice });
+/** Where a menu reaches out of the window. Clicks there belong to the program. */
+export const setFloating = (place: { x: number; y: number; width: number; height: number } | null) => void invoke("set_floating", { place });
 export const endTip = () => void invoke("end_tip");
 export const setupStep = (step: string, skip: boolean) => void invoke("setup_step", { step, skip });
 export const checkUpdates = () => void invoke("check_updates");

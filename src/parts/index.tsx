@@ -7,7 +7,9 @@ import { sweep } from "../system/sweep";
 import texts from "../texts.json";
 import { times } from "../times";
 
-export { keep, kept } from "./keep";
+export { keep, kept, whenEmpty } from "./keep";
+export { useLayer } from "./layer";
+export { useLeft } from "./left";
 export { Scrollbar, type Total } from "./Scrollbar";
 
 interface Press {
@@ -17,9 +19,9 @@ interface Press {
 
 type Look = "primary" | "secondary" | "compact" | "text" | "delete" | "done" | "danger" | "main" | "stop" | "skip";
 
-export function Button({ look, off = false, onPress, children }: Press & { look: Look; children: ReactNode }) {
+export function Button({ look, off = false, submits = false, onPress, children }: Press & { look: Look; submits?: boolean; children: ReactNode }) {
   return (
-    <button type="button" className={`part button ${look}`} disabled={off} onClick={onPress}>
+    <button type={submits ? "submit" : "button"} className={`part button ${look}`} disabled={off} onClick={onPress}>
       {children}
     </button>
   );

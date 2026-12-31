@@ -47,6 +47,17 @@ pub enum Request {
     Secret {
         store: Option<String>,
     },
+    /// Gives a key as the settings do.
+    Key {
+        provider: crate::provider::Name,
+        key: String,
+    },
+    /// Whether the system keeps a key, or no longer after it was cleared.
+    Stored {
+        provider: crate::provider::Name,
+        #[serde(default)]
+        clear: bool,
+    },
     /// Whether the system opens the program at login, after a change if one is given.
     Login {
         on: Option<bool>,

@@ -7,7 +7,7 @@ use super::{
     Chat, End, Failure, From, Headers, Hears, INSTRUCTIONS, LONGEST_ANSWER, MOST_SEARCHES, Message,
     News, Picture, Provider, Reader, Speech, Stream, Written, meaning,
     models::{Lines, Model},
-    tell_source,
+    or_picture, tell_source,
 };
 use crate::sixtyfour;
 
@@ -102,7 +102,7 @@ impl Provider for Claude {
             {
                 Failure::Credit
             }
-            failure => failure,
+            failure => or_picture(failure, status, &error.message),
         }
     }
 

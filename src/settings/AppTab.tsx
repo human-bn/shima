@@ -1,20 +1,51 @@
 import { useState } from "react";
-import { appOf, type History, type Setting } from "../apps";
+import { appOf, type History, type Offer, type Provider, type Setting } from "../apps";
 import look from "../look.json";
 import { Picker, Segmented, Switch } from "../parts";
 import { changeSetting } from "../system/bridge";
 import texts from "../texts.json";
-import { Row } from "./Settings";
+import { Row, Section } from "./Settings";
+import { Source } from "./Source";
 
 const { values } = texts;
 const text = (key: string) => (values as Record<string, string>)[key] ?? key;
 const choices = (list: string[]) => list.map((value) => ({ value, text: text(value) }));
 const fonts: Record<string, string> = look["math-fonts"];
 
+interface Props {
+  app: string;
+  own: Record<string, unknown>;
+  models: Offer[];
+  seen: boolean;
+  onDelete: (key: Provider) => void;
+}
+
+/** Settings that belong together. The first one of them states their title. */
+function groups(settings: Setting[]) {
+  const all: Setting[][] = [];
+  for (const setting of settings) {
+    const last = all.at(-1);
+    if (!last || "keys" in setting || ("on" in setting && setting.title)) all.push([setting]);
+    else last.push(setting);
+  }
+  return all;
+}
+
 /** Draws the settings that an app states in its description. */
-export function AppTab({ app, own }: { app: string; own: Record<string, unknown> }) {
-  const settings = appOf(app)?.about.settings ?? [];
-  return settings.map((setting) => <One key={setting.key} app={app} setting={setting} value={own[setting.key]} />);
+export function AppTab({ app, own, models, seen, onDelete }: Props) {
+  return groups(appOf(app)?.about.settings ?? []).map((group) => {
+    const [first] = group;
+    if (!first) return null;
+    if ("keys" in first) return <Source key={first.key} models={models} seen={seen} onDelete={onDelete} />;
+    const rows = group.map((setting) => <One key={setting.key} app={app} setting={setting} value={own[setting.key]} />);
+    return "on" in first && first.title ? (
+      <Section key={first.key} title={text(first.title)}>
+        {rows}
+      </Section>
+    ) : (
+      rows
+    );
+  });
 }
 
 function One({ app, setting, value }: { app: string; setting: Setting; value: unknown }) {
@@ -22,21 +53,19 @@ function One({ app, setting, value }: { app: string; setting: Setting; value: un
   const name = text(setting.key);
   if ("on" in setting) {
     return (
-      <>
-        {setting.title && <div className="section-title section-more">{text(setting.title)}</div>}
-        <Row name={name}>
-          <Switch text={name} on={(value ?? setting.on) as boolean} onChange={change} />
-        </Row>
-      </>
+      <Row name={name}>
+        <Switch text={name} on={(value ?? setting.on) as boolean} onChange={change} />
+      </Row>
     );
   }
   if ("history" in setting) return <HistoryRow name={name} value={(value ?? setting.history) as History} onChange={change} />;
+  const { first = undefined, choices: all = [] } = setting as { first?: string; choices?: string[] };
   return (
     <Row name={name}>
       {"fonts" in setting ? (
         <Picker name={name} value={value as string} options={choices(setting.fonts).map((one) => ({ ...one, font: fonts[one.value] }))} onChoose={change} />
       ) : (
-        <Segmented small name={name} options={choices(setting.choices)} value={value as string} onChoose={change} />
+        <Segmented small name={name} options={choices(all)} value={(value ?? first ?? all[0]) as string} onChoose={change} />
       )}
     </Row>
   );

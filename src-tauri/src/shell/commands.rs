@@ -20,6 +20,7 @@ use crate::{
     keys::Keys,
     math::{self, Given, Row, Rows},
     notes::{self, Setup},
+    place::Area,
     provider::{Failure, Name},
     settings,
     updates::Updates,
@@ -240,6 +241,12 @@ fn press_detail(app: &AppHandle, own: &str, id: &str) {
         Some(_) => app.state::<gate::Works>().press(own, id),
         None => {}
     }
+}
+
+/// A menu of an app reaches out of the window. Without a place, it is closed.
+#[tauri::command]
+pub fn set_floating(app: AppHandle, place: Option<Area>) {
+    on_main(&app, move |_| system::set_floating(place));
 }
 
 #[tauri::command]

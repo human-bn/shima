@@ -1,14 +1,17 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "../../icons";
-import { Dots, Scrollbar, type Total } from "../../parts";
+import { Dots, Scrollbar, type Total, useLeft } from "../../parts";
 import { library } from "../../system/bridge";
 import look from "../../look.json";
 import texts from "../../texts.json";
 import { times } from "../../times";
-import { type Answer, type Message, type Question, retry, type Source } from "./asking";
+import { credit, textOf } from "../../providers";
+import { type Answer, type Message, type Question, repaired, retry, type Source } from "./asking";
 import { Blocks, canDrawFormulas, loadFormulas } from "./Blocks";
 import { Card } from "./Card";
+import type { Chosen } from "./choosing";
 import { CopyButton } from "./CopyButton";
+import { Suggestions } from "./Suggestions";
 import { Pace } from "./pace";
 import { Reading } from "./reading";
 import type { Selection } from "./selecting";
@@ -19,8 +22,24 @@ const { openLink } = library("juno");
 /** How near the end counts as the end. */
 const NEAR = 8;
 
+/** What a message can do besides showing its text. */
+interface Ways {
+  online: boolean;
+  /** Who answers a new try, or nobody until the user chooses a model. */
+  by: Chosen | null;
+  onSettings: () => void;
+  onSelect: () => void;
+}
+
+interface Props extends Ways {
+  messages: Message[];
+  waiting: Selection[];
+  seen: boolean;
+  children?: ReactNode;
+}
+
 /** The messages of a chat, and below them the selections that wait. */
-export function Talk({ messages, waiting, seen, online, children }: { messages: Message[]; waiting: Selection[]; seen: boolean; online: boolean; children?: ReactNode }) {
+export function Talk({ messages, waiting, seen, children, ...ways }: Props) {
   const talk = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const { list, show } = useSources(talk);
@@ -93,7 +112,7 @@ export function Talk({ messages, waiting, seen, online, children }: { messages: 
     <div ref={talk} className="talk">
       <div ref={scroller} className="talk-scroll tiled">
         <div ref={inside} className="talk-list">
-          {messages.map((one) => (one.from === "user" ? <Asked key={one.id} question={one} /> : <Answered key={one.id} answer={one} seen={seen} online={online} onSources={show} />))}
+          {messages.map((one) => (one.from === "user" ? <Asked key={one.id} question={one} /> : <Answered key={one.id} answer={one} seen={seen} ways={ways} onSources={show} />))}
           {waiting.map((selection) => (
             <Card key={selection.id} selection={selection} />
           ))}
@@ -182,7 +201,7 @@ function useShown({ text, ended }: Answer, seen: boolean): { shown: string; over
   return { shown: text.slice(0, pace.current.shown), over };
 }
 
-function Answered({ answer, seen, online, onSources }: { answer: Answer; seen: boolean; online: boolean; onSources: ShowSources }) {
+function Answered({ answer, seen, ways, onSources }: { answer: Answer; seen: boolean; ways: Ways; onSources: ShowSources }) {
   const reading = useRef<Reading>(null);
   reading.current ??= new Reading();
   const { shown, over } = useShown(answer, seen);
@@ -205,12 +224,13 @@ function Answered({ answer, seen, online, onSources }: { answer: Answer; seen: b
         </div>
       )}
       {!over && (!blocks.length || answer.searches) && <Waits searches={answer.searches} />}
-      {over && failure && <Failed answer={answer} online={online} />}
+      {over && failure && <Failed answer={answer} ways={ways} />}
       {over && sources.length > 0 && <Sources sources={sources} onShow={onSources} />}
+      {over && answer.suggestions.length > 0 && <Suggestions drawn={answer.suggestions} />}
       {over && blocks.length > 0 && (
         <div className="message-tools">
           <CopyButton className="message-tool" label={chat.copy} text={answer.text} />
-          <Tool icon="retry" label={chat.retry} onPress={() => retry(answer.id)} />
+          <Tool icon="retry" label={chat.retry} onPress={ways.by && ways.online ? () => ways.by && retry(answer.id, ways.by) : undefined} />
           <Tool icon="fork" label={chat.fork} />
         </div>
       )}
@@ -230,21 +250,41 @@ function Waits({ searches }: { searches: boolean }) {
   );
 }
 
-function Failed({ answer, online }: { answer: Answer; online: boolean }) {
+function Failed({ answer, ways }: { answer: Answer; ways: Ways }) {
   const fresh = useFresh();
-  const why = answer.failure?.why;
+  const { failure, provider } = answer;
+  const left = useLeft(failure?.until);
+  if (!failure) return null;
+  const { why } = failure;
   const stopped = why === "stopped";
-  const text = stopped ? chat.stopped : why === "lost" ? chat.lost : chat.failed;
   return (
     <div className="failed-fold" data-fresh={fresh}>
       <div className="failed" data-stopped={stopped} role={stopped ? "status" : "alert"}>
         <Icon name={stopped ? "stop" : "warning"} />
-        <span className="failed-text">{text}</span>
-        <button type="button" className="part failed-button" disabled={why === "lost" && !online} onClick={() => retry(answer.id)}>
-          {chat.retry}
-        </button>
+        <span className="failed-text">{textOf(failure, provider, left)}</span>
+        <Repair answer={answer} waits={left > 0} ways={ways} />
       </div>
     </div>
+  );
+}
+
+/** The one button that helps after a failure. After a repair it asks again. */
+function Repair({ answer, waits, ways: { online, by, onSettings, onSelect } }: { answer: Answer; waits: boolean; ways: Ways }) {
+  const { provider } = answer;
+  const why = answer.repaired ? "failed" : answer.failure?.why;
+  if (why === "large") return null;
+  const repairs = {
+    key: { text: chat["open-settings"], press: () => (repaired(["key"]), onSettings()) },
+    credit: { text: chat["add-credit"], press: () => (repaired(["credit"]), void openLink(credit[provider])) },
+    model: { text: chat["select-model"], press: onSelect },
+  };
+  const repair = why === "key" || why === "credit" || why === "model" ? repairs[why] : null;
+  const again = () => by && retry(answer.id, by);
+  return (
+    <button type="button" className="part failed-button" disabled={!online || waits || (!repair && !by)} onClick={repair?.press ?? again}>
+      {why === "credit" && <Icon name="outside" />}
+      {repair?.text ?? chat.retry}
+    </button>
   );
 }
 

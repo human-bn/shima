@@ -6,7 +6,7 @@ use super::{
     Chat, End, Failure, From, Headers, Hears, INSTRUCTIONS, LONGEST_ANSWER, MOST_SEARCHES, Message,
     News, Picture, Provider, Reader, Speech, Stream, Written, meaning,
     models::{self, Lines, Model},
-    tell_source,
+    or_picture, tell_source,
 };
 use crate::sixtyfour;
 
@@ -138,7 +138,10 @@ impl Provider for Chatgpt {
     fn failure(&self, status: u16, wait: Option<u64>, body: &[u8]) -> Failure {
         let body: Value = serde_json::from_slice(body).unwrap_or_default();
         match named(body["error"]["code"].as_str().unwrap_or_default()) {
-            Some(Failure::Overloaded) | None => meaning(status, wait),
+            Some(Failure::Overloaded) | None => {
+                let message = body["error"]["message"].as_str().unwrap_or_default();
+                or_picture(meaning(status, wait), status, message)
+            }
             Some(failure) => failure,
         }
     }

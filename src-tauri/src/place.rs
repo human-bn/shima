@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     apps::{self, APPS},
     look::{LOOK, Size},
 };
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Area {
     pub x: f64,
     pub y: f64,
@@ -125,13 +125,17 @@ pub struct Beside {
 pub struct Seen<'a> {
     pub view: Option<&'a str>,
     pub tray: Option<Area>,
+    /// A menu that reaches out of the window.
+    pub floating: Option<Area>,
 }
 
 impl Layout {
     /// Tells whether a point of the canvas lies on a visible part. All other clicks go through.
     pub fn holds(&self, seen: Seen, x: f64, y: f64) -> bool {
         let tray = seen.tray.map(|tray| (tray, LOOK.size("tray-corner")));
-        if tray.is_some_and(|(place, corner)| place.holds_rounded(corner, x, y)) {
+        let floating = seen.floating.map(|menu| (menu, LOOK.size("menu-corner")));
+        let mut above = tray.into_iter().chain(floating);
+        if above.any(|(place, corner)| place.holds_rounded(corner, x, y)) {
             return true;
         }
         let Some(view) = seen.view else { return false };
@@ -354,11 +358,20 @@ pub fn layout(display: Display, with_tip: bool, beside: Beside) -> Layout {
         parts.window
     });
     let (tray, tip) = (tray(display, row, below, free), tip(display, row));
+    let reach = views.iter().map(|(name, parts)| {
+        let right = (parts.window.right() + apps::reach(name)).min(free.right());
+        let width = (right - parts.window.x).max(parts.window.width);
+        Area {
+            width,
+            ..parts.window
+        }
+    });
     let all = views
         .values()
         .flat_map(|parts| [Some(parts.window), parts.extras])
         .flatten()
         .chain(room)
+        .chain(reach)
         .fold(row.join(tray), Area::join);
     let all = if with_tip { all.join(tip) } else { all };
     let canvas = all.wider(LOOK.size("canvas-edge"));
@@ -498,7 +511,7 @@ mod tests {
             layout.holds(
                 Seen {
                     view: Some(view),
-                    tray: None,
+                    ..Seen::default()
                 },
                 x - layout.canvas.x,
                 y - layout.canvas.y,

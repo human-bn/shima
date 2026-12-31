@@ -4,11 +4,15 @@
   "version": "1.0.0",
   "library": 1,
   "icon": [["rect", { "x": 4, "y": 5, "width": 16, "height": 14, "rx": 3, "strokeDasharray": "3.2 2.6" }]],
-  "window": { "width": 420, "height": 480, "least": 320 },
+  "window": { "width": 420, "height": 480, "least": 320, "reach": 146 },
   "extras": true,
   "typesOnOpen": false,
   "access": ["data", "details", "copy", "link", "prompt", "work", "capture", "provider"],
   "settings": [
+    { "key": "model-source", "choices": ["api-key", "local-model"], "keys": true },
+    { "key": "web-search", "on": true, "title": "answers" },
+    { "key": "effort", "choices": ["low", "medium", "high"], "first": "medium" },
+    { "key": "name-chats", "on": false },
     { "key": "auto-upload", "on": true, "title": "after-selection" },
     { "key": "keep-mode", "on": false }
   ]

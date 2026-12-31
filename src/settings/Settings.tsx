@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./settings.css";
-import { appOf, type Facts, nameOf } from "../apps";
+import { appOf, type Facts, nameOf, type Provider } from "../apps";
 import { AppIcon, Icon } from "../icons";
 import look from "../look.json";
 import { Button } from "../parts";
@@ -11,14 +11,17 @@ import { General } from "./General";
 
 interface Props {
   facts: Facts;
+  /** Whether the user can see the settings. */
+  open: boolean;
   tab: string;
   item: string | null;
   onTab: (tab: string) => void;
   onDone: () => void;
-  onDelete: () => void;
+  /** Asks before a key is deleted, or everything. */
+  onDelete: (key: Provider | null) => void;
 }
 
-export function Settings({ facts, tab, item, onTab, onDone, onDelete }: Props) {
+export function Settings({ facts, open, tab, item, onTab, onDone, onDelete }: Props) {
   const tabs = [GENERAL, ...facts.settings.apps];
   return (
     <div className="settings-view">
@@ -43,7 +46,7 @@ export function Settings({ facts, tab, item, onTab, onDone, onDelete }: Props) {
         <div className="pages">
           {tabs.map((id) => (
             <Page key={id} seen={id === tab} item={id === tab ? item : null}>
-              {id === GENERAL ? <General facts={facts} onDelete={onDelete} /> : <AppTab app={id} own={facts.settings.own[id] ?? {}} />}
+              {id === GENERAL ? <General facts={facts} onDelete={() => onDelete(null)} /> : <AppTab app={id} own={facts.settings.own[id] ?? {}} models={facts.models} seen={open && id === tab} onDelete={onDelete} />}
             </Page>
           ))}
         </div>

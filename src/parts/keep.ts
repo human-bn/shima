@@ -26,3 +26,10 @@ export const handOver = () => JSON.stringify(Object.fromEntries([...givers].map(
 export function receive(content: string) {
   left = JSON.parse(content);
 }
+
+const forgets = new Set<() => void>();
+/** Calls this after the user has deleted everything. */
+export const whenEmpty = (forget: () => void) => void forgets.add(forget);
+export const emptied = () => {
+  for (const forget of forgets) forget();
+};

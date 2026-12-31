@@ -6,7 +6,7 @@ use super::{
     Chat, End, Failure, From, Headers, Hears, INSTRUCTIONS, LONGEST_ANSWER, Message, News, Picture,
     Provider, Reader, Speech, Stream, Written, meaning,
     models::{self, Lines, Model},
-    tell_source,
+    or_picture, tell_source,
 };
 use crate::sixtyfour;
 
@@ -125,7 +125,8 @@ impl Provider for Mistral {
         if status == 400 && code(&body) == UNKNOWN_MODEL {
             return Failure::Model;
         }
-        meaning(status, wait)
+        let message = body["message"].as_str().unwrap_or_default();
+        or_picture(meaning(status, wait), status, message)
     }
 
     fn weight(&self, picture: &Picture) -> u64 {

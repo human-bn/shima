@@ -88,6 +88,7 @@ fn state(app: &AppHandle) -> Value {
         "name": app.package_info().name,
         "identifier": app.config().identifier,
         "quiet": super::care::is_quiet(app),
+        "links": super::LINKS.lock().map(|links| links.clone()).unwrap_or_default(),
         "pageReady": program.ready.load(Ordering::Acquire),
         "shortcut": held(&app.state::<HeldShortcut>().shortcut).is_some(),
         "tray": program.tray.load(Ordering::Acquire),
@@ -198,6 +199,7 @@ mod only_here {
                 "panel": panel::with(panel::Panel::tray_shown),
                 "processes": panel::with(panel::Panel::processes),
                 "gone": panel::with(panel::Panel::is_gone),
+                "floating": panel::with(panel::Panel::floating).flatten(),
             }))
         }).flatten() })
     }
@@ -499,6 +501,16 @@ pub fn open_entrance(app: AppHandle) {
                 json!({ "pressed": true })
             }
             Request::Details { app: own, list } => show_details(&app, &own, list),
+            Request::Key { provider, key } => {
+                json!({ "failure": super::asking::submit(&app, provider, &key).err() })
+            }
+            Request::Stored { provider, clear } => {
+                let held = app.state::<crate::keyring::Held>();
+                if clear {
+                    held.remove(provider);
+                }
+                json!({ "stored": held.key(provider).is_some() })
+            }
             Request::Secret { store } => only_here::secret(&app, store.as_deref()),
             Request::Login { on } => only_here::login(on),
             Request::Ask { from, order } => {

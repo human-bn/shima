@@ -25,6 +25,9 @@ struct Window {
     width: f64,
     height: f64,
     least: f64,
+    /// How far a menu of the app may reach out of the window at its right side.
+    #[serde(default)]
+    reach: f64,
     wide: Option<Wide>,
 }
 
@@ -62,6 +65,8 @@ struct Setting {
     key: String,
     #[serde(default)]
     choices: Vec<String>,
+    /// The first value, if it is not the first choice.
+    first: Option<String>,
     #[serde(default)]
     fonts: Vec<String>,
     history: Option<History>,
@@ -74,7 +79,12 @@ impl Setting {
         match (&self.history, self.on) {
             (Some(history), _) => json!(history),
             (_, Some(on)) => json!(on),
-            _ => json!(self.choices.first().or(self.fonts.first())),
+            _ => json!(
+                self.first
+                    .as_ref()
+                    .or(self.choices.first())
+                    .or(self.fonts.first())
+            ),
         }
     }
 
@@ -166,6 +176,12 @@ pub fn find(id: &str) -> Option<&'static App> {
 }
 
 /// The app with a second part, and the size of that part.
+pub fn reach(name: &str) -> f64 {
+    APPS.iter()
+        .find(|app| app.id == name)
+        .map_or(0.0, |app| app.window.reach)
+}
+
 pub fn wide() -> Option<(&'static str, Wide)> {
     APPS.iter()
         .find_map(|app| Some((app.id.as_str(), app.window.wide?)))

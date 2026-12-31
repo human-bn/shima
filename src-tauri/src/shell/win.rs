@@ -255,6 +255,9 @@ pub fn widen(app: &AppHandle, layout: &Layout, view: &str, _: bool) {
 
 pub fn change_view(_: &AppHandle, _: &str) {}
 
+/// Every click on the window of Windows belongs to the page.
+pub fn set_floating(_: Option<Area>) {}
+
 pub fn state(app: &AppHandle) -> (bool, bool) {
     window(app)
         .map(|window| {
