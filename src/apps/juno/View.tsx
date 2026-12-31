@@ -2,6 +2,7 @@ import "./juno.css";
 import "./select.css";
 import "./selector.css";
 import "./talk.css";
+import "./chats.css";
 import type { Facts, ViewProps } from "../../apps";
 import { Icon } from "../../icons";
 import { Button } from "../../parts";

@@ -282,6 +282,13 @@ impl Held {
         }
     }
 
+    /// The lightest model of a provider, or its default one.
+    pub fn light(&self, provider: Name) -> Option<Model> {
+        let all = self.lock();
+        let entry = all.iter().find(|entry| entry.provider == provider)?;
+        models::light(&entry.models, provider.at(None).lines())
+    }
+
     /// What a page may know.
     pub fn facts(&self) -> Value {
         let all = self.lock();

@@ -2,15 +2,18 @@
 
 use std::{
     collections::BTreeMap,
+    io::Cursor,
     sync::{Arc, Mutex, OnceLock},
 };
 
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager};
 
-use super::{Program, chosen, held, on_main, system};
+use super::{Program, chosen, epoch, held, on_main, system};
 use crate::{
-    apps, notes,
+    apps,
+    chats::Chats,
+    notes,
     provider::Picture,
     select::{Mode, Pixels},
 };
@@ -26,13 +29,24 @@ pub struct Taken {
     file: OnceLock<Arc<Vec<u8>>>,
 }
 
-#[derive(Default)]
-pub struct Pictures(Mutex<(u64, BTreeMap<u64, Arc<Taken>>)>);
+/// The pictures that are in use. Those of saved chats lie on the disk until somebody needs them.
+pub struct Pictures {
+    all: Mutex<(u64, BTreeMap<u64, Arc<Taken>>)>,
+    chats: Arc<Chats>,
+}
 
 impl Pictures {
+    pub fn new(chats: Arc<Chats>) -> Self {
+        Self {
+            all: Mutex::default(),
+            chats,
+        }
+    }
+
+    /// The numbers follow the clock, so that a new picture never gets the number of a saved one.
     fn add(&self, pixels: Pixels) -> (u64, Arc<Taken>) {
-        let mut all = held(&self.0);
-        all.0 += 1;
+        let mut all = held(&self.all);
+        all.0 = (all.0 + 1).max(epoch() as u64);
         let taken = Arc::new(Taken {
             pixels,
             file: OnceLock::new(),
@@ -42,13 +56,42 @@ impl Pictures {
         (number, taken)
     }
 
+    fn find(&self, number: u64) -> Option<Arc<Taken>> {
+        if let Some(taken) = held(&self.all).1.get(&number) {
+            return Some(taken.clone());
+        }
+        let file = self.chats.picture(number)?;
+        let mut reader = image_webp::WebPDecoder::new(Cursor::new(&file)).ok()?;
+        let (width, height) = reader.dimensions();
+        let mut bytes = vec![0; reader.output_buffer_size()?];
+        reader.read_image(&mut bytes).ok()?;
+        if !reader.has_alpha() {
+            bytes = bytes
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .flat_map(|[red, green, blue]| [*red, *green, *blue, u8::MAX])
+                .collect();
+        }
+        let taken = Arc::new(Taken {
+            pixels: Pixels {
+                width,
+                height,
+                bytes,
+            },
+            file: OnceLock::from(Arc::new(file)),
+        });
+        held(&self.all).1.insert(number, taken.clone());
+        Some(taken)
+    }
+
     pub fn drop_one(&self, number: u64) {
-        held(&self.0).1.remove(&number);
+        held(&self.all).1.remove(&number);
     }
 
     /// The picture as it is sent, written at once if that has not happened yet.
     pub fn written(&self, number: u64) -> Option<Picture> {
-        let taken = held(&self.0).1.get(&number)?.clone();
+        let taken = self.find(number)?;
         taken.write();
         Some(Picture {
             file: taken.file.get()?.clone(),
@@ -58,12 +101,14 @@ impl Pictures {
     }
 
     pub fn keep(&self, numbers: &[u64]) {
-        held(&self.0).1.retain(|number, _| numbers.contains(number));
+        held(&self.all)
+            .1
+            .retain(|number, _| numbers.contains(number));
     }
 
     /// The pixels of a picture for the page, in at most this width and height.
     pub fn preview(&self, number: u64, width: u32, height: u32) -> Option<Vec<u8>> {
-        let taken = held(&self.0).1.get(&number)?.clone();
+        let taken = self.find(number)?;
         let own = &taken.pixels;
         let share = (f64::from(width) / f64::from(own.width))
             .min(f64::from(height) / f64::from(own.height))
@@ -76,7 +121,7 @@ impl Pictures {
 
     #[cfg(feature = "test-entrance")]
     pub fn look_at(&self, number: u64) -> Option<(Pixels, usize)> {
-        let taken = held(&self.0).1.get(&number)?.clone();
+        let taken = held(&self.all).1.get(&number)?.clone();
         Some((
             taken.pixels.clone(),
             taken.file.get().map_or(0, |file| file.len()),

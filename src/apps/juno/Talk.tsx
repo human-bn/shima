@@ -1,16 +1,17 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "../../icons";
-import { Dots, Scrollbar, type Total, useLeft } from "../../parts";
+import { Button, Dots, Scrollbar, type Total, useLayer, useLeft } from "../../parts";
 import { library } from "../../system/bridge";
 import look from "../../look.json";
 import texts from "../../texts.json";
 import { times } from "../../times";
 import { credit, textOf } from "../../providers";
-import { type Answer, type Message, type Question, repaired, retry, type Source } from "./asking";
+import { type Answer, type Message, type Question, repaired, retry, sendNow, type Source, unqueue } from "./asking";
 import { Blocks, canDrawFormulas, loadFormulas } from "./Blocks";
 import { Card } from "./Card";
 import type { Chosen } from "./choosing";
 import { CopyButton } from "./CopyButton";
+import { Field } from "./Field";
 import { Suggestions } from "./Suggestions";
 import { Pace } from "./pace";
 import { Reading } from "./reading";
@@ -29,17 +30,25 @@ interface Ways {
   by: Chosen | null;
   onSettings: () => void;
   onSelect: () => void;
+  onFork: (id: number) => void;
+  onEdit: (id: number | null) => void;
+  /** Changes a question and asks it again. */
+  onSend: (id: number, text: string) => void;
 }
 
 interface Props extends Ways {
   messages: Message[];
+  /** Questions that wait for the running answer. */
+  queue: Question[];
   waiting: Selection[];
+  /** The question that the user changes now. */
+  edits: number | null;
   seen: boolean;
   children?: ReactNode;
 }
 
 /** The messages of a chat, and below them the selections that wait. */
-export function Talk({ messages, waiting, seen, children, ...ways }: Props) {
+export function Talk({ messages, queue, waiting, edits, seen, children, ...ways }: Props) {
   const talk = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const { list, show } = useSources(talk);
@@ -97,7 +106,7 @@ export function Talk({ messages, waiting, seen, children, ...ways }: Props) {
   }, []);
 
   // A new question and a new selection always stand at the end of what is seen.
-  const count = messages.length + waiting.length;
+  const count = messages.length + queue.length + waiting.length;
   const before = useRef(count);
   useLayoutEffect(() => {
     if (count > before.current) {
@@ -111,8 +120,11 @@ export function Talk({ messages, waiting, seen, children, ...ways }: Props) {
   return (
     <div ref={talk} className="talk">
       <div ref={scroller} className="talk-scroll tiled">
-        <div ref={inside} className="talk-list">
-          {messages.map((one) => (one.from === "user" ? <Asked key={one.id} question={one} /> : <Answered key={one.id} answer={one} seen={seen} ways={ways} onSources={show} />))}
+        <div ref={inside} className="talk-list" data-edits={edits !== null}>
+          {messages.map((one) => (one.from === "user" ? <Asked key={one.id} question={one} edits={edits === one.id} ways={ways} /> : <Answered key={one.id} answer={one} seen={seen} ways={ways} onSources={show} />))}
+          {queue.map((question) => (
+            <Waiting key={question.id} question={question} by={ways.by} />
+          ))}
           {waiting.map((selection) => (
             <Card key={selection.id} selection={selection} />
           ))}
@@ -146,18 +158,84 @@ function useFresh() {
   return fresh;
 }
 
-function Asked({ question }: { question: Question }) {
+function Asked({ question, edits, ways }: { question: Question; edits: boolean; ways: Ways }) {
   const fresh = useFresh();
   return (
     <>
       {question.pictures.map((selection) => (
         <Card key={selection.id} selection={selection} sent />
       ))}
-      <div className="said said-user" data-fresh={fresh}>
+      {edits ? (
+        <Edit question={question} ways={ways} />
+      ) : (
+        <div className="said said-user" data-fresh={fresh}>
+          <div className="bubble">{question.text}</div>
+          <div className="message-tools">
+            <CopyButton className="message-tool" label={chat.copy} text={question.text} />
+            <Tool icon="edit" label={chat.edit} onPress={ways.by && ways.online ? () => ways.onEdit(question.id) : undefined} />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A question back in its bubble. Sending it deletes everything after it. */
+function Edit({ question, ways }: { question: Question; ways: Ways }) {
+  const [text, setText] = useState(question.text);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const { online, by, onEdit, onSend } = ways;
+  const off = !text.trim() || !by || !online;
+  const go = () => {
+    if (off) return;
+    onEdit(null);
+    onSend(question.id, text);
+  };
+  useLayer(true, ".edit", () => onEdit(null), false);
+  useEffect(() => {
+    const part = field.current;
+    part?.focus();
+    part?.setSelectionRange(part.value.length, part.value.length);
+  }, []);
+  const press = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    go();
+  };
+  return (
+    <div className="said edited">
+      <div className="edit">
+        <Field field={field} text={text} hint={chat["edit-question"]} onChange={setText} onKeyDown={press} />
+        <div className="edit-buttons">
+          <Button look="compact" onPress={() => onEdit(null)}>
+            {texts.cancel}
+          </Button>
+          <Button look="main" off={off} onPress={go}>
+            {chat.send}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A question that is asked by itself as soon as the running answer has ended. */
+function Waiting({ question, by }: { question: Question; by: Chosen | null }) {
+  const fresh = useFresh();
+  return (
+    <>
+      {question.pictures.map((selection) => (
+        <Card key={selection.id} selection={selection} sent />
+      ))}
+      <div className="said said-user said-waits" data-fresh={fresh}>
         <div className="bubble">{question.text}</div>
-        <div className="message-tools">
-          <CopyButton className="message-tool" label={chat.copy} text={question.text} />
-          <Tool icon="edit" label={chat.edit} />
+        <div className="queue-tools">
+          <button type="button" className="part queue-now" disabled={!by} onClick={() => by && sendNow(question.id, by)}>
+            {chat["send-now"]}
+          </button>
+          <button type="button" className="part queue-remove" aria-label={chat.unqueue} onClick={() => unqueue(question.id)}>
+            <Icon name="close" />
+          </button>
         </div>
       </div>
     </>
@@ -219,7 +297,7 @@ function Answered({ answer, seen, ways, onSources }: { answer: Answer; seen: boo
   return (
     <div className="said said-model" data-over={over}>
       {blocks.length > 0 && (
-        <div className="reply">
+        <div className="reply" data-writes={!answer.ended && !answer.searches}>
           <Blocks blocks={blocks} lively={lively} />
         </div>
       )}
@@ -231,7 +309,7 @@ function Answered({ answer, seen, ways, onSources }: { answer: Answer; seen: boo
         <div className="message-tools">
           <CopyButton className="message-tool" label={chat.copy} text={answer.text} />
           <Tool icon="retry" label={chat.retry} onPress={ways.by && ways.online ? () => ways.by && retry(answer.id, ways.by) : undefined} />
-          <Tool icon="fork" label={chat.fork} />
+          <Tool icon="fork" label={chat.fork} onPress={() => ways.onFork(answer.id)} />
         </div>
       )}
     </div>

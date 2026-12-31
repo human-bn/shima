@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { followSelecting, library } from "../../system/bridge";
-import { forgetChat, hearAnswer, isRunning, messages, type Said } from "./asking";
+import { hearAnswer, pictures, rested, type Said } from "./asking";
 
 export type Mode = "box" | "freeform" | "screen";
 export const modes: Mode[] = ["box", "freeform", "screen"];
@@ -52,7 +52,7 @@ export function hear(news: News) {
   if ("answer" in news) return hearAnswer(news);
   // The closed program forgets the chat, except while its answer still runs.
   if ("rest" in news) {
-    if (!isRunning(messages())) forgetChat();
+    rested();
     keepPictures();
   }
   change(next(now, news));
@@ -94,8 +94,7 @@ export function remove(id: number) {
 
 /** Only the pictures of the chat stay in memory. */
 export function keepPictures() {
-  const ids = messages().flatMap((one) => (one.from === "user" ? one.pictures.map(({ id }) => id) : []));
-  void ask({ do: "keep-pictures", ids });
+  void ask({ do: "keep-pictures", ids: pictures() });
 }
 
 /** The selections that go along with a question. */

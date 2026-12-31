@@ -90,6 +90,7 @@
     "accent-hover": "color-mix(in srgb, var(--accent) 86%, #000)",
     "accent-pressed": "color-mix(in srgb, var(--accent) 86%, #fff)",
     "accent-tint": "color-mix(in srgb, var(--accent) 14%, transparent)",
+    "accent-line": "color-mix(in srgb, var(--accent) 30%, transparent)",
     "red-tint": "color-mix(in srgb, var(--red-text) 14%, transparent)",
     "knob": "#ffffff",
     "paper": "#ffffff",
@@ -438,6 +439,12 @@
     "note-up": 4,
     "option": 28,
     "selector": 168,
+    "chats": 310,
+    "chats-bar": 32,
+    "temporary-icon": 40,
+    "temporary-up": 6,
+    "writes": 8,
+    "writes-gap": 6,
     "selector-gap": 6,
     "selector-line": 9,
     "selector-most": 195,
@@ -537,6 +544,7 @@
     "cap-height": "0.7053em"
   },
   "waits": {
+    "chat-days": [7, 30],
     "wheel": 80,
     "tidy": 1000,
     "label": 400,
@@ -569,6 +577,7 @@
     "interface-font": "var(--ui)"
   },
   "chat": {
+    "chats-away": "-101%",
     "key-font": "Helvetica, sans-serif",
     "key-dot-gap": "1.5px",
     "code-font": "ui-monospace, \"SF Mono\", Menlo, Consolas, monospace",

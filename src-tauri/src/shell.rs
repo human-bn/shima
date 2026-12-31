@@ -1,7 +1,7 @@
 use std::{
     path::PathBuf,
     sync::{
-        Mutex, MutexGuard, PoisonError,
+        Arc, Mutex, MutexGuard, PoisonError,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread::{sleep, spawn},
@@ -16,7 +16,9 @@ use tauri::{
 };
 
 use crate::{
-    apps, details, gate, keyring,
+    apps,
+    chats::{Chats, Desk},
+    details, gate, keyring,
     keys::{self, Keys, Refusal, Shortcut},
     look::LOOK,
     math::Rows,
@@ -601,7 +603,6 @@ pub fn run() {
     let builder = tauri::Builder::default()
         .manage(Program::default())
         .manage(HeldShortcut::default())
-        .manage(chooser::Pictures::default())
         .manage(details::Held::default());
     #[cfg(target_os = "macos")]
     let builder = builder
@@ -638,6 +639,7 @@ pub fn run() {
             commands::restart_to_update,
             commands::delete_all,
             commands::ask,
+            commands::read,
             commands::follow_math,
             commands::follow_selecting,
             commands::picture,
@@ -669,6 +671,10 @@ pub fn run() {
             app.manage(settings);
             app.manage(notes);
             app.manage(gate::Works::new(&folder));
+            let chats = Arc::new(Chats::new(&folder));
+            app.manage(chooser::Pictures::new(chats.clone()));
+            app.manage(Desk::new(chats.clone()));
+            app.manage(chats);
             app.manage(keyring::Held::new(
                 &folder,
                 system::service(&app.config().identifier),
@@ -692,6 +698,7 @@ pub fn run() {
     app.set_activation_policy(tauri::ActivationPolicy::Accessory);
     app.run(|app, event| {
         if let tauri::RunEvent::Exit = event {
+            app.state::<Desk>().finish();
             app.state::<Rows>().finish();
         }
         #[cfg(target_os = "macos")]

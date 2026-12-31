@@ -20,7 +20,7 @@ interface Props {
   off: boolean;
   open: boolean;
   onOpen: (open: boolean) => void;
-  onChosen: () => void;
+  onChosen: (chosen: Chosen) => void;
 }
 
 /** Who answers: a button in the message box, and its menu above it. */
@@ -59,7 +59,7 @@ interface Shown {
   offers: Offer[];
   answers: ReturnType<typeof answerer>;
   effort: string;
-  onDone: () => void;
+  onDone: (chosen: Chosen) => void;
 }
 
 function Menu({ open, button, offers, answers, effort, onDone }: Shown) {
@@ -92,7 +92,7 @@ function Menu({ open, button, offers, answers, effort, onDone }: Shown) {
   const found = text.trim() ? search(offers, text) : null;
   const take = (provider: Provider, model: string | null) => {
     choose({ provider, model });
-    onDone();
+    onDone({ provider, model });
   };
   const offer = offers.find(({ provider }) => provider === part);
   const maker = part === "effort" || part === null ? null : part;

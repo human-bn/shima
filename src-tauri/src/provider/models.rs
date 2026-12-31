@@ -45,6 +45,20 @@ pub fn version(name: &str) -> (u32, u32) {
     (parts.next().unwrap_or(0), parts.next().unwrap_or(0))
 }
 
+/// The newest model of a line.
+fn newest(models: &[Model], line: &str) -> Option<Model> {
+    let is_own = |model: &&Model| {
+        let mut words = model.name.split(' ');
+        words.any(|word| word.eq_ignore_ascii_case(line))
+    };
+    let own = models.iter().filter(is_own);
+    own.max_by_key(|model| version(&model.name)).cloned()
+}
+
+pub fn light(models: &[Model], lines: Lines) -> Option<Model> {
+    newest(models, lines.light).or_else(|| newest(models, lines.auto))
+}
+
 pub fn sort(mut models: Vec<Model>, lines: Lines) -> Choice {
     models.sort_by(|one, two| {
         let age = |model: &Model| (model.made, version(&model.name));
@@ -53,21 +67,11 @@ pub fn sort(mut models: Vec<Model>, lines: Lines) -> Choice {
             .then_with(|| one.name.cmp(&two.name))
     });
     models.dedup_by(|one, two| one.name == two.name);
-    let newest = |line: &str| {
-        models
-            .iter()
-            .filter(|model| {
-                let mut words = model.name.split(' ');
-                words.any(|word| word.eq_ignore_ascii_case(line))
-            })
-            .max_by_key(|model| version(&model.name))
-            .cloned()
-    };
     let suggested: Vec<Model> = [lines.strong, lines.auto, lines.light]
         .into_iter()
-        .filter_map(newest)
+        .filter_map(|line| newest(&models, line))
         .collect();
-    let auto = newest(lines.auto).or_else(|| newest(lines.light));
+    let auto = newest(&models, lines.auto).or_else(|| newest(&models, lines.light));
     models.retain(|model| !suggested.contains(model));
     Choice {
         auto,

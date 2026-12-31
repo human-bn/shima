@@ -12,6 +12,7 @@ use super::{
     Folder, Order, Program, apply, epoch, on_main, start_again, system, take_shortcut, tell,
 };
 use crate::{
+    chats::Desk,
     crash, details, gate, keyring,
     math::Rows,
     notes, settings,
@@ -93,6 +94,8 @@ pub fn look_after(app: &AppHandle) {
         super::tell_cleared(app);
     }
     app.state::<Updates>().check(false);
+    let now = epoch() as u64;
+    app.state::<Desk>().later(move |chats| chats.expire(now));
 }
 
 pub fn restart_to_update(app: &AppHandle) {
@@ -140,6 +143,7 @@ pub fn delete_all(app: &AppHandle) {
     app.state::<Rows>().clear();
     app.state::<details::Held>().clear();
     app.state::<keyring::Held>().clear();
+    app.state::<Desk>().now(|chats| chats.clear());
     app.state::<Updates>().forget();
     let settings = app.state::<settings::Held>().clear();
     app.state::<notes::Held>()

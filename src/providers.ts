@@ -6,7 +6,7 @@ export const nameOfProvider = (provider: Provider) => texts.providers[provider];
 
 /** Why there is no answer, or only a part of it. */
 export interface Failure {
-  why: "lost" | "overloaded" | "limited" | "empty" | "failed" | "key" | "model" | "credit" | "large" | "picture" | "stopped";
+  why: "lost" | "overloaded" | "limited" | "empty" | "failed" | "key" | "model" | "credit" | "large" | "picture" | "stopped" | "interrupted";
   seconds?: number;
   /** When the waiting is over, in the time of this computer. */
   until?: number;

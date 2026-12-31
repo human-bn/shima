@@ -1,19 +1,19 @@
-import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ViewProps } from "../../apps";
 import { Icon } from "../../icons";
-import look from "../../look.json";
-import { Button, Fade, Scrollbar, type Total } from "../../parts";
+import { Button, Fade, Prompt } from "../../parts";
 import { library, setupStep } from "../../system/bridge";
 import texts from "../../texts.json";
-import { forgetChat, isRunning, messages as now, repaired, send, stop, titleOf, useMessages, watch } from "./asking";
+import { begin, chat as now, closed, edit, fork, isRunning, nameFor, opened, remove, repaired, send, stop, use, useChat, watch, write } from "./asking";
+import { Chats } from "./Chats";
 import { answerer, useChosen } from "./choosing";
+import { Field } from "./Field";
 import { Selector } from "./Selector";
 import { choose, clear, isEmpty, takeAll, useSelecting } from "./selecting";
 import { Talk } from "./Talk";
 
-const { setup, select, chat } = texts;
+const { setup, select: selecting, chat: words } = texts;
 const { ask } = library("juno");
-const { line, "message-most": most } = look.sizes;
 
 const follow = (read: () => void) => {
   window.addEventListener("online", read);
@@ -25,36 +25,58 @@ const follow = (read: () => void) => {
 };
 const useOnline = () => useSyncExternalStore(follow, () => navigator.onLine);
 
+type Asks = { what: "delete-chat" | "fork-temporary"; id: number };
+
 /** One chat with its selections and the message box. */
 export function Chat({ shown, open, facts, settings, item, onSettings }: ViewProps) {
   const { list } = useSelecting();
-  const messages = useMessages();
+  const chat = useChat();
+  const { messages, waiting, temporary } = chat;
   const online = useOnline();
-  const chosen = useChosen();
+  const last = useChosen();
+  const chosen = chat.chosen ?? last;
   const by = answerer(facts.models, chosen);
   const [selects, setSelects] = useState(false);
-  const [text, setText] = useState("");
+  const [menu, setMenu] = useState(false);
+  const [edits, setEdits] = useState<number | null>(null);
+  const [asks, setAsks] = useState<{ open: boolean } & Asks>({ open: false, what: "delete-chat", id: 0 });
+  const [text, setText] = useState(chat.draft);
   const field = useRef<HTMLTextAreaElement>(null);
   const seen = shown && open;
   const allowed = facts.recording === "allowed";
   const count = list.length;
   const running = isRunning(messages);
 
-  // Every opening begins with a new chat, except with an answer that still runs or that was chosen in the panel.
   const wanted = useRef(item);
   wanted.current = item;
+  const was = useRef(false);
   useEffect(() => {
-    if (!open) return setSelects(false);
-    const all = now();
-    if (isRunning(all) || all.some(({ id }) => String(id) === wanted.current)) return;
-    clear();
-    forgetChat();
-    setText("");
+    if (open) {
+      was.current = true;
+      void opened(wanted.current).then(() => clear());
+      return;
+    }
+    if (!was.current) return;
+    was.current = false;
+    closed();
+    setSelects(false);
+    setMenu(false);
+    setEdits(null);
+    setAsks((before) => ({ ...before, open: false }));
   }, [open]);
   useEffect(() => {
+    if (open && item) void opened(item);
+  }, [open, item]);
+  // Every chat has a text of its own that was not sent.
+  const { id } = chat;
+  useEffect(() => {
+    setText(now().id === id ? now().draft : "");
+    setEdits(null);
+  }, [id]);
+  useEffect(() => {
     watch(seen);
-    if (seen && allowed && isEmpty() && !now().length) choose("box");
-  }, [seen, allowed]);
+    if (seen && allowed && isEmpty() && !now().messages.length) choose("box");
+  }, [seen, allowed, id]);
 
   const before = useRef(count);
   useEffect(() => {
@@ -62,15 +84,16 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
     before.current = count;
   }, [count]);
 
-  const write = (next: string) => {
+  const type = (next: string) => {
     if (next && !text && by) {
       const { provider } = by;
       void ask({ do: "connect", provider });
     }
     setText(next);
+    write(next);
   };
   const go = () => {
-    if (running || !by || !online || (!text.trim() && !count)) return;
+    if (!by || !online || (!text.trim() && !count)) return;
     send(text, takeAll(), by);
     setText("");
   };
@@ -83,19 +106,21 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
     event.preventDefault();
     go();
   };
-  const begin = () => {
+  const renew = (secret: boolean) => {
     clear();
-    forgetChat();
-    if (allowed) choose("box");
+    begin(secret);
   };
 
   const asked = messages.length > 0;
-  const title = titleOf(messages, list) ?? chat.new;
-  const hint = count === 1 ? chat["this-selection"] : count > 1 ? chat["these-selections"] : asked ? chat["follow-up"] : chat.anything;
+  const [first] = list;
+  const title = temporary ? "" : chat.name || (first ? nameFor({ id: 0, from: "user", text: "", pictures: [first] }) : "") || words.new;
+  const hint = count === 1 ? words["this-selection"] : count > 1 ? words["these-selections"] : asked ? words["follow-up"] : words.anything;
+  const [icon, label] = temporary ? (["close", words["end-temporary"]] as const) : asked ? (["new-chat", words.new] as const) : (["temporary", words.temporary] as const);
+  const prompt = texts.prompts[asks.what];
   return (
     <div className="juno">
-      <div className="juno-bar">
-        <button type="button" className="part icon-button" aria-label={setup.chats} disabled>
+      <div className="juno-bar" data-temporary={temporary}>
+        <button type="button" className="part icon-button" aria-label={setup.chats} onClick={() => setMenu(true)}>
           <Icon name="chats" />
         </button>
         <span className="title juno-title juno-name">
@@ -105,14 +130,39 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
             </span>
           </Fade>
         </span>
-        <button type="button" className="part icon-button" aria-label={asked ? chat.new : chat.temporary} disabled={!asked} onClick={begin}>
-          <Icon name={asked ? "new-chat" : "temporary"} />
+        <button type="button" className="part icon-button" data-label={label} aria-label={label} onClick={() => renew(!temporary && !asked)}>
+          <Fade value={icon}>
+            <Icon name={icon} />
+          </Fade>
         </button>
       </div>
-      {allowed || asked ? <Talk messages={messages} waiting={list} seen={seen} online={online} by={by} onSettings={onSettings} onSelect={() => setSelects(true)} /> : <Permission restarts={facts.recording === "restart"} />}
+      {temporary && !asked && !count ? (
+        <div className="temporary">
+          <Icon name="temporary" />
+          <span className="title">{words.temporary}</span>
+        </div>
+      ) : allowed || asked ? (
+        <Talk
+          key={id}
+          messages={messages}
+          queue={waiting}
+          waiting={list}
+          edits={edits}
+          seen={seen}
+          online={online}
+          by={by}
+          onSettings={onSettings}
+          onSelect={() => setSelects(true)}
+          onFork={(answer) => (temporary ? setAsks({ open: true, what: "fork-temporary", id: answer }) : fork(answer))}
+          onEdit={setEdits}
+          onSend={(question, time) => by && edit(question, time, by)}
+        />
+      ) : (
+        <Permission restarts={facts.recording === "restart"} />
+      )}
       <div className="message">
         <div className="message-box" data-off={!online} inert={!online} onMouseDown={(event) => event.target !== field.current && (event.preventDefault(), field.current?.focus())}>
-          <Field field={field} text={text} hint={hint} onChange={write} onKeyDown={press} />
+          <Field field={field} text={text} hint={hint} onChange={type} onKeyDown={press} />
           <div className="message-buttons">
             <Selector
               offers={facts.models}
@@ -121,63 +171,39 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
               off={!online || !facts.models.length}
               open={selects && seen}
               onOpen={select}
-              onChosen={() => {
+              onChosen={(choice) => {
+                use(choice);
                 repaired(["model"]);
                 select(false);
               }}
             />
-            {running ? (
-              <button type="button" className="part send send-stop" aria-label={chat.stop} onClick={stop}>
+            {running && (
+              <button type="button" className="part send send-stop" aria-label={words.stop} onClick={stop}>
                 <Icon name="stop" />
               </button>
-            ) : (
-              <button type="button" className="part send" data-ready={Boolean(text.trim() && by)} aria-label={chat.send} disabled={!by || (!text.trim() && !count)} onClick={go}>
+            )}
+            {(!running || text.trim() || count > 0) && (
+              <button type="button" className="part send" data-ready={Boolean(text.trim() && by)} aria-label={words.send} disabled={!by || (!text.trim() && !count)} onClick={go}>
                 <Icon name="send" />
               </button>
             )}
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-interface FieldProps {
-  field: React.RefObject<HTMLTextAreaElement | null>;
-  text: string;
-  hint: string;
-  onChange: (text: string) => void;
-  onKeyDown: (event: KeyboardEvent) => void;
-}
-
-/** Grows with its text up to six lines, and then it scrolls. */
-function Field({ field, text, hint, onChange, onKeyDown }: FieldProps) {
-  const [height, setHeight] = useState(line);
-  const [total, setTotal] = useState<Total | null>(null);
-  const see = () => {
-    const part = field.current;
-    if (!part) return;
-    const { scrollTop, scrollHeight, clientHeight } = part;
-    setTotal(scrollHeight > clientHeight ? { top: scrollTop / scrollHeight, share: clientHeight / scrollHeight } : null);
-  };
-  useLayoutEffect(() => {
-    const part = field.current;
-    if (!part) return;
-    part.style.height = `${line}px`;
-    const needed = text ? Math.min(most, part.scrollHeight) : line;
-    part.style.height = "";
-    setHeight(needed);
-  }, [text, field]);
-  useLayoutEffect(see, [text, height]);
-  return (
-    <div className="message-line" style={{ height }}>
-      {!text && (
-        <span className="message-hint" aria-hidden="true">
-          <Fade value={hint}>{hint}</Fade>
-        </span>
-      )}
-      <textarea ref={field} value={text} aria-label={hint} spellCheck={false} onChange={(event) => onChange(event.target.value)} onKeyDown={onKeyDown} onScroll={see} />
-      {total && <Scrollbar {...total} scroller={field} />}
+      <Chats shown={menu && seen} change={chat} onClose={() => setMenu(false)} onDelete={(own) => setAsks({ open: true, what: "delete-chat", id: own })} />
+      <Prompt
+        open={asks.open && seen}
+        title={prompt.title}
+        second={"second" in prompt ? prompt.second : undefined}
+        yes={prompt.yes}
+        deletes={asks.what === "delete-chat"}
+        onYes={() => {
+          setAsks({ ...asks, open: false });
+          if (asks.what === "delete-chat") remove(asks.id);
+          else fork(asks.id);
+        }}
+        onCancel={() => setAsks({ ...asks, open: false })}
+      />
     </div>
   );
 }
@@ -185,7 +211,7 @@ function Field({ field, text, hint, onChange, onKeyDown }: FieldProps) {
 function Permission({ restarts }: { restarts: boolean }) {
   return (
     <div className="permission">
-      <span className="title">{restarts ? select.restart : select.allow}</span>
+      <span className="title">{restarts ? selecting.restart : selecting.allow}</span>
       <Button look="primary" onPress={() => setupStep(restarts ? "restart" : "allow", false)}>
         {restarts ? setup.restart : setup["open-settings"]}
       </Button>

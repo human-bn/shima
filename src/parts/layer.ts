@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { layers } from "../layers";
 
-/** Closes a menu with Esc, and with a press anywhere outside of its own parts. */
-export function useLayer(open: boolean, own: string, onClose: () => void) {
+/** Closes a menu with Esc, and with a press anywhere outside of its own parts, unless only Esc may do it. */
+export function useLayer(open: boolean, own: string, onClose: () => void, byPress = true) {
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -16,10 +16,10 @@ export function useLayer(open: boolean, own: string, onClose: () => void) {
       return true;
     };
     layers.capture = take;
-    window.addEventListener("mousedown", elsewhere, true);
+    if (byPress) window.addEventListener("mousedown", elsewhere, true);
     return () => {
       if (layers.capture === take) layers.capture = null;
       window.removeEventListener("mousedown", elsewhere, true);
     };
-  }, [open, own]);
+  }, [open, own, byPress]);
 }

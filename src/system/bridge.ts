@@ -47,8 +47,11 @@ const LIBRARY = 1;
 /** All that an app can ask for. The system part refuses what the app has not stated. */
 export function library(app: string) {
   const ask = <Answer>(order: Record<string, unknown>) => invoke<Answer>("ask", { from: app, library: LIBRARY, order });
+  /** Reads something that can take a moment, after everything that was asked before. */
+  const read = <Answer>(order: Record<string, unknown>) => invoke<Answer>("read", { from: app, library: LIBRARY, order });
   return {
     ask,
+    read,
     save: (content: unknown) => ask<boolean>({ do: "save", content }),
     load: <Content>() => ask<Content | null>({ do: "load" }),
     showDetails: (list: unknown[]) => ask<null>({ do: "details", list }),

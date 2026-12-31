@@ -168,10 +168,34 @@
       "second": "Chats, rows, API keys and settings",
       "yes": "Delete all"
     },
+    "delete-chat": {
+      "title": "Delete this chat?",
+      "yes": "Delete"
+    },
+    "fork-temporary": {
+      "title": "Fork into a normal chat?",
+      "second": "The copy will be saved in chat history",
+      "yes": "Fork"
+    },
     "delete-key": {
       "title": "Delete the {provider} key?",
       "yes": "Delete"
     }
+  },
+  "chats": {
+    "title": "Chats",
+    "close": "Close chats",
+    "search": "Search chats",
+    "clear": "Clear search",
+    "saved": "Saved chats",
+    "rename": "Rename",
+    "delete": "Delete",
+    "name": "Chat name",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "week": "Previous 7 days",
+    "month": "Previous 30 days",
+    "older": "Older"
   },
   "providers": {
     "claude": "Claude",
@@ -208,7 +232,8 @@
     "model": "Model no longer available",
     "credit": "{provider} out of credit",
     "large": "Selection too large, select a smaller area",
-    "stopped": "Stopped"
+    "stopped": "Stopped",
+    "interrupted": "Response interrupted"
   },
   "tips": {
     "open": "Click here or press {keys} to open",
@@ -264,6 +289,12 @@
     "copy": "Copy",
     "copy-code": "Copy code",
     "fork": "Fork",
+    "fork-of": "Fork of {name}",
+    "temporary-name": "temporary chat",
+    "end-temporary": "End temporary chat",
+    "send-now": "Send now",
+    "unqueue": "Remove",
+    "edit-question": "Edit the question",
     "edit": "Edit",
     "sources": "{count} sources",
     "source": "1 source",

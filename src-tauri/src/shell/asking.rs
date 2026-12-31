@@ -1,7 +1,7 @@
 //! One question to a provider and its answer. The page knows the chat, and only this part knows the key
 //! and the pictures.
 
-use std::{thread, time::Duration};
+use std::{sync::Arc, thread, time::Duration};
 
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -9,6 +9,7 @@ use tauri::{AppHandle, Manager};
 
 use super::chooser::{self, APP, Pictures};
 use crate::{
+    chats::{Chats, Desk},
     gate::Works,
     keyring::{self, is_key},
     net::{self, Go, Part, Patience, Question, Stop},
@@ -23,6 +24,12 @@ const MOST_PAUSES: usize = 5;
 /// The text of an error is never longer.
 const LONGEST_ERROR: usize = 64 * 1024;
 const LONGEST_LIST: usize = 16 << 20;
+
+/// What the lightest model is asked for the name of a chat.
+const NAMING: &str = "Name this chat in at most six words, in the language of the question. Write only the name, without quotation marks and without a full stop.";
+/// So many signs of the question and of the answer are enough for a name.
+const MOST_TO_NAME: usize = 2000;
+const LONGEST_NAME: usize = 80;
 
 const PATIENCE: Patience = Patience {
     open: Duration::from_secs(20),
@@ -154,14 +161,19 @@ pub fn connect(app: &AppHandle, name: Name) {
     });
 }
 
-/// Asks once. Whatever happens, nothing is repeated by itself.
-pub fn ask(app: &AppHandle, id: u64, asked: Asked) {
+/// Asks once. Whatever happens, nothing is repeated by itself. The answer to a saved chat is saved while it
+/// arrives, also if the page sleeps.
+pub fn ask(app: &AppHandle, id: u64, chat: Option<u64>, asked: Asked) {
     let stop = Stop::default();
     let press = stop.clone();
     let name = id.to_string();
     app.state::<Works>()
         .start(APP, &name, Box::new(move || press.press()));
     let app = app.clone();
+    let chats = app.state::<Arc<Chats>>().inner().clone();
+    if let Some(chat) = chat {
+        chats.begin(chat, id);
+    }
     thread::spawn(move || {
         let tell = |news: Value| {
             let mut whole = json!({ "answer": id });
@@ -171,7 +183,35 @@ pub fn ask(app: &AppHandle, id: u64, asked: Asked) {
             chooser::tell(&app, whole);
         };
         let provider = asked.provider;
-        let end = follow(&app, asked, &stop, &tell);
+        let first = asked.messages.first().map(|one| one.text.clone());
+        let first = first.filter(|_| asked.messages.len() == 1);
+        let mut said = String::new();
+        let end = follow(&app, asked, &stop, &mut |news| {
+            let google = provider == Name::Gemini;
+            if let Some(chat) = chat {
+                chats.hear(chat, |text, sources, searched| match &news {
+                    News::Text(more) => text.push_str(more),
+                    News::Source(source) if !sources.contains(source) => {
+                        sources.push(source.clone());
+                    }
+                    News::Searches(true) => *searched |= google,
+                    _ => {}
+                });
+            }
+            tell(match news {
+                News::Text(text) => {
+                    said.push_str(&text);
+                    json!({ "text": text })
+                }
+                News::Searches(searches) => json!({ "searches": searches }),
+                News::Source(source) => json!({ "source": source }),
+                News::Suggestions(drawn) => json!({ "suggestions": drawn }),
+                News::End(_) => return,
+            });
+        });
+        if let Some(chat) = chat {
+            chats.end(chat);
+        }
         app.state::<Works>().end(APP, &name);
         if stop.is_pressed() {
             return tell(json!({ "end": { "why": "stopped" } }));
@@ -180,6 +220,9 @@ pub fn ask(app: &AppHandle, id: u64, asked: Asked) {
         tell(json!({ "end": end }));
         if end == Some(Failure::Model) {
             renew(&app, provider);
+        }
+        if let (None, Some(chat), Some(question)) = (end, chat, first) {
+            give_name(&app, provider, chat, &question, &said);
         }
     });
 }
@@ -196,7 +239,77 @@ fn note(app: &AppHandle, name: Name, end: Option<Failure>) {
     }
 }
 
-fn follow(app: &AppHandle, asked: Asked, stop: &Stop, tell: &dyn Fn(Value)) -> Option<Failure> {
+/// The lightest model names a chat after its first answer, if the user wants that. A chat that got another
+/// name in the meantime keeps it.
+fn give_name(app: &AppHandle, by: Name, chat: u64, question: &str, answer: &str) {
+    if setting(app, "name-chats") != Some(json!(true)) {
+        return;
+    }
+    let held = app.state::<keyring::Held>();
+    let desk = app.state::<Desk>();
+    let (Some(key), Some(model)) = (held.key(by), held.light(by)) else {
+        return;
+    };
+    let before = desk.now(move |chats| chats.name_of(chat)).flatten();
+    let short = |text: &str| text.chars().take(MOST_TO_NAME).collect::<String>();
+    let words = format!("{NAMING}\n\n{}\n\n{}", short(question), short(answer));
+    let chat_to_name = Chat {
+        model,
+        effort: Effort::Low,
+        search: false,
+        temporary: true,
+        messages: vec![Message {
+            from: From::User,
+            text: words,
+            pictures: Vec::new(),
+        }],
+    };
+    let mut name = String::new();
+    let provider = provider(by);
+    let end = once(
+        &*provider,
+        &chat_to_name,
+        &[],
+        &key,
+        &Stop::default(),
+        &mut |news| {
+            if let News::Text(text) = news {
+                name.push_str(&text);
+            }
+        },
+    );
+    let name = name.trim().lines().next().unwrap_or_default();
+    let name = name
+        .trim_matches(['"', '“', '”', '*', '#', ' ', '.'])
+        .to_owned();
+    let is_good = !name.is_empty() && name.chars().count() <= LONGEST_NAME;
+    if end != End::Done || !is_good {
+        return;
+    }
+    let own = name.clone();
+    let named = desk.now(move |chats| {
+        let same = chats.name_of(chat) == before;
+        if same {
+            chats.rename(chat, &own);
+        }
+        same
+    });
+    if named == Some(true) {
+        chooser::tell(app, json!({ "named": { "chat": chat, "name": name } }));
+    }
+}
+
+fn setting(app: &AppHandle, key: &str) -> Option<Value> {
+    let own = app.state::<settings::Held>().now().own;
+    own.get(APP)?.get(key).cloned()
+}
+
+fn follow(
+    app: &AppHandle,
+    asked: Asked,
+    stop: &Stop,
+    tell: &mut dyn FnMut(News),
+) -> Option<Failure> {
     let provider = provider(asked.provider);
     let held = app.state::<keyring::Held>();
     let Some(key) = held.key(asked.provider) else {
@@ -205,8 +318,6 @@ fn follow(app: &AppHandle, asked: Asked, stop: &Stop, tell: &dyn Fn(Value)) -> O
     let Some(model) = held.model(asked.provider, asked.model.as_deref()) else {
         return Some(Failure::Model);
     };
-    let own = app.state::<settings::Held>().now().own;
-    let value = |key: &str| own.get(APP).and_then(|own| own.get(key)).cloned();
     let pictures = app.state::<Pictures>();
     let messages = asked
         .messages
@@ -223,10 +334,10 @@ fn follow(app: &AppHandle, asked: Asked, stop: &Stop, tell: &dyn Fn(Value)) -> O
         .collect();
     let mut chat = Chat {
         model,
-        effort: value("effort")
+        effort: setting(app, "effort")
             .and_then(|effort| serde_json::from_value::<Effort>(effort).ok())
             .unwrap_or_default(),
-        search: value("web-search") != Some(json!(false)),
+        search: setting(app, "web-search") != Some(json!(false)),
         temporary: asked.temporary,
         messages,
     };
@@ -248,7 +359,7 @@ fn once(
     paused: &[Value],
     key: &str,
     stop: &Stop,
-    tell: &dyn Fn(Value),
+    tell: &mut dyn FnMut(News),
 ) -> End {
     let mut written = provider.question(chat, paused, key);
     written
@@ -273,17 +384,11 @@ fn once(
         Part::Data(data) if status == 200 => {
             let mut word = false;
             let fine = reader.read(&data, &mut |news| match news {
-                News::Text(text) => {
-                    word = true;
-                    tell(json!({ "text": text }));
-                }
-                News::Searches(searches) => {
-                    word = true;
-                    tell(json!({ "searches": searches }));
-                }
-                News::Source(source) => tell(json!({ "source": source })),
-                News::Suggestions(drawn) => tell(json!({ "suggestions": drawn })),
                 News::End(last) => end = Some(last),
+                news => {
+                    word |= matches!(news, News::Text(_) | News::Searches(_));
+                    tell(news);
+                }
             });
             if !fine {
                 end = Some(End::Failed(Failure::Failed));

@@ -9,6 +9,7 @@ use serde_json::Value;
 
 use crate::{
     apps::{self, Access, LIBRARY},
+    chats::Chat,
     details::Detail,
     provider::Name,
     select::Mode,
@@ -41,7 +42,28 @@ pub enum Work {
     /// Asks the provider. The answer arrives piece by piece.
     SendRequest {
         id: u64,
+        /// The saved chat of this question. A temporary chat has none.
+        chat: Option<u64>,
         question: Asked,
+    },
+    /// All saved chats, and the one whose answer Quit has interrupted.
+    Chats {},
+    OpenChat {
+        id: u64,
+    },
+    /// The numbers of the chats that hold these words.
+    SearchChats {
+        text: String,
+    },
+    SaveChat {
+        chat: Box<Chat>,
+    },
+    RenameChat {
+        id: u64,
+        name: String,
+    },
+    DeleteChat {
+        id: u64,
     },
     #[serde(rename = "stop-work")]
     End {
@@ -62,7 +84,7 @@ pub enum Work {
 }
 
 /// The name of every request and the access that it needs. Some are built with the app that needs them.
-const REQUESTS: [(&str, Access); 14] = [
+const REQUESTS: [(&str, Access); 20] = [
     ("save", Access::Data),
     ("load", Access::Data),
     ("details", Access::Details),
@@ -76,6 +98,12 @@ const REQUESTS: [(&str, Access); 14] = [
     ("keep-pictures", Access::Capture),
     ("send-request", Access::Provider),
     ("connect", Access::Provider),
+    ("chats", Access::Data),
+    ("open-chat", Access::Data),
+    ("search-chats", Access::Data),
+    ("save-chat", Access::Data),
+    ("rename-chat", Access::Data),
+    ("delete-chat", Access::Data),
     ("read-file", Access::Files),
 ];
 
@@ -93,7 +121,7 @@ pub fn check(from: &str, library: u32, order: Value) -> Result<Work, &'static st
     if library != LIBRARY || !app.may(*access) {
         return Err(REFUSED);
     }
-    const BUILT: [&str; 11] = [
+    const BUILT: [&str; 17] = [
         "save",
         "load",
         "details",
@@ -105,6 +133,12 @@ pub fn check(from: &str, library: u32, order: Value) -> Result<Work, &'static st
         "send-request",
         "stop-work",
         "connect",
+        "chats",
+        "open-chat",
+        "search-chats",
+        "save-chat",
+        "rename-chat",
+        "delete-chat",
     ];
     if !BUILT.contains(&name) {
         return Err(NOT_BUILT);

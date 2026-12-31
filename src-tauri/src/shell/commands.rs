@@ -13,6 +13,7 @@ use super::{
     tray_drawn,
 };
 use crate::{
+    chats::Desk,
     details,
     gate::{self, Work},
     graph::{Point, Seen},
@@ -339,9 +340,29 @@ pub fn ask(
             app.state::<chooser::Pictures>().keep(&ids);
             Value::Null
         }
-        Work::SendRequest { id, question } => {
-            asking::ask(&app, id, question);
+        Work::SendRequest { id, chat, question } => {
+            asking::ask(&app, id, chat, question);
             Value::Null
+        }
+        Work::SaveChat { chat } => {
+            let handle = app.clone();
+            app.state::<Desk>().later(move |chats| {
+                let pictures = handle.state::<chooser::Pictures>();
+                chats.save(&chat, |id| Some(pictures.written(id)?.file));
+            });
+            Value::Null
+        }
+        Work::RenameChat { id, name } => {
+            let desk = app.state::<Desk>();
+            desk.later(move |chats| chats.rename(id, &name));
+            Value::Null
+        }
+        Work::DeleteChat { id } => {
+            app.state::<Desk>().later(move |chats| chats.delete(id));
+            Value::Null
+        }
+        Work::Chats {} | Work::OpenChat { .. } | Work::SearchChats { .. } => {
+            return Err(gate::REFUSED);
         }
         Work::End { id } => {
             app.state::<gate::Works>().press(&from, &id);
@@ -356,6 +377,26 @@ pub fn ask(
             Value::Null
         }
     })
+}
+
+/// What an app reads can take a moment, and it waits for everything that was saved before.
+#[tauri::command(async)]
+pub fn read(
+    app: AppHandle,
+    from: String,
+    library: u32,
+    order: Value,
+) -> Result<Value, &'static str> {
+    let desk = app.state::<Desk>();
+    let read = match gate::check(&from, library, order)? {
+        Work::Chats {} => {
+            desk.now(|chats| json!({ "list": chats.list(), "last": chats.interrupted() }))
+        }
+        Work::OpenChat { id } => desk.now(move |chats| json!(chats.open(id))),
+        Work::SearchChats { text } => desk.now(move |chats| json!(chats.search(&text))),
+        _ => return Err(gate::REFUSED),
+    };
+    Ok(read.unwrap_or_default())
 }
 
 /// Tells the page which mode is on, and every picture that was taken.

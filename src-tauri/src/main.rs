@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod apps;
+mod chats;
 mod crash;
 mod details;
 #[cfg(feature = "test-entrance")]

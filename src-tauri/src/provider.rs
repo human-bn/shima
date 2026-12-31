@@ -109,7 +109,7 @@ pub struct Chat {
     pub messages: Vec<Message>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Source {
     pub title: String,
     pub address: String,
