@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +14,18 @@ export function newFolder() {
   const folder = mkdtempSync(join(tmpdir(), "program-"));
   folders.push(folder);
   return folder;
+}
+
+/** A small disk. macOS still examines it for a moment after its last use, and lets it go only then. */
+export function smallDisk(megabytes) {
+  const [folder, image] = [newFolder(), join(newFolder(), "small.dmg")];
+  execFileSync("hdiutil", ["create", "-size", `${megabytes}m`, "-fs", "HFS+", "-volname", "small", image], { stdio: "ignore" });
+  const [device] = execFileSync("hdiutil", ["attach", image, "-nobrowse", "-mountpoint", folder], { encoding: "utf8" }).match(/\/dev\/disk\d+/);
+  const isThere = () => {
+    spawnSync("hdiutil", ["detach", device, "-force"]);
+    return execFileSync("hdiutil", ["info"], { encoding: "utf8" }).includes(image);
+  };
+  return { folder, leave: () => expect.poll(isThere, { timeout: 20000, interval: 200 }).toBe(false) };
 }
 
 /** A program with the orders that most tests of the master app need. */

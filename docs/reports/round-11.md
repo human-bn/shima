@@ -113,6 +113,7 @@ All of them are repaired.
 | Test | Old | New | Reason |
 | --- | --- | --- | --- |
 | The file that could not be saved is in view (CR32) | It waits 5 seconds until pictures with 36 megapixels are finished | It waits 20 seconds, like its line before for the same pictures | No requirement names 5 seconds for such pictures, and a slow computer needs more |
+| Both tests with a full disk (CR29, CR32) | The clean-up after them demands that macOS ejects the small disk at once | It asks until macOS lets go of the disk, for at most 20 seconds | On GitHub, macOS still examined the disk, and the clean-up failed although the program had done everything right. What the tests demand from the program is unchanged. |
 | The sample videos of the tests | They need a video chip | They are also made without one | The computers of GitHub have none |
 | Each app shows at most three details (A56) | It gives File Converter invented results, opens it, and expects them to leave | It tests the same with Juno. A new test does it with real results of File Converter. | The real File Converter now replaces invented details with its own |
 
