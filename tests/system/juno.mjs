@@ -47,6 +47,9 @@ export async function begin({ answer, folder = newFolder(), given = [], settings
 export function written(folder, inside = folder) {
   return readdirSync(inside).flatMap((name) => {
     const path = join(inside, name);
-    return statSync(path).isDirectory() ? written(folder, path) : [[path.slice(folder.length + 1), readFileSync(path, "latin1")]];
+    const kind = statSync(path);
+    if (kind.isDirectory()) return written(folder, path);
+    // The program listens there for a second start.
+    return kind.isFile() ? [[path.slice(folder.length + 1), readFileSync(path, "latin1")]] : [];
   });
 }

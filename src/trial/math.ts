@@ -115,7 +115,8 @@ export async function math(steps: Step[]) {
     else if ("tap" in step) {
       const on = part(step.tap);
       const { left, top } = on.getBoundingClientRect();
-      on.dispatchEvent(new MouseEvent("click", { clientX: left + step.by[0], clientY: top + step.by[1], bubbles: true, cancelable: true }));
+      const at = { clientX: left + step.by[0], clientY: top + step.by[1], bubbles: true, cancelable: true };
+      for (const kind of ["mousedown", "mouseup", "click"]) on.dispatchEvent(new MouseEvent(kind, at));
     } else if ("point" in step) {
       const on = part(step.point, step.at);
       const { left, top, width, height } = on.getBoundingClientRect();

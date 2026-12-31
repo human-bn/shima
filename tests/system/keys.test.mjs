@@ -4,8 +4,9 @@ import { setTimeout as pause } from "node:timers/promises";
 import { expect, test } from "vitest";
 import { begin, box, field, keys, names, running, servers, written } from "./juno.mjs";
 import { launch, newFolder } from "./parts.mjs";
-import { onMac } from "./program.mjs";
 import { lists, provider } from "./provider.mjs";
+
+const onMac = process.platform === "darwin";
 
 test("each key is checked once with its provider, and only its end is seen again (JR59, JR60, JR61, JR69)", async () => {
   const { program, server, tab, submit, ends, until, words, use, folder } = await begin();
@@ -309,7 +310,7 @@ test("without internet, the message box and the selector rest until it returns (
   expect(await off()).toEqual([0, 0, 0]);
   await use({ value: "kept", into: box }, { online: false }, { wait: 100 });
   expect(await off()).toEqual([1, 1, 1]);
-  expect(await words(".reply")).toEqual(["Half of it"]);
+  expect((await words(".reply")).map((text) => text.trim())).toEqual(["Half of it"]);
   await use({ press: "Enter" }, { wait: 100 });
   expect(server.asked()).toHaveLength(1);
   await use({ online: true }, { wait: 100 });

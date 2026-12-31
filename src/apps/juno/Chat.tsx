@@ -6,7 +6,7 @@ import { library, setupStep } from "../../system/bridge";
 import texts from "../../texts.json";
 import { begin, chat as now, closed, edit, fork, isRunning, nameFor, opened, remove, repaired, send, stop, use, useChat, watch, write } from "./asking";
 import { Chats } from "./Chats";
-import { answerer, useChosen } from "./choosing";
+import { answerer, choose as chooseModel, useChosen } from "./choosing";
 import { Field } from "./Field";
 import { Selector } from "./Selector";
 import { choose, clear, isEmpty, takeAll, useSelecting } from "./selecting";
@@ -94,6 +94,11 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
   };
   const go = () => {
     if (!by || !online || (!text.trim() && !count)) return;
+    // From now on, another key never answers by itself in the place of this one.
+    if (!last) {
+      const { provider, model } = by;
+      chooseModel({ provider, model });
+    }
     send(text, takeAll(), by);
     setText("");
   };
