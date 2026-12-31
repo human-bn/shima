@@ -90,15 +90,13 @@ describe("the right-click panel", () => {
 
   test("each app shows at most three details, and finished ones leave when it opens (A56)", async () => {
     const { program, until, use, words } = await begin();
-    await program.ask({ do: "details", app: "juno", list: [1, 2, 3, 4, 5].map((id) => answered(String(id))) });
+    await program.ask({ do: "details", app: "juno", list: [working, ...[1, 2, 3, 4].map((id) => answered(`a${id}`))] });
     await program.ask({ do: "details", app: "converter", list: [converting(40), failed, answered("6")] });
     await program.ask({ do: "right-click" });
     const names = () => words(".tray .tray-row .tray-text");
-    await until(names, ["Answer 1", "Answer 2", "Answer 3", "2 of 5 to PNG", "lab-setup.heic", "Answer 6"]);
+    await until(names, [working.name, "Answer a1", "Answer a2", "2 of 5 to PNG", "lab-setup.heic", "Answer 6"]);
     await use({ click: ".tray-app", at: 0 });
-    await until(names, ["2 of 5 to PNG", "lab-setup.heic", "Answer 6"]);
-    await use({ click: '.app[aria-label="File Converter"]' });
-    await until(names, ["2 of 5 to PNG"]);
+    await until(names, [working.name, "2 of 5 to PNG", "lab-setup.heic", "Answer 6"]);
   }, 60000);
 
   test("it changes while it is open (A57), and Stop and Copy leave it open (A58)", async () => {

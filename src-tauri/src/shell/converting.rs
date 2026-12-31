@@ -97,7 +97,13 @@ fn send(app: &AppHandle, news: Value) {
 
 /// The right-click panel shows the running work also while the page sleeps.
 fn show_details(app: &AppHandle) {
-    let news = app.state::<Arc<Work>>().news();
+    let program = app.state::<Program>();
+    let work = app.state::<Arc<Work>>();
+    if program.is_open() && *held(&program.view) == APP {
+        // The user sees the results themselves.
+        work.seen();
+    }
+    let news = work.news();
     let words = &TEXTS.files;
     let line = |id: &str, kind, name: String| Detail {
         id: id.into(),
@@ -178,7 +184,6 @@ fn reason(now: Now) -> &'static str {
 
 /// The user looks at the results now, so the panel has nothing new to tell.
 pub fn seen(app: &AppHandle) {
-    app.state::<Arc<Work>>().seen();
     show_details(app);
 }
 

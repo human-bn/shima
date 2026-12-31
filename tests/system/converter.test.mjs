@@ -177,7 +177,7 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
   }, 60000);
 
   test("one damaged file turns red, and the others are converted (CR25)", async () => {
-    const { program, drop, choose, start, over, results, inPlace } = await converter();
+    const { program, drop, choose, start, over, results, inPlace, until, open, close } = await converter();
     const cut = png(900, 900);
     await drop(put(newFolder(), { "a.png": png(), "cut.png": cut.subarray(0, cut.length - 40), "b.png": png(50, 50) }), 3);
     await choose("WEBP");
@@ -185,7 +185,15 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
     await over();
     expect((await results()).map(([name, note]) => [name, /KB$/.test(note) ? "size" : note])).toEqual([["a.webp", "size"], ["cut.png", "Damaged"], ["b.webp", "size"]]);
     expect(inPlace()).toEqual(["a.webp", "b.webp"]);
-    await program.ask({ do: "toggle" });
+    // Whoever has seen the results needs no news about them. In the closed program, the panel tells them.
+    const news = async () => ((await program.state()).facts.details.converter ?? []).map(({ kind, name, value = null, button = null }) => [kind, name, value, button]);
+    expect(await news()).toEqual([]);
+    await choose("JPG");
+    await start();
+    await close();
+    await until(news, [["done", "2 files to JPG", null, "folder"], ["failed", "cut.png", "Damaged", null]]);
+    await open();
+    await until(news, []);
   }, 60000);
 
   test("sound and video are converted, and nothing personal comes along (CR38, T16)", async () => {
