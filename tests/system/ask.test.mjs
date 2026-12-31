@@ -334,6 +334,9 @@ test("the spaces of the chat are always the same, also under the pointer (JR41, 
   expect(space(bubbles[3], replies[2])).toBe(32);
   const { layout } = await program.ask({ do: "layout" });
   const tools = async () => (await texts(".said-model .message-tools")).at(-1).opacity;
+  // The pointer of the computer can lie on the answer already, and it has to come from outside.
+  await program.ask({ do: "mouse", kind: "move", x: 40, y: 600 });
+  await pause(300);
   expect(await tools()).toBe("0");
   await program.ask({ do: "mouse", kind: "move", x: layout.canvas.x + layout.panes.juno.window.x + 60, y: layout.canvas.y + replies[2][0] + 10 });
   await expect.poll(tools).toBe("1");
@@ -347,6 +350,7 @@ test("the message box waits for a click, and keys before it write nothing (JR20)
   await use(...["a", "x", "Enter"].map((press) => ({ press })), { wait: 50 });
   expect(await written()).toEqual([0, 1]);
   expect(server.asked()).toEqual([]);
-  await use({ click: box }, { press: "a" }, { wait: 50 });
+  await use({ tap: ".message-box", by: [200, 60] });
+  await use({ press: "a" }, { wait: 50 });
   expect(await written()).toEqual([1, 0]);
 }, 60000);

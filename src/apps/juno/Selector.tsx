@@ -84,10 +84,14 @@ function Menu({ open, button, offers, answers, effort, onDone }: Shown) {
   // The menu beside the first one can reach out of the window, where clicks would go to the program below.
   useEffect(() => {
     if (!open || part === null) return;
-    const own = beside.current?.getBoundingClientRect();
-    if (own) setFloating({ x: own.x, y: own.y, width: own.width, height: own.height });
+    const [around, own] = [all.current, beside.current];
+    // Both menus still move now, so only their places without the movement count.
+    if (around && own) {
+      const [x, y] = [window.innerWidth - place.right - around.offsetWidth, window.innerHeight - place.bottom - around.offsetHeight];
+      setFloating({ x: x + own.offsetLeft, y: y + own.offsetTop, width: own.offsetWidth, height: own.offsetHeight });
+    }
     return () => setFloating(null);
-  }, [open, part]);
+  }, [open, part, place]);
 
   const found = text.trim() ? search(offers, text) : null;
   const take = (provider: Provider, model: string | null) => {

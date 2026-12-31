@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, expect, test } from "vitest";
 import { launch, newFolder } from "./parts.mjs";
-import { onMac } from "./program.mjs";
 import { lists, provider } from "./provider.mjs";
+
+const onMac = process.platform === "darwin";
 
 const running = [];
 const servers = [];
@@ -48,7 +49,10 @@ async function begin({ answer, folder = newFolder(), given = [], settings = {} }
 function written(folder, inside = folder) {
   return readdirSync(inside).flatMap((name) => {
     const path = join(inside, name);
-    return statSync(path).isDirectory() ? written(folder, path) : [[path.slice(folder.length + 1), readFileSync(path, "latin1")]];
+    const kind = statSync(path);
+    if (kind.isDirectory()) return written(folder, path);
+    // The program listens there for a second start.
+    return kind.isFile() ? [[path.slice(folder.length + 1), readFileSync(path, "latin1")]] : [];
   });
 }
 
@@ -354,7 +358,7 @@ test("without internet, the message box and the selector rest until it returns (
   expect(await off()).toEqual([0, 0, 0]);
   await use({ value: "kept", into: box }, { online: false }, { wait: 100 });
   expect(await off()).toEqual([1, 1, 1]);
-  expect(await words(".reply")).toEqual(["Half of it"]);
+  expect((await words(".reply")).map((text) => text.trim())).toEqual(["Half of it"]);
   await use({ press: "Enter" }, { wait: 100 });
   expect(server.asked()).toHaveLength(1);
   await use({ online: true }, { wait: 100 });

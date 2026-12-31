@@ -6,7 +6,7 @@ import { Button, Fade, Scrollbar, type Total } from "../../parts";
 import { library, setupStep } from "../../system/bridge";
 import texts from "../../texts.json";
 import { forgetChat, isRunning, messages as now, repaired, send, stop, titleOf, useMessages, watch } from "./asking";
-import { answerer, useChosen } from "./choosing";
+import { answerer, choose as chooseModel, useChosen } from "./choosing";
 import { Selector } from "./Selector";
 import { choose, clear, isEmpty, takeAll, useSelecting } from "./selecting";
 import { Talk } from "./Talk";
@@ -71,6 +71,11 @@ export function Chat({ shown, open, facts, settings, item, onSettings }: ViewPro
   };
   const go = () => {
     if (running || !by || !online || (!text.trim() && !count)) return;
+    // From now on, another key never answers by itself in the place of this one.
+    if (!chosen) {
+      const { provider, model } = by;
+      chooseModel({ provider, model });
+    }
     send(text, takeAll(), by);
     setText("");
   };
