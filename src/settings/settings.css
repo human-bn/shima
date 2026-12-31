@@ -617,9 +617,14 @@ section > .setting:last-child {
   padding-right: var(--space-1);
 }
 
-.key-field[data-typed="true"] input[type="password"] {
+.key-field input[type="password"] {
   font-family: var(--key-font);
   letter-spacing: var(--key-dot-gap);
+}
+
+.key-field input[type="password"]::placeholder {
+  font-family: var(--ui, system-ui, sans-serif);
+  letter-spacing: normal;
 }
 
 .key-submit {
