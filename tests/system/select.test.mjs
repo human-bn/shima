@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
+import { footprint } from "../measure/processes.mjs";
 import { launch, newFolder } from "./parts.mjs";
 
 /** The cover shows squares of 60 points. Their color tells their place. */
@@ -141,6 +142,22 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
     expect(times).toHaveLength(100);
     expect(times[99]).toBeLessThan(process.env.CI ? 2000 : 200);
   }, 180000);
+
+  test("large pictures leave nothing behind in the closed program (A95)", async () => {
+    const { draw, cards, until, open, close, program } = await juno({ "keep-mode": true });
+    const memory = () => footprint(String(program.child.pid)).mb;
+    const before = memory();
+    for (let round = 0; round < 2; round++) {
+      if (round) await open();
+      for (let count = 1; count <= 10; count++) {
+        await draw([20, 40 + count], [1420, 880], 1);
+        await until(async () => (await cards()).length, count);
+      }
+      await close();
+    }
+    await until(cards, []);
+    await expect.poll(() => memory() - before, { timeout: 20000, interval: 1000 }).toBeLessThan(30);
+  }, 90000);
 
   test("an area that the system blacks out is used as it is (JR19)", async () => {
     const { draw, until, cards, picture } = await juno({}, {}, "film");

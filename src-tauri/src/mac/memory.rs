@@ -16,6 +16,7 @@ const ANY_INPUT: u32 = u32::MAX;
 const END: i32 = 9;
 
 unsafe extern "C" {
+    fn malloc_zone_pressure_relief(zone: *mut c_void, goal: usize) -> usize;
     fn proc_pid_rusage(process: i32, form: i32, usage: *mut c_void) -> i32;
     fn kill(process: i32, signal: i32) -> i32;
 }
@@ -47,6 +48,11 @@ pub fn seconds_without_input() -> f64 {
 
 pub fn display_sleeps() -> bool {
     unsafe { CGDisplayIsAsleep(CGMainDisplayID()) != 0 }
+}
+
+/// The system keeps freed memory for the program. After large work, nothing needs it.
+pub fn give_back() {
+    std::thread::spawn(|| unsafe { malloc_zone_pressure_relief(std::ptr::null_mut(), 0) });
 }
 
 #[cfg(test)]

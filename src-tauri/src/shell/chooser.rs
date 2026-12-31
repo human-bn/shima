@@ -45,6 +45,10 @@ impl Pictures {
         held(&self.0).1.remove(&number);
     }
 
+    fn drop_all(&self) {
+        held(&self.0).1.clear();
+    }
+
     /// The pixels of a picture for the page, in at most this width and height.
     pub fn preview(&self, number: u64, width: u32, height: u32) -> Option<Vec<u8>> {
         let taken = held(&self.0).1.get(&number)?.clone();
@@ -104,6 +108,13 @@ pub fn set_mode(app: &AppHandle, mode: Option<Mode>) {
     system::set_goes(app, is_on(app, GOES, true));
     system::set_mode(app, mode);
     tell(app, json!({ "mode": mode }));
+}
+
+/// Juno always opens with an empty chat, so the closed program keeps no picture.
+pub fn forget_all(app: &AppHandle) {
+    app.state::<Pictures>().drop_all();
+    system::give_back();
+    tell(app, json!({ "empty": true }));
 }
 
 /// The layer goes with the program, whatever was drawn.
@@ -169,7 +180,10 @@ pub fn arrived(
         } }),
     );
     on_main(app, system::take_keyboard);
-    std::thread::spawn(move || taken.write());
+    std::thread::spawn(move || {
+        taken.write();
+        system::give_back();
+    });
 }
 
 /// There is no picture. Without the permission, the window says so.

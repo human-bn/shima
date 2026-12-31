@@ -25,6 +25,10 @@ test("the tenth selection turns the mode off, and an eleventh is forgotten (JR11
   ]);
 });
 
+test("the closed program keeps no selection (A15)", () => {
+  expect(next(next(start, taken(1)), { empty: true })).toEqual(start);
+});
+
 test("the tip goes as soon as a mode is on again (JR8)", () => {
   const off = next(next(start, { mode: null }), { again: true });
   expect(off).toMatchObject({ mode: null, again: true });

@@ -319,6 +319,7 @@ fn return_to_start(app: &AppHandle) {
     system::prepare(app, &layout, &view);
     *held(&program.view) = view;
     *held(&program.layout) = Some(layout.clone());
+    chooser::forget_all(app);
     program.send(Order::Rest {
         run: program.run.load(Ordering::Acquire),
         plan: layout,

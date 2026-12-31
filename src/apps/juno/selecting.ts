@@ -23,13 +23,14 @@ export interface Selecting {
   list: Selection[];
 }
 
-type News = { mode: Mode | null } | { again: boolean } | { taken: Selection };
+type News = { mode: Mode | null } | { again: boolean } | { taken: Selection } | { empty: true };
 
 export const start: Selecting = { mode: null, again: false, list: [] };
 
 export function next(state: Selecting, news: News): Selecting {
   if ("mode" in news) return { ...state, mode: news.mode, again: news.mode ? false : state.again };
   if ("again" in news) return { ...state, again: news.again };
+  if ("empty" in news) return start;
   return "taken" in news && state.list.length < most ? { ...state, list: [...state.list, news.taken] } : state;
 }
 

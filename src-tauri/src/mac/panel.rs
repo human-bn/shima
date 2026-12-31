@@ -21,7 +21,7 @@ use objc2_quartz_core::CATransaction;
 use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
 
 use super::{
-    layer,
+    layer, memory,
     motion::{Clock, curve},
     screens,
     sheet::Sheet,
@@ -54,20 +54,11 @@ define_class!(
     }
 );
 
-unsafe extern "C" {
-    fn malloc_zone_pressure_relief(zone: *mut std::ffi::c_void, goal: usize) -> usize;
-}
-
 /// How many changes of a single field can be taken back. The rows of Math have their own memory.
 const UNDO_STEPS: usize = 50;
 
 /// How many times longer than usual the invisible window waits for the clean-up of the page.
 const LONGEST_SWEEP: u32 = 5;
-
-/// The system keeps freed memory for the program. While it is closed, nothing needs it.
-fn give_memory_back() {
-    std::thread::spawn(|| unsafe { malloc_zone_pressure_relief(std::ptr::null_mut(), 0) });
-}
 
 const STYLE: NSWindowStyleMask =
     NSWindowStyleMask(NSWindowStyleMask::Borderless.0 | NSWindowStyleMask::NonactivatingPanel.0);
@@ -579,7 +570,7 @@ impl Panel {
         if is_over && self.settling.get() && self.front.isVisible() {
             self.front.orderOut(None);
             self.back.orderOut(None);
-            give_memory_back();
+            memory::give_back();
         }
     }
 

@@ -11,8 +11,8 @@ use objc2_core_foundation::{
     CFDictionary, CFNumber, CFRetained, CFString, CFType, CGPoint, CGRect, CGSize,
 };
 use objc2_core_graphics::{
-    CGBitmapContextCreate, CGColorSpace, CGContext, CGImage, CGImageAlphaInfo,
-    CGWindowListCopyWindowInfo, CGWindowListOption, kCGColorSpaceSRGB,
+    CGBitmapContextCreate, CGColorSpace, CGContext, CGDataProvider, CGImage, CGImageAlphaInfo,
+    CGImageByteOrderInfo, CGWindowListCopyWindowInfo, CGWindowListOption, kCGColorSpaceSRGB,
 };
 use objc2_foundation::{NSArray, NSError, NSNumber, ns_string};
 use objc2_screen_capture_kit::{
@@ -181,6 +181,41 @@ fn shoot(
 }
 
 fn read(image: &CGImage, width: usize, height: usize) -> Option<Pixels> {
+    direct(image, width, height).or_else(|| drawn(image, width, height))
+}
+
+/// Reads the pixels as they are. macOS keeps a copy of every image that is drawn, about 18 MB for a whole
+/// display, so an image is drawn only if it has another form than expected.
+fn direct(image: &CGImage, width: usize, height: usize) -> Option<Pixels> {
+    let image = Some(image);
+    let is_known = (CGImage::width(image), CGImage::height(image)) == (width, height)
+        && CGImage::bits_per_pixel(image) == 32
+        && CGImage::byte_order_info(image) == CGImageByteOrderInfo::Order32Little
+        && [
+            CGImageAlphaInfo::PremultipliedFirst,
+            CGImageAlphaInfo::NoneSkipFirst,
+        ]
+        .contains(&CGImage::alpha_info(image));
+    let long = CGImage::bytes_per_row(image);
+    if !is_known || long < width * 4 {
+        return None;
+    }
+    let data = CGDataProvider::data(CGImage::data_provider(image).as_deref())?;
+    let data = unsafe { data.as_bytes_unchecked() };
+    let mut bytes = Vec::with_capacity(width * height * 4);
+    for line in data.chunks(long).take(height) {
+        for [blue, green, red, _] in line.get(..width * 4)?.as_chunks::<4>().0 {
+            bytes.extend([*red, *green, *blue, u8::MAX]);
+        }
+    }
+    (bytes.len() == width * height * 4).then_some(Pixels {
+        width: width as u32,
+        height: height as u32,
+        bytes,
+    })
+}
+
+fn drawn(image: &CGImage, width: usize, height: usize) -> Option<Pixels> {
     let mut bytes = vec![0u8; width * height * 4];
     unsafe {
         let colors = CGColorSpace::with_name(Some(kCGColorSpaceSRGB))?;

@@ -210,6 +210,8 @@ pub fn renew_layer(_: &AppHandle) {}
 
 pub fn set_goes(_: &AppHandle, _: bool) {}
 
+pub fn give_back() {}
+
 pub fn vanish(_: &AppHandle, _: bool) {}
 
 pub fn may_record() -> bool {

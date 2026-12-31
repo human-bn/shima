@@ -196,35 +196,40 @@ impl Pixels {
         };
         let (columns, lines) = (shares(self.width, width), shares(self.height, height));
         let row = self.width as usize * 4;
-        // First each line gets narrower, and then the lines are put together. A color counts as much
-        // as its strength.
-        let narrow: Vec<[f32; 4]> = self
-            .bytes
-            .chunks_exact(row)
-            .flat_map(|line| {
-                columns.iter().map(move |parts| {
-                    parts.iter().fold([0.0; 4], |mut sum, (at, share)| {
-                        let pixel = &line[at * 4..at * 4 + 4];
-                        let strength = f32::from(pixel[3]) * share;
-                        for part in 0..3 {
-                            sum[part] += f32::from(pixel[part]) * strength;
-                        }
-                        sum[3] += strength;
-                        sum
-                    })
-                })
-            })
-            .collect();
+        // A color counts as much as its strength.
+        let narrow = |line: usize, to: &mut [[f32; 4]]| {
+            let line = &self.bytes[line * row..(line + 1) * row];
+            for (sum, parts) in to.iter_mut().zip(&columns) {
+                *sum = parts.iter().fold([0.0; 4], |mut sum, (at, share)| {
+                    let pixel = &line[at * 4..at * 4 + 4];
+                    let strength = f32::from(pixel[3]) * share;
+                    for part in 0..3 {
+                        sum[part] += f32::from(pixel[part]) * strength;
+                    }
+                    sum[3] += strength;
+                    sum
+                });
+            }
+        };
+        // Only one narrow line is kept at a time. Two lines of the result can share it.
+        let mut last = usize::MAX;
+        let mut line = vec![[0.0f32; 4]; width as usize];
+        let mut sums = line.clone();
         let mut bytes = Vec::with_capacity(width as usize * height as usize * 4);
         for parts in &lines {
-            for column in 0..width as usize {
-                let sum = parts.iter().fold([0.0f32; 4], |mut sum, (line, share)| {
-                    let pixel = narrow[line * width as usize + column];
+            sums.fill([0.0; 4]);
+            for (at, share) in parts {
+                if last != *at {
+                    narrow(*at, &mut line);
+                    last = *at;
+                }
+                for (sum, pixel) in sums.iter_mut().zip(&line) {
                     for part in 0..4 {
                         sum[part] += pixel[part] * share;
                     }
-                    sum
-                });
+                }
+            }
+            for sum in &sums {
                 for part in 0..3 {
                     bytes.push(if sum[3] > 0.0 {
                         (sum[part] / sum[3]).round() as u8
