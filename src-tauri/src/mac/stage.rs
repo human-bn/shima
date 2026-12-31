@@ -486,7 +486,10 @@ impl Stage {
         let skin = unsafe { self.tray.skins[0].clip.own_layer().presentationLayer() }?;
         let way = whole.transform().m42;
         // A movement that has not begun yet still shows its end.
-        let moves = unsafe { sheet.own_layer().animationKeys() }.map_or(0, |keys| keys.count());
+        let moves = sheet
+            .own_layer()
+            .animationKeys()
+            .map_or(0, |keys| keys.count());
         let high = skin.bounds().size.height;
         Some([f64::from(whole.opacity()), way, high, moves as f64])
     }
