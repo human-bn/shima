@@ -198,12 +198,15 @@ describe("the first launch", () => {
     expect(await program.state()).toMatchObject({ tip: true, visible: true, view: "juno" });
     expect(await view()).toBe("juno");
     expect(await words(".tip")).toEqual([onMac ? "Click here or press Option Shift S to open" : "Click here or press Alt Shift S to open"]);
-    await pause(300);
-    const [[tip], [row]] = [await texts(".tip"), await texts(".row")];
     if (onMac) {
+      const place = async () => {
+        const [[tip], { layout }] = [await texts(".tip"), await program.ask({ do: "layout" })];
+        return [layout.canvas.y + tip.y, layout.icon[0] - 14 - (layout.canvas.x + tip.x + tip.width)];
+      };
+      // A slow computer needs longer until the tip rests, and no requirement names a time.
+      await until(place, [4, 12]);
+      const [[tip], [row]] = [await texts(".tip"), await texts(".row")];
       expect(tip.y + tip.height).toBeLessThanOrEqual(row.y);
-      const { layout } = await program.ask({ do: "layout" });
-      expect([layout.canvas.y + tip.y, layout.icon[0] - 14 - (layout.canvas.x + tip.x + tip.width)]).toEqual([4, 12]);
     }
     await use({ press: "Shift" });
     await until(async () => (await program.state()).tip, false);

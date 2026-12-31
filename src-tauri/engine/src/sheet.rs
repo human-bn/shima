@@ -1035,6 +1035,7 @@ fn too_large(value: &Interval) -> bool {
     value.abs().low > limit.high
 }
 
+/// A value has a short fraction if one was typed in its row, or if its shown digits are rounded.
 pub fn show(x: &X, fraction: bool, stop: &Stop) -> Result<Shown> {
     let (short, long, value): (Digits, Digits, Value) = certain(stop, |attempt| {
         let value = attempt.value(x)?;
@@ -1048,17 +1049,14 @@ pub fn show(x: &X, fraction: bool, stop: &Stop) -> Result<Shown> {
         Value::Exact(value) if value.is_whole() => Some(value.clone()),
         _ => None,
     };
-    let fraction = if fraction {
-        let value = match value {
-            Value::Exact(value) => Some(value),
-            Value::Near(_) => exact(x, stop)?,
-        };
-        let short =
-            value.filter(|value| !value.is_whole() && *value.bottom() <= int(LARGEST_DENOMINATOR));
-        short.map(|value| (value.top().to_string(), value.bottom().to_string()))
-    } else {
-        None
+    let known = match value {
+        Value::Exact(value) => Some(value),
+        Value::Near(_) => exact(x, stop)?,
     };
+    let fraction = known
+        .filter(|value| !value.is_whole() && *value.bottom() <= int(LARGEST_DENOMINATOR))
+        .filter(|value| fraction || short.to_fraction() != *value)
+        .map(|value| (value.top().to_string(), value.bottom().to_string()));
     Ok(Shown {
         text: shown(&short, whole.as_ref()),
         copy: plain(&long, whole.as_ref()),

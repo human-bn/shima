@@ -870,6 +870,20 @@ pub struct Digits {
     pub first: i64,
 }
 
+impl Digits {
+    pub fn to_fraction(&self) -> Fraction {
+        let digits: BigInt = self.digits.parse().unwrap_or_default();
+        let lift = self.first + 1 - self.digits.len() as i64;
+        let ten = power(&int(10), lift.unsigned_abs());
+        let size = if lift >= 0 {
+            Fraction::whole(digits * ten)
+        } else {
+            Fraction::new(digits, ten)
+        };
+        if self.negative { -&size } else { size }
+    }
+}
+
 fn log10_floor(value: &Fraction) -> i64 {
     let bits = value.top().bits() as f64 - value.bottom().bits() as f64;
     let mut guess = (bits * std::f64::consts::LOG10_2).floor() as i64;
@@ -992,5 +1006,17 @@ mod tests {
         assert_eq!(look(1_000_000, 3), (false, "333333".into(), 5));
         assert_eq!(look(-1_234_565, 10), (true, "123457".into(), 5));
         assert_eq!(look(9_999_999, 10), (false, "1".into(), 6));
+        for value in [
+            Fraction::of(-49, 4),
+            Fraction::of(1, 800),
+            Fraction::whole(70_000),
+            Fraction::whole(0),
+        ] {
+            assert_eq!(digits(&value, 6).to_fraction(), value);
+        }
+        assert_ne!(
+            digits(&Fraction::of(1, 3), 6).to_fraction(),
+            Fraction::of(1, 3)
+        );
     }
 }

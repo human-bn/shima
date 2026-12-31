@@ -295,9 +295,18 @@ fn the_fraction_button_mr34() {
     assert_eq!(fraction(&["1/10001"]), None);
     assert_eq!(fraction(&["4/2"]), None);
     assert_eq!(fraction(&["π/2"]), None);
-    // The boards show no button if no fraction was typed.
+    // Without a typed fraction, only a rounded number has the button.
     assert_eq!(fraction(&["12·9.81"]), None);
     assert_eq!(fraction(&["0.1 + 0.2"]), None);
+    assert_eq!(fraction(&["1234567.5"]).as_deref(), Some("2469135/2"));
+    assert_eq!(fraction(&["3^(-3)"]).as_deref(), Some("1/27"));
+    assert_eq!(fraction(&["3x = 1"]).as_deref(), Some("1/3"));
+    assert_eq!(fraction(&["8x = 1"]), None);
+    assert_eq!(fraction(&["10001x = 1"]), None);
+    assert_eq!(fraction(&["√2"]), None);
+    assert_eq!(fraction(&["(√3)^(-2)"]).as_deref(), Some("1/3"));
+    // A typed fraction has it also if the number is not rounded.
+    assert_eq!(fraction(&["1/4 + 1/4"]).as_deref(), Some("1/2"));
 }
 
 #[test]

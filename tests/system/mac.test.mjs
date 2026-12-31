@@ -134,6 +134,7 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
     await until("the window is no longer there", changed.program.state, { present: false });
     await pause(20000);
     const time = 10000;
+    const minutes = 10;
     const both = [used, changed].map(({ processes }) => processes);
     const before = both.map(counter.read);
     await pause(time);
@@ -141,12 +142,16 @@ describe.runIf(process.platform === "darwin")("on this Mac", () => {
       counter.read(processes).map((work, part) => ((work - before[index][part]) / time) * 100),
     );
     for (const parts of percent)
-      process.stdout.write(`the closed program needs ${parts.map((one) => one.toFixed(3)).join(" ")} percent\n`);
-    expect(Math.max(...percent.map((parts) => parts.at(-1)))).toBeLessThan(0.1);
+      process.stdout.write(`the closed program needs ${parts.map((one) => one.toFixed(3)).join(" ")} percent in ten seconds\n`);
+    // One moment of WebKit is no fault. The limit counts for ten minutes, as in the test plan.
+    await pause(minutes * 60000 - time);
+    const all = both.map((processes, index) => ((counter.read(processes).at(-1) - before[index].at(-1)) / (minutes * 60000)) * 100);
+    process.stdout.write(`and ${all.map((one) => one.toFixed(3)).join(" and ")} percent in ten minutes\n`);
+    expect(Math.max(...all)).toBeLessThan(0.1);
     counter.end();
     for (const { program } of [used, changed]) await program.quit();
     await behind.quit();
-  }, 120000);
+  }, 780000);
 
   test("a list that grows and is cleared again and again leaves no memory (A96)", async () => {
     const { program, processes } = await opened(process.env.TEST_PROGRAM);
