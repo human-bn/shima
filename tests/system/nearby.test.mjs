@@ -168,7 +168,8 @@ test("for a model that reads only text, nothing can be selected or sent with a p
   await until(rows, names);
   await back();
   const modes = async (state) => (await use({ look: "parts", of: `.mode${state}` }))[0].length;
-  await until(() => modes('[aria-pressed="true"]'), 1);
+  // Selecting is built only for macOS so far.
+  await until(() => modes('[aria-pressed="true"]'), onMac ? 1 : 0);
   const choose = async (name) => {
     await use({ click: ".model" }, { until: '.selector[data-open="true"]' }, { wait: 150 });
     expect(await words('.selector[data-open="true"] .item')).toEqual([qwen, "gemma3:12b", "llama3.2:3bText only"]);
