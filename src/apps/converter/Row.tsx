@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "../../icons";
-import { partsOf } from "./types";
+import { Room } from "./Lines";
+import { shortOf } from "./types";
 
 interface Props {
   icon: IconName;
@@ -13,27 +14,24 @@ interface Props {
   children?: ReactNode;
 }
 
-/** One file. A long name is shortened in its middle, and its label shows the whole one. */
+const pen = document.createElement("canvas").getContext("2d");
+
+/** One file. A name that is too long is shortened in its middle, and its label shows the whole one. */
 export function Row({ icon, name, note, label = null, look, share, children }: Props) {
-  const [head, tail] = partsOf(name);
+  const place = useRef<HTMLSpanElement>(null);
+  const room = useContext(Room);
+  const [isLong, setLong] = useState(false);
+  useLayoutEffect(() => {
+    if (!place.current?.clientWidth || !pen) return;
+    pen.font = getComputedStyle(place.current).font;
+    setLong(pen.measureText(name).width > place.current.clientWidth);
+  }, [name, note, room]);
   return (
     <div className="file" data-look={look}>
-      <div
-        className="file-line"
-        data-label={label ?? undefined}
-        onPointerEnter={(event) => {
-          if (label) return;
-          const line = event.currentTarget;
-          const part = line.querySelector(".file-head");
-          // Only a name that is really cut needs a label.
-          if (part && part.scrollWidth > part.clientWidth) line.dataset.label = name;
-          else delete line.dataset.label;
-        }}
-      >
+      <div className="file-line" data-label={label ?? (isLong ? name : undefined)}>
         <Icon name={icon} />
-        <span className="file-name" aria-label={name}>
-          <span className="file-head">{head}</span>
-          <span className="file-tail">{tail}</span>
+        <span ref={place} className="file-name" aria-label={name}>
+          {isLong ? shortOf(name) : name}
         </span>
         <span className="file-note">{note}</span>
         {children}

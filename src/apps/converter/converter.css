@@ -196,20 +196,11 @@
 }
 
 .file-name {
-  display: flex;
   flex: 1;
-  min-width: 0;
-  white-space: pre;
-}
-
-.file-head {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.file-tail {
-  flex: none;
+  white-space: pre;
 }
 
 .file-note {

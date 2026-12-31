@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type File, fitting, type Kind, menuOf, partsOf, placesOf, sizeOf } from "./types";
+import { type File, fitting, type Kind, menuOf, placesOf, shortOf, sizeOf } from "./types";
 
 let last = 0;
 const file = (kind: Kind | null, more: Partial<File> = {}): File => ({ id: ++last, name: `file.${kind}`, size: 1, kind, pages: 0, locked: false, made: [], ...more });
@@ -47,8 +47,8 @@ test("a file that has the type already is skipped, and one that was made too, if
 
 test("sizes and long names are written as on the boards", () => {
   expect([640_000, 2_400_000, 18_000_000, 1_300_000_000, 312_400, 999_700, 0, 1].map(sizeOf)).toEqual(["640 KB", "2.4 MB", "18 MB", "1.3 GB", "312 KB", "1.0 MB", "0 KB", "1 KB"]);
-  expect(partsOf("public_speaking_ch01.mp3")).toEqual(["public_speaking_", "ch01.mp3"]);
-  expect(partsOf("titration-curve (1).png")).toEqual(["titration-curve", " (1).png"]);
-  expect(partsOf("a.b")).toEqual(["", "a.b"]);
-  expect(partsOf("folder name")).toEqual(["folder ", "name"]);
+  expect([2_000_000, 21_400_000, 46_340_000, 9_970_000, 99_960_000, 212_300_000].map(sizeOf)).toEqual(["2.0 MB", "21.4 MB", "46.3 MB", "10 MB", "100 MB", "212 MB"]);
+  // FilmTips and FilmConv.
+  expect(["public_speaking_ch01.mp3", "titration-curve (1).png"].map(shortOf)).toEqual(["public…ch01.mp3", "titrat… (1).png"]);
+  expect(shortOf("WWWWWWWWWWWWWW")).toBe("WWWWWWWWWWWWWW");
 });

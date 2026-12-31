@@ -14,7 +14,7 @@
     "CDLA-Permissive-2.0"
   ],
   "fontLicenses": ["OFL-1.1"],
-  "partLicenses": {},
+  "partLicenses": { "FFmpeg": "LGPL-2.1-or-later" },
   "young": {},
   "features": {
     ".devicePixelRatio": "WebKit leaves out only the zoom of a page, and this page has none.",

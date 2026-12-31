@@ -31,7 +31,8 @@ unpack vpx libvpx-1.17.0.tar.gz
 # Without an assembler, the encoder for Intel is only slower.
 target=$arch-darwin23-gcc
 [ $arch = x86_64 ] && ! which nasm > /dev/null && target=generic-gnu
-(cd $work/vpx && CC="clang -arch $arch" CXX="clang++ -arch $arch" ./configure --target=$target --prefix=$own --disable-examples --disable-tools --disable-docs --disable-unit-tests --disable-vp8 --enable-vp9 --disable-vp9-decoder --enable-vp9-highbitdepth --enable-pic --disable-debug --enable-runtime-cpu-detect --extra-cflags="-mmacosx-version-min=14.0" > log 2>&1 && make -j$jobs >> log 2>&1 && make install >> log 2>&1) || { tail -40 $work/vpx/log; exit 1 }
+# Both programs keep the line that set them up, with the folders of this computer in it. It is left out.
+(cd $work/vpx && CC="clang -arch $arch" CXX="clang++ -arch $arch" ./configure --target=$target --prefix=$own --disable-examples --disable-tools --disable-docs --disable-unit-tests --disable-vp8 --enable-vp9 --disable-vp9-decoder --enable-vp9-highbitdepth --enable-pic --disable-debug --enable-runtime-cpu-detect --extra-cflags="-mmacosx-version-min=14.0" > log 2>&1 && sed -i '' 's/cfg = ".*"/cfg = ""/' vpx_config.c && make -j$jobs >> log 2>&1 && make install >> log 2>&1) || { tail -40 $work/vpx/log; exit 1 }
 
 # A stand-in for the program pkg-config, which this computer need not have.
 cat > $work/pkg-config <<P
@@ -69,9 +70,10 @@ unpack ffmpeg ffmpeg-9.1.tar.xz
   --enable-parser=$(list aac ac3 flac gif h263 h264 hevc mjpeg mpegaudio mpeg4video mpegvideo opus png vorbis vp8 vp9) \
   --enable-bsf=$(list aac_adtstoasc extract_extradata h264_mp4toannexb hevc_mp4toannexb null vp9_superframe) \
   --enable-filter=$(list aformat anull aresample color crop format fps hflip null overlay pad palettegen paletteuse rotate scale setsar split transpose vflip) \
-  > log 2>&1 && make -j$jobs >> log 2>&1) || { tail -40 $work/ffmpeg/log $work/ffmpeg/ffbuild/config.log; exit 1 }
+  > log 2>&1 && sed -i '' 's/^#define FFMPEG_CONFIGURATION .*/#define FFMPEG_CONFIGURATION ""/' config.h && make -j$jobs >> log 2>&1) || { tail -40 $work/ffmpeg/log $work/ffmpeg/ffbuild/config.log; exit 1 }
 grep -q "License: LGPL version 2.1 or later" $work/ffmpeg/log || { echo "FFmpeg has a wrong license"; exit 1 }
 strip -x -o $out/ffmpeg $work/ffmpeg/ffmpeg
+grep -qaE "${work:t}|$HOME" $out/ffmpeg && { echo "FFmpeg names a folder of this computer"; exit 1 }
 mkdir -p $work/pdf && tar -xf $from/pdfium-mac-univ.tgz -C $work/pdf
 lipo -thin $arch -output $out/libpdfium.dylib $work/pdf/lib/libpdfium.dylib
 ls -l $out

@@ -313,6 +313,25 @@ describe.runIf(process.platform === "darwin")("File Converter", () => {
     expect((await words(".converter-show"))[0]).toMatch(/^Show in program-/);
   }, 60000);
 
+  test("the file that could not be saved is in view (CR32, ConvGone)", async () => {
+    const { drop, choose, start, results, texts, until, place, way } = await converter();
+    // The first four are done at once, and the large ones take long enough for the folder to disappear.
+    const large = png(6000, 6000);
+    await drop(put(newFolder(), Object.fromEntries(["a", "b", "c", "d", "e", "f", "g", "h"].map((name, at) => [`${name}.png`, at < 4 ? png() : large]))), 8);
+    await choose("JPG");
+    await start();
+    await until(async () => (await results()).filter(([, note]) => / [KM]?B$/.test(note)).length, 4, 20000);
+    renameSync(place, `${place} gone`);
+    await until(way, "Resume");
+    await pause(400);
+    const lost = (await results()).findIndex(([, note]) => note === "Not saved");
+    expect(lost).toBeGreaterThanOrEqual(4);
+    const row = (await texts(".converter-made .file-line"))[lost];
+    const [list] = await texts(".converter-made .file-lines-scroll");
+    expect(row.y).toBeGreaterThanOrEqual(list.y - 1);
+    expect(row.y + row.height).toBeLessThanOrEqual(list.y + list.height + 1);
+  }, 60000);
+
   test("a full disk pauses the work, and it goes on as soon as there is space (CR29, CR32)", async () => {
     const { program, drop, choose, start, over, words, until, results } = await converter();
     const from = newFolder();

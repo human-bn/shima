@@ -10,11 +10,15 @@ archs=($1)
 work=$(mktemp -d)
 trap "rm -rf $work" EXIT
 mkdir -p $out
+# The compiler writes the places of all code into the program, as in tools/tauri.mjs.
+flags=(--remap-path-prefix=${here:h}=. --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=rust)
+export CARGO_ENCODED_RUSTFLAGS=${(pj:\x1f:)flags}
 for arch in $archs; do
   $here/converter.sh $arch $work/$arch
   target=${arch/arm64/aarch64}-apple-darwin
   (cd $here/../src-tauri && cargo build -p converter --features program --release --locked --target $target)
   cp $here/../src-tauri/target/$target/release/converter $work/$arch
+  grep -qaE "$HOME" $work/$arch/converter && { echo "The converter names a folder of this computer"; exit 1 }
 done
 for part in converter ffmpeg libpdfium.dylib; do
   lipo -create $work/*/$part -output $out/$part

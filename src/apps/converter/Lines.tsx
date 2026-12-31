@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Scrollbar, type Total } from "../../parts";
 
 interface Props {
@@ -7,17 +7,22 @@ interface Props {
   follows?: number | undefined;
 }
 
+/** The width of the list. It is 0 as long as nobody sees the list. */
+export const Room = createContext(0);
+
 /** A list with its own bar. While there is more below, its end fades out. */
 export function Lines({ children, follows }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const inside = useRef<HTMLDivElement>(null);
   const [total, setTotal] = useState<Total | null>(null);
   const [below, setBelow] = useState(false);
+  const [room, setRoom] = useState(0);
   useEffect(() => {
     const [part, all] = [scroller.current, inside.current];
     if (!part || !all) return;
     const see = () => {
-      const { scrollTop, scrollHeight, clientHeight } = part;
+      const { scrollTop, scrollHeight, clientHeight, clientWidth } = part;
+      setRoom(clientWidth);
       setTotal(scrollHeight > clientHeight ? { top: scrollTop / scrollHeight, share: clientHeight / scrollHeight } : null);
       setBelow(scrollHeight - scrollTop - clientHeight > 1);
     };
@@ -31,13 +36,22 @@ export function Lines({ children, follows }: Props) {
     };
   }, []);
   useLayoutEffect(() => {
-    if (follows === undefined) return;
-    inside.current?.querySelector(`[data-item="${follows}"]`)?.scrollIntoView({ block: "nearest" });
+    const [part, all] = [scroller.current, inside.current];
+    if (follows === undefined || !part || !all) return;
+    const show = () => all.querySelector(`[data-item="${follows}"]`)?.scrollIntoView({ block: "nearest" });
+    show();
+    // A message below makes the list shorter, and new rows make it longer.
+    const size = new ResizeObserver(show);
+    size.observe(part);
+    size.observe(all);
+    return () => size.disconnect();
   }, [follows]);
   return (
     <div className="file-lines">
       <div ref={scroller} className="file-lines-scroll" data-below={below}>
-        <div ref={inside}>{children}</div>
+        <div ref={inside}>
+          <Room value={room}>{children}</Room>
+        </div>
       </div>
       {total && <Scrollbar {...total} scroller={scroller} />}
     </div>

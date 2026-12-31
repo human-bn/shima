@@ -145,14 +145,13 @@ export function sizeOf(bytes: number) {
     value /= 1000;
     at += 1;
   }
-  const digits = at > 0 && value < 9.95 ? value.toFixed(1) : String(Math.max(bytes ? 1 : 0, Math.round(value)));
-  return `${digits} ${units[at]}`;
+  if (at === 0) return `${Math.max(bytes ? 1 : 0, Math.round(value))} ${units[at]}`;
+  if (value < 9.95) return `${value.toFixed(1)} ${units[at]}`;
+  return `${value < 100 ? Math.round(value * 10) / 10 : Math.round(value)} ${units[at]}`;
 }
 
-/** A long name is shortened in its middle, so that its number and its type stay readable. */
-export function partsOf(name: string): [string, string] {
-  const dot = name.lastIndexOf(".");
-  const stem = dot > 0 ? dot : name.length;
-  const cut = Math.max(0, stem - 4);
-  return [name.slice(0, cut), name.slice(cut)];
+/** A name that is too long keeps its beginning, its number and its type. */
+export function shortOf(name: string) {
+  const signs = [...name];
+  return signs.length > 14 ? `${signs.slice(0, 6).join("")}…${signs.slice(-8).join("")}` : name;
 }

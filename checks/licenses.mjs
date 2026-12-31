@@ -62,7 +62,7 @@ function rustPackages(target) {
   const data = JSON.parse(
     execFileSync(
       "cargo",
-      ["metadata", "--locked", "--format-version", "1", "--filter-platform", target],
+      ["metadata", "--locked", "--features", "converter/program", "--format-version", "1", "--filter-platform", target],
       { cwd: join(root, "src-tauri"), maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] },
     ),
   );

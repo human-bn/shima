@@ -188,5 +188,190 @@
       "vendor/fonts/STIXTwoText-Regular.woff2": "da033e052e1bf738282547db5b72749cbf7eb8eb49561ea0b8862376067b627c",
       "vendor/fonts/licenses/stix-two-text.txt": "bec17cee6412788db45fd2644b301afbc99cc5d372ddd3345dc4a7bfdefb9f04"
     }
+  },
+  {
+    "name": "FFmpeg",
+    "version": "9.1",
+    "commit": "74e4393595cf2b5857f0da925c4e0dd74ea306e5",
+    "kind": "code",
+    "license": "LGPL-2.1-or-later",
+    "source": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",
+    "checksums": {
+      "vendor/converter/ffmpeg-9.1.tar.xz": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
+    }
+  },
+  {
+    "name": "libogg",
+    "version": "1.3.6",
+    "commit": "be05b13e98b048f0b5a0f5fa8ce514d56db5f822",
+    "kind": "code",
+    "license": "BSD-3-Clause",
+    "source": "https://github.com/xiph/ogg",
+    "checksums": {
+      "vendor/converter/libogg-1.3.6.tar.xz": "5c8253428e181840cd20d41f3ca16557a9cc04bad4a3d04cce84808677fa1061"
+    }
+  },
+  {
+    "name": "libvorbis",
+    "version": "1.3.7",
+    "commit": "0657aee69dec8508a0011f47f3b69d7538e9d262",
+    "kind": "code",
+    "license": "BSD-3-Clause",
+    "source": "https://github.com/xiph/vorbis",
+    "checksums": {
+      "vendor/converter/libvorbis-1.3.7.tar.xz": "b33cc4934322bcbf6efcbacf49e3ca01aadbea4114ec9589d1b1e9d20f72954b"
+    }
+  },
+  {
+    "name": "libvpx",
+    "version": "1.17.0",
+    "commit": "6df3ec34557879fff673706f4a1d9fbd0f3a6f0e",
+    "kind": "code",
+    "license": "BSD-3-Clause",
+    "source": "https://github.com/webmproject/libvpx",
+    "checksums": {
+      "vendor/converter/libvpx-1.17.0.tar.gz": "1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a"
+    }
+  },
+  {
+    "name": "libwebp",
+    "version": "1.6.0",
+    "commit": "4fa21912338357f89e4fd51cf2368325b59e9bd9",
+    "kind": "code",
+    "license": "BSD-3-Clause",
+    "source": "https://github.com/webmproject/libwebp",
+    "checksums": {
+      "vendor/converter/libwebp-1.6.0.tar.gz": "93a852c2b3efafee3723efd4636de855b46f9fe1efddd607e1f42f60fc8f2136"
+    }
+  },
+  {
+    "name": "PDFium",
+    "version": "chromium/8230",
+    "commit": "2be387ab2df44893ceeafda0a692c20c48bad941",
+    "kind": "code",
+    "license": "BSD-3-Clause AND Apache-2.0",
+    "source": "https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8230",
+    "checksums": {
+      "vendor/converter/pdfium-mac-univ.tgz": "e22a14f8bc8e4f735d1884f003d080da5bb61a1af7d23b6a899f9951a6a8dec0"
+    }
+  },
+  {
+    "name": "Abseil (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "Apache-2.0",
+    "source": "https://github.com/abseil/abseil-cpp"
+  },
+  {
+    "name": "Anti-Grain Geometry 2.3 (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "LicenseRef-AGG-2.3",
+    "source": "https://agg.sourceforge.net"
+  },
+  {
+    "name": "Brotli (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "MIT",
+    "source": "https://github.com/google/brotli"
+  },
+  {
+    "name": "Dragonbox (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "BSL-1.0",
+    "source": "https://github.com/jk-jeon/dragonbox"
+  },
+  {
+    "name": "fast_float (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "MIT",
+    "source": "https://github.com/fastfloat/fast_float"
+  },
+  {
+    "name": "FreeType (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "FTL",
+    "source": "https://freetype.org"
+  },
+  {
+    "name": "HarfBuzz (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "MIT-Modern-Variant",
+    "source": "https://github.com/harfbuzz/harfbuzz"
+  },
+  {
+    "name": "Highway (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "Apache-2.0",
+    "source": "https://github.com/google/highway"
+  },
+  {
+    "name": "ICU (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "Unicode-3.0",
+    "source": "https://github.com/unicode-org/icu"
+  },
+  {
+    "name": "Little CMS (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "MIT",
+    "source": "https://github.com/mm2/Little-CMS"
+  },
+  {
+    "name": "libjpeg-turbo (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "IJG AND BSD-3-Clause AND Zlib",
+    "source": "https://github.com/libjpeg-turbo/libjpeg-turbo"
+  },
+  {
+    "name": "OpenJPEG (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "BSD-2-Clause",
+    "source": "https://github.com/uclouvain/openjpeg"
+  },
+  {
+    "name": "libyuv (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "BSD-3-Clause",
+    "source": "https://chromium.googlesource.com/libyuv/libyuv"
+  },
+  {
+    "name": "LLVM libc (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "Apache-2.0 WITH LLVM-exception",
+    "source": "https://github.com/llvm/llvm-project"
+  },
+  {
+    "name": "Rust standard library (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "MIT OR Apache-2.0",
+    "source": "https://github.com/rust-lang/rust"
+  },
+  {
+    "name": "simdutf (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "MIT",
+    "source": "https://github.com/simdutf/simdutf"
+  },
+  {
+    "name": "zlib (in PDFium)",
+    "version": "as in chromium/8230",
+    "kind": "code",
+    "license": "Zlib",
+    "source": "https://zlib.net"
   }
 ]
