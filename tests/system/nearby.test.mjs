@@ -187,12 +187,13 @@ test("for a model that reads only text, nothing can be selected or sent with a p
 
 test("a closed program is named, and everything is off until it answers again, but not without internet (JR26, J18)", async () => {
   const server = await ollama();
-  const { back, use, words, until, reply, rows } = await here({ server });
+  const { back, use, words, texts, until, reply, rows } = await here({ server });
   await until(rows, names);
   await back();
   const isOff = async () => (await use({ look: "parts", of: '.message-box[data-off="true"]' }))[0].length;
+  const light = async () => (await texts(".message-box"))[0].opacity;
   await use({ online: false }, { wait: 100 });
-  expect(await isOff()).toBe(0);
+  expect([await isOff(), await light()]).toEqual([0, "1"]);
   await use({ click: box }, { value: "One", into: box }, { press: "Enter" });
   await reply();
   await use({ online: true });
@@ -200,6 +201,7 @@ test("a closed program is named, and everything is off until it answers again, b
   await use({ click: box }, { value: "Two", into: box }, { press: "Enter" });
   await until(async () => [(await words(".failed-text")).at(-1), (await words(".failed-button")).at(-1)], ["Local model not running", "Retry"]);
   await until(isOff, 1);
+  await until(light, "0.4");
   expect(await words(".model .fade-holder > span:last-child")).toEqual([qwen]);
   await server.start();
   await until(isOff, 0, 6000);
