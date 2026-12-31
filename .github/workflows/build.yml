@@ -62,7 +62,7 @@ jobs:
         working-directory: src-tauri
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
         working-directory: src-tauri
-      - run: cargo test --locked --workspace --all-features
+      - run: cargo test --locked --workspace --all-features -- --show-output
         working-directory: src-tauri
       - run: npm run tauri build -- --target ${{ matrix.target }} --no-bundle --features test-entrance
       - run: mkdir -p out/test out/public && cp "$OUT/${{ matrix.file }}" out/test/
