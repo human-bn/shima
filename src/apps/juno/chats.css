@@ -129,7 +129,7 @@
   justify-content: flex-start;
   min-width: 0;
   height: 100%;
-  padding: 0 0 0 var(--space-2);
+  padding: 0 var(--space-1) 0 var(--space-2);
   border-radius: var(--compact-corner);
 
   > span {
@@ -263,4 +263,20 @@
   border-radius: 50%;
   background: var(--secondary);
   vertical-align: middle;
+}
+
+.said-waits {
+  margin-bottom: var(--space-1);
+}
+
+.juno-bar .icon-button .icon {
+  display: block;
+}
+
+.juno-bar[data-temporary="true"] .icon-button:last-child {
+  color: var(--text-color);
+}
+
+.said:has(> .waits:only-child):not(:last-child) {
+  margin-bottom: calc(var(--said-gap) + var(--space-3) + var(--dot) - var(--line));
 }
