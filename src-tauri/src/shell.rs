@@ -260,20 +260,31 @@ fn tell(app: &AppHandle) {
     on_main(app, system::switch_off);
 }
 
-/// macOS tells nobody that the user has given the permission.
+/// macOS tells nobody that the user has given the permission or taken it away.
 #[cfg(target_os = "macos")]
-fn wait_for_permission(app: &AppHandle) {
+fn watch_permission(app: &AppHandle) {
     static ONE: AtomicBool = AtomicBool::new(false);
-    if system::recording(app) == "allowed" || ONE.swap(true, Ordering::AcqRel) {
+    let mut told = system::recording(app);
+    if ONE.swap(true, Ordering::AcqRel) {
         return;
     }
     let app = app.clone();
     spawn(move || {
-        while app.state::<Program>().is_open() && system::recording(&app) != "allowed" {
-            sleep(Duration::from_millis(LOOK.times.permission.into()));
+        loop {
+            while app.state::<Program>().is_open() {
+                sleep(Duration::from_millis(LOOK.times.permission.into()));
+                let now = system::recording(&app);
+                if now != told {
+                    told = now;
+                    on_main(&app, tell);
+                }
+            }
+            ONE.store(false, Ordering::Release);
+            // The program can have been opened again at this very moment.
+            if !app.state::<Program>().is_open() || ONE.swap(true, Ordering::AcqRel) {
+                return;
+            }
         }
-        ONE.store(false, Ordering::Release);
-        on_main(&app, tell);
     });
 }
 
@@ -339,9 +350,9 @@ fn enter(app: &AppHandle, target: Option<Target>) {
     program.open.store(true, Ordering::Release);
     let began = epoch();
     system::show(app, first);
-    tell(app);
     #[cfg(target_os = "macos")]
-    wait_for_permission(app);
+    watch_permission(app);
+    tell(app);
     program.send(Order::Show {
         run,
         began,

@@ -26,6 +26,8 @@ export async function begin({ answer, folder = newFolder(), given = [], settings
   for (const name of given) expect(await program.ask({ do: "key", provider: name, key: keys[name] })).toEqual({ failure: null });
   server.requests.length = 0;
   await open();
+  // Until the page knows its model, the selector is dimmed and nothing can be asked.
+  if (given.length) await use({ until: ".model:not([disabled])" });
   const tab = () => one.settings("Juno");
   const rows = async () => (await words(".key-row .setting-name")).map((name, at) => [name, at]);
   const ends = () => words(".key-end");

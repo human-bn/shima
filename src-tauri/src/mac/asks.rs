@@ -35,6 +35,8 @@ struct Watch {
     until: Option<Instant>,
     /// System Settings, if a question has led there.
     led: Option<i32>,
+    /// Questions that stood there before. They have nothing to do with the program.
+    old: Vec<isize>,
     is_running: bool,
 }
 
@@ -42,6 +44,7 @@ static WATCH: Mutex<Watch> = Mutex::new(Watch {
     work: 0,
     until: None,
     led: None,
+    old: Vec::new(),
     is_running: false,
 });
 
@@ -87,19 +90,31 @@ pub fn is_settings(process: i32) -> bool {
     })
 }
 
-/// The front window of the first process that fits.
-fn window_of(fits: impl Fn(i32) -> bool) -> Option<isize> {
-    let all = CGWindowListCopyWindowInfo(CGWindowListOption::OptionOnScreenOnly, 0)?;
+/// The windows of all processes that fit, the front one first.
+fn windows_of(fits: impl Fn(i32) -> bool) -> Vec<isize> {
+    let all = CGWindowListCopyWindowInfo(CGWindowListOption::OptionOnScreenOnly, 0);
+    let Some(all) = all else {
+        return Vec::new();
+    };
     let all: CFRetained<CFArray<CFDictionary<CFString, CFType>>> =
         unsafe { CFRetained::cast_unchecked(all) };
-    all.iter().find_map(|window| {
-        let number = |name: &CFString| window.get(name)?.downcast_ref::<CFNumber>()?.as_i64();
-        let (owner, own) = unsafe { (kCGWindowOwnerPID, kCGWindowNumber) };
-        if !fits(number(owner)? as i32) {
-            return None;
-        }
-        Some(number(own)? as isize)
-    })
+    all.iter()
+        .filter_map(|window| {
+            let number = |name: &CFString| window.get(name)?.downcast_ref::<CFNumber>()?.as_i64();
+            let (owner, own) = unsafe { (kCGWindowOwnerPID, kCGWindowNumber) };
+            if !fits(number(owner)? as i32) {
+                return None;
+            }
+            Some(number(own)? as isize)
+        })
+        .collect()
+}
+
+/// The window in which macOS asks about the work of the program.
+fn question() -> Option<isize> {
+    let all = windows_of(is_asking);
+    let old = &held().old;
+    all.into_iter().find(|window| !old.contains(window))
 }
 
 type Work = Box<dyn FnOnce() + Send>;
@@ -125,7 +140,7 @@ fn look() {
         let led = held().led;
         thread::sleep(if led.is_some() { SLOW } else { STEP });
         if let Some(settings) = led {
-            if window_of(|process| process == settings).is_none() {
+            if windows_of(|process| process == settings).is_empty() {
                 on_panel(move |panel| panel.left(settings));
                 held().led = None;
             }
@@ -136,7 +151,7 @@ fn look() {
                 return;
             }
         }
-        let asked = window_of(is_asking);
+        let asked = question();
         if let Some(window) = asked {
             on_panel(move |panel| panel.stand_behind(window));
         } else if was_asked {
@@ -154,6 +169,7 @@ pub fn lead(settings: Option<i32>) {
 
 fn watch(mut watch: MutexGuard<Watch>) {
     if !watch.is_running {
+        watch.old = windows_of(is_asking);
         let thread = thread::Builder::new().name("asks".into());
         watch.is_running = thread.spawn(look).is_ok();
     }
@@ -195,7 +211,7 @@ fn wait_like_macos() {
     }
     let begin = Instant::now();
     for wanted in [true, false] {
-        while window_of(is_asking).is_some() != wanted && begin.elapsed() < LATE * 5 {
+        while question().is_some() != wanted && begin.elapsed() < LATE * 5 {
             thread::sleep(STEP);
         }
     }

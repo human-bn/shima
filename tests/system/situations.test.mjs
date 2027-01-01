@@ -27,7 +27,12 @@ const answers = async (one) => (await one.use({ look: "rows" }))[0].map(({ answe
 const works = async (one) => {
   await toMath(one);
   await one.use({ press: "Enter" }, { type: "6*7" });
-  await one.until(async () => (await answers(one)).at(-1), "= 42");
+  // If this ever fails, the state of the rows tells why.
+  const end = async () => {
+    const [rows] = await one.use({ look: "rows" });
+    return { answer: rows.at(-1).answer, drawn: rows.length, used: rows.findLastIndex(({ active }) => active) + 1 };
+  };
+  await expect.poll(async () => { const { answer, drawn, used } = await end(); return answer === "= 42" && used === drawn ? "= 42 in the last row" : { answer, drawn, used }; }, { timeout: 5000 }).toBe("= 42 in the last row");
   await one.close();
 };
 const saved = (name, content) => {

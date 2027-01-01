@@ -22,10 +22,13 @@ describe.runIf(onMac)("the row of modes (SR13, JR1, JR66)", () => {
   test("recovers at once if the permission is given while the program is open", async () => {
     const { program, use, until } = await begin({ given: ["claude"], settings: { TEST_ALLOWED: undefined } });
     await until(() => modes(use), 3);
+    // Other news for the page must not carry the change along.
+    await pause(2000);
     await until(() => extras(program), off);
     await program.ask({ do: "allow", on: true });
     await until(() => modes(use), 0, 3000);
     await until(() => extras(program), 1, 1000);
+    await pause(2000);
     await program.ask({ do: "allow", on: false });
     await until(() => modes(use), 3, 3000);
     await until(() => extras(program), off, 1000);
@@ -98,6 +101,20 @@ describe.runIf(onMac)("a window in which macOS asks (A38)", () => {
       await prompt.quit();
       await expect.poll(() => inFront(program)).toBe(true);
     }, 60000);
+
+  test("that already stood there has nothing to do with the program, and does not hold it back", async () => {
+    const old = await other(agent, false);
+    const { program } = await begin({ given: ["claude"], settings: { ...played, TEST_ALLOWED: undefined } });
+    await program.ask({ do: "question" });
+    await program.ask({ do: "secret" });
+    await pause(1000);
+    expect(await inFront(program)).toBe(true);
+    const prompt = await other(agent, false);
+    await expect.poll(() => inFront(program)).toBe(false);
+    await prompt.quit();
+    await expect.poll(() => inFront(program)).toBe(true);
+    await old.quit();
+  }, 60000);
 
   test("leads to System Settings, and the program stays behind until another program is used", async () => {
     const one = await begin({ given: ["claude"], settings: { ...played, TEST_ALLOWED: undefined } });
