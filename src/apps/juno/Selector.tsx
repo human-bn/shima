@@ -8,9 +8,10 @@ import { nameOfProvider } from "../../providers";
 import { changeSetting, chooseLocal, setFloating } from "../../system/bridge";
 import texts from "../../texts.json";
 import { type Answerer, type Chosen, choose, nameOf, search } from "./choosing";
+import { useResting } from "./resting";
 
 const { chat, values } = texts;
-const { sizes } = look;
+const { sizes, times } = look;
 const efforts = ["low", "medium", "high"] as const;
 
 interface Props {
@@ -95,6 +96,8 @@ function Menu({ open, button, offers, here, answers, effort, onDone }: Shown) {
     return () => setFloating(null);
   }, [open, part, place]);
 
+  const rows = useResting(beside, part, setPart, times["rest-on-row"]);
+
   const { provider: by = null, model: own = null } = answers ?? {};
   const found = text.trim() && !here ? search(offers, text) : null;
   const take = (provider: Provider, model: string | null) => {
@@ -133,7 +136,7 @@ function Menu({ open, button, offers, here, answers, effort, onDone }: Shown) {
             />
           </label>
         </div>
-        <div className="selector-list" style={{ height }}>
+        <div className="selector-list" style={{ height }} onPointerMove={rows.move} onPointerLeave={rows.leave}>
           {here ? (
             <Long>
               {here
@@ -162,12 +165,12 @@ function Menu({ open, button, offers, here, answers, effort, onDone }: Shown) {
           ) : (
             <>
               {offers.map(({ provider }) => (
-                <Way key={provider} name={nameOfProvider(provider)} open={part === provider} onOpen={() => setPart(part === provider ? null : provider)}>
+                <Way key={provider} id={provider} name={nameOfProvider(provider)} open={part === provider} onOpen={() => rows.press(provider)}>
                   {answers && by === provider ? (own === null ? chat.auto : answers.is.name) : null}
                 </Way>
               ))}
               <div className="selector-line" aria-hidden="true" />
-              <Way name={values.effort} open={part === "effort"} off={!levels} onOpen={() => setPart(part === "effort" ? null : "effort")}>
+              <Way id="effort" name={values.effort} open={part === "effort"} off={!levels} onOpen={() => rows.press("effort")}>
                 {levels ? (values as Record<string, string>)[effort] : null}
               </Way>
             </>
@@ -202,9 +205,9 @@ function Menu({ open, button, offers, here, answers, effort, onDone }: Shown) {
   );
 }
 
-function Way({ name, open, off = false, onOpen, children }: { name: string; open: boolean; off?: boolean; onOpen: () => void; children: ReactNode }) {
+function Way({ id, name, open, off = false, onOpen, children }: { id: Part; name: string; open: boolean; off?: boolean; onOpen: () => void; children: ReactNode }) {
   return (
-    <button type="button" className="part item selector-way" role="option" aria-haspopup="listbox" aria-expanded={open} aria-selected={false} disabled={off} onClick={onOpen}>
+    <button type="button" className="part item selector-way" data-way={id} role="option" aria-haspopup="listbox" aria-expanded={open} aria-selected={false} disabled={off} onClick={onOpen}>
       <span className="text">{name}</span>
       {children && <span className="detail">{children}</span>}
       <Icon name="right" />

@@ -33,6 +33,13 @@ impl Area {
         self.y + self.height
     }
 
+    fn meets(&self, other: &Self) -> bool {
+        self.x < other.right()
+            && self.right() > other.x
+            && self.y < other.bottom()
+            && self.bottom() > other.y
+    }
+
     fn holds_rounded(&self, corner: f64, x: f64, y: f64) -> bool {
         let across = (self.x + corner - x)
             .max(x - (self.right() - corner))
@@ -112,6 +119,14 @@ pub struct Layout {
 }
 
 impl Layout {
+    /// The parts of the program on the display while this view is shown.
+    pub fn parts(&self, view: &str) -> Vec<Area> {
+        let parts = self.views.get(view).into_iter();
+        let parts = parts.flat_map(|parts| [Some(self.row), Some(parts.window), parts.extras]);
+        let moved = |one: Area| one.moved(self.canvas.x, self.canvas.y);
+        parts.flatten().map(moved).collect()
+    }
+
     /// What the program covers on the display while this view is shown.
     pub fn covers(&self, view: &str) -> Option<Area> {
         let parts = self.views.get(view)?;
@@ -123,15 +138,42 @@ impl Layout {
     }
 }
 
+/// Where a hint stands beside the pointer: to its lower right, and on the other side where the display ends or
+/// the program begins. Near an end of the display, it can also slide along it. Without room, it stands nowhere.
+/// `by` is its distance, and `space` what stays free at the ends of the display.
+pub fn beside_pointer(
+    (x, y): (f64, f64),
+    by: (f64, f64),
+    (width, height): (f64, f64),
+    space: f64,
+    display: Area,
+    covered: &[Area],
+) -> Option<Area> {
+    let (left, up) = (x - by.0 - width, y - by.1 - height);
+    let (right, down) = (x + by.0, y + by.1);
+    let sides = [(right, down), (left, down), (right, up), (left, up)];
+    let inside = |(x, y): (f64, f64)| {
+        let most = |end: f64, size: f64, begin: f64| (end - space - size).max(begin + space);
+        (
+            x.clamp(display.x + space, most(display.right(), width, display.x)),
+            y.clamp(display.y + space, most(display.bottom(), height, display.y)),
+        )
+    };
+    let free = |(x, y): (f64, f64)| {
+        let one = Area::new(x, y, width, height);
+        covered.iter().all(|other| !one.meets(other)).then_some(one)
+    };
+    let pointer = Area::new(x, y, 1.0, 1.0);
+    let whole = sides.into_iter().filter(|side| inside(*side) == *side);
+    whole.filter_map(free).next().or_else(|| {
+        let slid = sides.into_iter().map(inside).filter_map(free);
+        slid.into_iter().find(|one| !one.meets(&pointer))
+    })
+}
+
 /// The largest free part of a display beside the program. Without the program, all of it is free.
 pub fn free(display: Area, covered: Option<Area>) -> Area {
-    let touches = |one: &Area| {
-        one.x < display.right()
-            && one.right() > display.x
-            && one.y < display.bottom()
-            && one.bottom() > display.y
-    };
-    let Some(own) = covered.filter(touches) else {
+    let Some(own) = covered.filter(|one| one.meets(&display)) else {
         return display;
     };
     let (left, top) = (own.x - display.x, own.y - display.y);
@@ -456,6 +498,36 @@ mod tests {
         let back = |place: Area| place.moved(layout.canvas.x, layout.canvas.y);
         let parts = layout.views[name];
         (back(layout.row), back(parts.window), parts.extras.map(back))
+    }
+
+    #[test]
+    fn a_hint_beside_the_pointer_never_touches_the_program() {
+        let display = Area::new(0.0, 0.0, 1440.0, 900.0);
+        let window = Area::new(900.0, 100.0, 420.0, 500.0);
+        let at =
+            |x, y| beside_pointer((x, y), (16.0, 18.0), (100.0, 26.0), 8.0, display, &[window]);
+        assert_eq!(at(300.0, 300.0), Some(Area::new(316.0, 318.0, 100.0, 26.0)));
+        // It would end inside of the window, so it stands on the other side of the pointer.
+        assert_eq!(at(784.0, 300.0), Some(Area::new(800.0, 318.0, 100.0, 26.0)));
+        assert_eq!(at(785.0, 300.0), Some(Area::new(669.0, 318.0, 100.0, 26.0)));
+        assert_eq!(
+            at(1430.0, 890.0),
+            Some(Area::new(1314.0, 846.0, 100.0, 26.0))
+        );
+        // Beside the window, there is only a strip, in which the hint slides.
+        assert_eq!(
+            at(1330.0, 300.0),
+            Some(Area::new(1332.0, 318.0, 100.0, 26.0))
+        );
+        for x in 0..144 {
+            for y in 0..90 {
+                let point = (f64::from(x) * 10.0, f64::from(y) * 10.0);
+                if let Some(hint) = at(point.0, point.1) {
+                    assert!(!hint.meets(&window), "{point:?}");
+                    assert!(hint.x >= 8.0 && hint.right() <= 1432.0, "{point:?}");
+                }
+            }
+        }
     }
 
     #[test]

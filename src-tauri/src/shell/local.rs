@@ -182,7 +182,29 @@ fn with_abilities(server: &str, list: &[u8]) -> Option<Vec<Model>> {
     Some(models.collect())
 }
 
+/// An address of another computer. macOS asks the user once whether the program may reach it.
+fn is_elsewhere(address: &str) -> bool {
+    Url::parse(address).is_ok_and(|url| {
+        let host = url.host_str().unwrap_or_default();
+        let number = host.trim_matches(['[', ']']).parse::<IpAddr>();
+        host != "localhost" && number.map_or(true, |one| !one.is_loopback())
+    })
+}
+
+/// The window of this question appears by itself while the program already looks.
+fn expect_question(places: &[(Name, String)]) {
+    static KNOWN: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    for (_, address) in places {
+        if is_elsewhere(address) && !known.contains(address) {
+            known.push(address.clone());
+            system::soon_asked();
+        }
+    }
+}
+
 fn look_at(places: Vec<(Name, String)>) -> Vec<Option<Vec<Found>>> {
+    expect_question(&places);
     let looks = places
         .into_iter()
         .map(|(name, server)| thread::spawn(move || list(name, &server)));
@@ -431,6 +453,24 @@ pub fn is_source(app: &AppHandle) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn macos_asks_only_about_other_computers() {
+        for here in [
+            "http://127.0.0.1:11434",
+            "http://localhost:1234",
+            "http://[::1]:11434",
+        ] {
+            assert!(!is_elsewhere(here), "{here}");
+        }
+        for there in [
+            "http://192.168.1.20:11434",
+            "http://desk.local:1234",
+            "http://[fd00::1]:11434",
+        ] {
+            assert!(is_elsewhere(there), "{there}");
+        }
+    }
 
     #[test]
     fn without_encryption_only_the_own_network_is_allowed_jr63() {

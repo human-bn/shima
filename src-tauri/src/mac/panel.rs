@@ -22,7 +22,7 @@ use objc2_quartz_core::CATransaction;
 use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
 
 use super::{
-    layer, memory,
+    asks, layer, memory,
     motion::{Clock, curve},
     screens,
     sheet::Sheet,
@@ -42,6 +42,8 @@ enum Behind {
     /// The program of the link has not come forward yet.
     Any,
     Of(i32),
+    /// The window in which macOS asks the user.
+    Asked(isize),
 }
 
 define_class!(
@@ -301,8 +303,14 @@ impl Panel {
 
     /// Dims the row above the window as long as it cannot be used.
     pub fn switch_off(&self, off: bool) {
-        if self.stage.switch_off(off) {
-            self.drawn.set(None);
+        let layout = self.layout.borrow();
+        if let (true, Some(layout)) = (self.stage.switch_off(off), &*layout) {
+            let clock = Clock {
+                begin: self.stage.now(),
+                time: times().small,
+            };
+            let seen = layout.views[&*self.view.borrow()].extras.is_some();
+            self.stage.draw_extras(seen, Some(clock));
         }
     }
 
@@ -357,8 +365,41 @@ impl Panel {
         self.front.setLevel(NSNormalWindowLevel);
     }
 
-    /// As soon as another program than that of the link is used, the program stands above all again.
+    /// macOS asks. Its window belongs in front of the program, until the user has answered.
+    pub fn stand_behind(&self, window: isize) {
+        if self.behind.get() == Behind::Asked(window) || !self.front.isVisible() {
+            return;
+        }
+        self.step_behind();
+        self.behind.set(Behind::Asked(window));
+        self.front
+            .orderWindow_relativeTo(NSWindowOrderingMode::Below, window);
+        self.back
+            .orderWindow_relativeTo(NSWindowOrderingMode::Below, self.front.windowNumber());
+    }
+
+    /// System Settings have no window any more.
+    pub fn left(&self, settings: i32) {
+        if self.behind.get() == Behind::Of(settings) {
+            self.step_forward();
+        }
+    }
+
+    pub fn answered(&self) {
+        if matches!(self.behind.get(), Behind::Asked(_)) {
+            self.step_forward();
+        }
+    }
+
+    /// As soon as another program than that of the link is used, the program stands above all again. A
+    /// question of macOS can lead to System Settings, which then count like a link.
     pub fn used_elsewhere(&self, process: i32) {
+        if asks::is_recent() && asks::is_settings(process) {
+            self.step_behind();
+            self.behind.set(Behind::Of(process));
+            asks::lead(Some(process));
+            return;
+        }
         match self.behind.get() {
             Behind::Any => self.behind.set(Behind::Of(process)),
             Behind::Of(one) if one != process => self.step_forward(),
@@ -368,6 +409,7 @@ impl Panel {
 
     fn step_forward(&self) {
         if self.behind.replace(Behind::Nobody) != Behind::Nobody {
+            asks::lead(None);
             self.back.setLevel(self.level.get());
             self.front.setLevel(self.level.get());
         }
@@ -773,6 +815,15 @@ impl Panel {
         !self.watchers.borrow().is_empty() && !self.front.ignoresMouseEvents()
     }
 
+    /// The parts of the open program on its display.
+    pub fn parts(&self) -> Vec<Area> {
+        let layout = self.layout.borrow();
+        let seen = layout
+            .as_ref()
+            .filter(|_| self.program.get() && !self.gone.get());
+        seen.map_or_else(Vec::new, |layout| layout.parts(&self.view.borrow()))
+    }
+
     /// What the open program covers on its display.
     pub fn covers(&self) -> Option<Area> {
         if !self.program.get() || self.gone.get() {
@@ -787,6 +838,11 @@ impl Panel {
             self.front.isVisible() && !self.settling.get(),
             self.front.isKeyWindow(),
         )
+    }
+
+    #[cfg(feature = "test-entrance")]
+    pub fn extras(&self) -> f64 {
+        self.stage.extras()
     }
 
     #[cfg(feature = "test-entrance")]

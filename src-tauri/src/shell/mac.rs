@@ -12,6 +12,7 @@ use super::{
 use crate::{
     look::LOOK,
     mac::{
+        asks,
         capture::{self, Refusal},
         icon,
         layer::{self, Choice, Event, Look},
@@ -29,6 +30,10 @@ pub use memory::{display_sleeps, seconds_without_input};
 pub use wishes::{boot, version};
 
 pub fn build(app: &App, window: &WebviewWindow, accent: Accent) -> tauri::Result<()> {
+    let handle = app.handle().clone();
+    asks::begin(move |work| {
+        let _ = handle.run_on_main_thread(work);
+    });
     let handle = app.handle().clone();
     window.with_webview(move |page| unsafe {
         panel::build(
@@ -276,10 +281,10 @@ pub fn login(_: &AppHandle, on: bool) {
     crate::mac::login::set(on);
 }
 
-/// The ways to select work only after the setup of Juno.
+/// The ways to select work only after the setup of Juno, with the permission, and for a model that sees.
 pub fn switch_off(app: &AppHandle) {
     let is_blind = app.state::<super::Program>().blind.load(Ordering::Acquire);
-    let off = is_blind || super::setup(app)["step"] != "done";
+    let off = is_blind || recording(app) != "allowed" || super::setup(app)["step"] != "done";
     panel::with(|panel| panel.switch_off(off));
 }
 
@@ -298,7 +303,13 @@ pub fn service(identifier: &str) -> String {
     }
 }
 
+/// The program has begun something that macOS can ask the user about.
+pub fn soon_asked() {
+    asks::soon();
+}
+
 pub fn ask_for_recording(_: &AppHandle) {
+    asks::soon();
     #[cfg(not(feature = "test-entrance"))]
     recording::ask();
 }

@@ -11,6 +11,11 @@ unsafe extern "C" {
 /// macOS can take the permission away while the program runs, and tells it only when a picture fails.
 static TAKEN_AWAY: AtomicBool = AtomicBool::new(false);
 
+/// The answer of the system depends on the program that starts a test, so a test gives its own.
+#[cfg(feature = "test-entrance")]
+pub static TRIAL: std::sync::LazyLock<AtomicBool> =
+    std::sync::LazyLock::new(|| AtomicBool::new(std::env::var_os("TEST_ALLOWED").is_some()));
+
 pub fn take_away() {
     TAKEN_AWAY.store(true, Ordering::Release);
 }
@@ -20,9 +25,8 @@ pub fn is_allowed() -> bool {
 }
 
 fn was_given() -> bool {
-    // The answer of the system depends on the program that starts a test.
     #[cfg(feature = "test-entrance")]
-    return std::env::var_os("TEST_ALLOWED").is_some();
+    return TRIAL.load(Ordering::Acquire);
     #[cfg(not(feature = "test-entrance"))]
     unsafe {
         CGPreflightScreenCaptureAccess()
@@ -51,6 +55,8 @@ pub fn ask() {
                 return;
             }
         }
+        super::asks::soon();
+        super::asks::on_panel(super::panel::Panel::step_behind);
         super::wishes::open(SETTINGS);
     });
 }

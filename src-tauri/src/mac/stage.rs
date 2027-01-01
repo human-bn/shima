@@ -281,46 +281,10 @@ impl Stage {
         if let Some(extras) = extras {
             skin.place(extras, extras, None);
         }
-        let seen = parts.extras.is_some();
-        let (near, far) = (
-            unsafe { objc2_quartz_core::CATransform3DIdentity },
-            moved(
-                0.0,
-                if is_still() {
-                    0.0
-                } else {
-                    -LOOK.closed.extras_up
-                },
-                1.0,
-            ),
+        self.draw_extras(
+            parts.extras.is_some(),
+            clock.map(|clock| clock.lasting(times().medium)),
         );
-        let full = if self.off.get() { LOOK.off } else { 1.0 };
-        let opacity = NSNumber::numberWithFloat(if seen { full } else { 0.0 });
-        let to = transform(if seen { near } else { far });
-        for layer in [skin.clip.own_layer(), skin.shadow.clone()] {
-            for (key, to) in [
-                (
-                    ns_string!("opacity"),
-                    &*opacity as &objc2::runtime::AnyObject,
-                ),
-                (ns_string!("transform"), &*to as _),
-            ] {
-                let still = Clock {
-                    begin: 0.0,
-                    time: 0,
-                };
-                let from = clock.and_then(|_| shown(&layer, key));
-                let clock = clock.map_or(still, |clock| clock.lasting(times().medium));
-                run(
-                    &layer,
-                    key,
-                    Some(from.as_deref().unwrap_or(to)),
-                    to,
-                    clock,
-                    true,
-                );
-            }
-        }
         let clock = clock
             .filter(|_| !is_still())
             .map(|clock| clock.lasting(times().large));
@@ -361,6 +325,60 @@ impl Stage {
         );
         self.body().moves(open, from, clock(short), first);
         CATransaction::commit();
+    }
+
+    /// The row above the window, which only some views have. It is dimmed while nothing can be selected.
+    pub fn draw_extras(&self, seen: bool, clock: Option<Clock>) {
+        let skin = &self.body().skins[0];
+        let (near, far) = (
+            unsafe { objc2_quartz_core::CATransform3DIdentity },
+            moved(
+                0.0,
+                if is_still() {
+                    0.0
+                } else {
+                    -LOOK.closed.extras_up
+                },
+                1.0,
+            ),
+        );
+        let full = if self.off.get() { LOOK.off } else { 1.0 };
+        let opacity = NSNumber::numberWithFloat(if seen { full } else { 0.0 });
+        let to = transform(if seen { near } else { far });
+        for layer in [skin.clip.own_layer(), skin.shadow.clone()] {
+            for (key, to) in [
+                (
+                    ns_string!("opacity"),
+                    &*opacity as &objc2::runtime::AnyObject,
+                ),
+                (ns_string!("transform"), &*to as _),
+            ] {
+                let still = Clock {
+                    begin: 0.0,
+                    time: 0,
+                };
+                let from = clock.and_then(|_| shown(&layer, key));
+                let clock = clock.unwrap_or(still);
+                run(
+                    &layer,
+                    key,
+                    Some(from.as_deref().unwrap_or(to)),
+                    to,
+                    clock,
+                    true,
+                );
+            }
+        }
+    }
+
+    /// How strong the row above the window is drawn now.
+    #[cfg(feature = "test-entrance")]
+    pub fn extras(&self) -> f64 {
+        let layer = self.body().skins[0].clip.own_layer();
+        let value = shown(&layer, ns_string!("opacity"));
+        value
+            .and_then(|value| value.downcast::<NSNumber>().ok())
+            .map_or(0.0, |value| value.doubleValue())
     }
 
     pub fn switch_off(&self, off: bool) -> bool {

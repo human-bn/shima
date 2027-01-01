@@ -28,13 +28,17 @@ test("no value of the look takes the name of another one", () => {
   expect(names.filter((name, at) => names.indexOf(name) !== at)).toEqual([]);
 });
 
+/** What Jeffrey has decided since the last folder. The next one brings it into the plan. */
+const decided = { glass: 0.6 };
+
 test("every color is the one in the table of the plan (SR1)", () => {
   const rows = section("Colors").split("\n").filter((line) => /^\| [a-z]/.test(line)).map(cells);
   expect(rows).toHaveLength(19);
   for (const [name, , dark, light] of rows) {
     if (name === "red tint") continue;
     const own = both({ line: "line", "darker box": "darker-box" }[name] ?? name.replace(" ", "-"));
-    expect([name, ...own.map(parts)]).toEqual([name, parts(written(dark)), parts(written(light))]);
+    const wanted = [dark, light].map((color) => parts(written(color))).map(([red, green, blue, strength]) => [red, green, blue, decided[name] ?? strength]);
+    expect([name, ...own.map(parts)]).toEqual([name, ...wanted]);
   }
   expect(colors["red-tint"]).toContain("var(--red-text) 14%");
   expect(colors["accent-tint"]).toContain("var(--accent) 14%");

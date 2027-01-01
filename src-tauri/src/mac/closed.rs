@@ -145,6 +145,11 @@ pub fn memory() -> u64 {
     objc2_foundation::NSProcessInfo::processInfo().physicalMemory()
 }
 
+/// Work with a folder or a file that macOS can ask the user about.
+pub fn asking<T>(work: impl FnOnce() -> T) -> T {
+    super::asks::during(work)
+}
+
 /// An empty folder on the same disk as this one, which macOS keeps out of sight and empties by itself.
 pub fn draft_folder(folder: &Path) -> io::Result<PathBuf> {
     let place = NSURL::from_directory_path(folder).ok_or(io::ErrorKind::NotFound)?;

@@ -256,6 +256,25 @@ fn setup(app: &AppHandle) -> Value {
 fn tell(app: &AppHandle) {
     let facts = facts(app);
     app.state::<Program>().send(Order::Facts { facts });
+    // The part that the system draws changes at the same moment as the page.
+    on_main(app, system::switch_off);
+}
+
+/// macOS tells nobody that the user has given the permission.
+#[cfg(target_os = "macos")]
+fn wait_for_permission(app: &AppHandle) {
+    static ONE: AtomicBool = AtomicBool::new(false);
+    if system::recording(app) == "allowed" || ONE.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let app = app.clone();
+    spawn(move || {
+        while app.state::<Program>().is_open() && system::recording(&app) != "allowed" {
+            sleep(Duration::from_millis(LOOK.times.permission.into()));
+        }
+        ONE.store(false, Ordering::Release);
+        on_main(&app, tell);
+    });
 }
 
 /// Work can report many small steps at once. The page hears of them together, a moment later.
@@ -321,6 +340,8 @@ fn enter(app: &AppHandle, target: Option<Target>) {
     let began = epoch();
     system::show(app, first);
     tell(app);
+    #[cfg(target_os = "macos")]
+    wait_for_permission(app);
     program.send(Order::Show {
         run,
         began,

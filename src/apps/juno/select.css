@@ -268,14 +268,6 @@
   pointer-events: none;
 }
 
-.message-hint + textarea {
-  padding-left: var(--message-edge);
-}
-
-.message-line:focus-within > .message-hint {
-  left: var(--message-caret);
-}
-
 .message-buttons {
   display: flex;
   align-items: center;

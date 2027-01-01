@@ -315,6 +315,8 @@ pub const STEPS: [Setup; 1] = [Setup::Connect];
 
 pub fn switch_off(_: &AppHandle) {}
 
+pub fn soon_asked() {}
+
 pub fn ask_for_recording(_: &AppHandle) {}
 
 /// The encrypted keys lie in the folder of the program and leave with it.

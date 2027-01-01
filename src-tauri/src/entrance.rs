@@ -14,6 +14,12 @@ pub enum Request {
     State,
     /// macOS tells that the displays have changed, as it does at every step of their brightness.
     Brightness,
+    /// macOS asks about the next work that needs a permission, and holds it until the answer.
+    Question,
+    /// The user gives the permission for screen recording, or takes it away.
+    Allow {
+        on: bool,
+    },
     Trial {
         order: Value,
     },

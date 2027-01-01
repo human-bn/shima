@@ -9,6 +9,7 @@ export type Step =
   | { point: string; at?: number }
   | { tap: string; by: [number, number] }
   | { hover: string; by: [number, number] }
+  | { glide: [number, number][]; pause: number }
   | { wheel: string; by: [number, number]; turn: number }
   | { leave: true }
   | { scroll: number }
@@ -28,7 +29,9 @@ export type Step =
   | { look: "life" }
   | { look: "typefaces" }
   | { look: "parts"; of: string }
-  | { look: "places"; of: string[] };
+  | { look: "places"; of: string[] }
+  | { look: "spots"; of: string }
+  | { look: "edges" };
 
 const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
 const text = (part: Element | null | undefined) => part?.textContent?.replace(/\s+/g, " ").trim() ?? "";
@@ -95,6 +98,22 @@ function places(names: string[]) {
   return Object.fromEntries(names.map((name) => [name, [...document.querySelectorAll(`.math .${name}:not([data-seen="false"])`)].map(place)]));
 }
 
+const spot = ({ x, y, width, height }: DOMRect) => ({ x, y, width, height });
+
+/** Where the hint and the text of the message box begin, both inside the box. */
+function edges() {
+  const field = part(".message-line textarea") as HTMLTextAreaElement;
+  const hint = document.querySelector(".message-hint .fade-holder > span:last-child, .message-hint");
+  const own = field.getBoundingClientRect();
+  const style = getComputedStyle(field);
+  const begin = (value: string) => Number.parseFloat(value);
+  const text = { left: own.left + begin(style.borderLeftWidth) + begin(style.paddingLeft), top: own.top + begin(style.borderTopWidth) + begin(style.paddingTop) };
+  const range = document.createRange();
+  if (hint) range.selectNodeContents(hint);
+  const first = hint && range.getBoundingClientRect();
+  return { text: { left: Math.round(text.left * 10) / 10 }, hint: first ? { left: Math.round(first.left * 10) / 10 } : null };
+}
+
 /** The typeface of every text and every field on the page, each with one example. */
 function typefaces() {
   const found = new Map<string, string>();
@@ -155,6 +174,12 @@ export async function math(steps: Step[]) {
       const on = part(step.point, step.at);
       const { left, top, width, height } = on.getBoundingClientRect();
       point(on, "pointermove", left + width / 2, top + height / 2);
+    } else if ("glide" in step) {
+      for (const [x, y] of step.glide) {
+        const on = document.elementFromPoint(x, y);
+        if (on instanceof HTMLElement || on instanceof SVGElement) point(on as HTMLElement, "pointermove", x, y);
+        await pause(step.pause);
+      }
     } else if ("hover" in step || "wheel" in step) {
       const on = part("hover" in step ? step.hover : step.wheel);
       const { left, top } = on.getBoundingClientRect();
@@ -192,6 +217,8 @@ export async function math(steps: Step[]) {
       const { scrollTop, scrollHeight, clientHeight } = part(step.of);
       seen.push({ top: scrollTop, below: Math.round(scrollHeight - clientHeight - scrollTop) });
     } else if (step.look === "places") seen.push(places(step.of));
+    else if (step.look === "spots") seen.push([...document.querySelectorAll(step.of)].map((one) => spot(one.getBoundingClientRect())));
+    else if (step.look === "edges") seen.push(edges());
     else if (step.look === "color") seen.push(color(...step.at));
     else if (step.look === "life") seen.push(await life());
     else if (step.look === "typefaces") seen.push(typefaces());

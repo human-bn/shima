@@ -334,12 +334,13 @@ impl Work {
 
     /// Adds files and folders. While something is converted, the work stops first.
     pub fn add(self: &Arc<Self>, places: &[PathBuf]) {
-        let found = list::files(places, MOST + 1);
         let (mut again, mut new) = (Vec::new(), Vec::new());
-        let looked: Vec<_> = found
-            .into_iter()
-            .filter_map(|path| list::look(&path).map(|(size, kind)| (path, size, kind)))
-            .collect();
+        let looked: Vec<_> = closed::asking(|| {
+            let found = list::files(places, MOST + 1).into_iter();
+            found
+                .filter_map(|path| list::look(&path).map(|(size, kind)| (path, size, kind)))
+                .collect()
+        });
         let mut state = self.lock();
         state.held = None;
         state.touch();
@@ -430,7 +431,7 @@ impl Work {
 
     fn examine(&self, path: &Path, password: &str) -> (u32, bool) {
         let count = || {
-            let file = File::open(path).ok()?;
+            let file = closed::asking(|| File::open(path)).ok()?;
             let words = [
                 "pdf".into(),
                 "-".into(),
@@ -851,8 +852,11 @@ impl Work {
         if !folder.is_dir() {
             return Err(Lost::Problem(Problem::Gone));
         }
-        let input = File::open(&item.path).map_err(|_| Lost::Because(Now::Damaged))?;
-        let draft = Draft::new(folder).map_err(|error| Lost::Problem(problem(&error)))?;
+        // macOS can ask the user whether the program may use these folders.
+        let input = closed::asking(|| File::open(&item.path));
+        let input = input.map_err(|_| Lost::Because(Now::Damaged))?;
+        let draft = closed::asking(|| Draft::new(folder));
+        let draft = draft.map_err(|error| Lost::Problem(problem(&error)))?;
         let is_streamed =
             from.is_stream() || from == Kind::Gif && !matches!(to, Kind::Png | Kind::Jpg);
         let made = if is_streamed {
@@ -862,8 +866,8 @@ impl Work {
         };
         let ending = if made.is_dir() { "" } else { to.word() };
         let size = size_of(&made);
-        let place = move_in(&made, folder, &item.stem(), ending)
-            .map_err(|error| Lost::Problem(problem(&error)))?;
+        let place = closed::asking(|| move_in(&made, folder, &item.stem(), ending));
+        let place = place.map_err(|error| Lost::Problem(problem(&error)))?;
         Ok((place, size))
     }
 

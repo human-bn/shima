@@ -19,8 +19,8 @@
       "#f7f1ea"
     ],
     "glass": [
-      "rgba(44, 38, 34, 0.86)",
-      "rgba(250, 247, 242, 0.86)"
+      "rgba(44, 38, 34, 0.6)",
+      "rgba(250, 247, 242, 0.6)"
     ],
     "solid": [
       "#2d2723",
@@ -200,6 +200,8 @@
     "dots-apart": 160,
     "copied": 200,
     "follow": 50,
+    "permission": 500,
+    "rest-on-row": 80,
     "frame": 8,
     "content": 40,
     "look-again": 2000,
@@ -339,7 +341,6 @@
     "card-button": 24,
     "card-rise": 6,
     "message-corner": 14,
-    "message-caret": 5,
     "message-most": 120,
     "message-scroll": 10,
     "said-gap": 20,
@@ -353,7 +354,6 @@
     "source": 34,
     "sources-gap": 6,
     "sources-room": 22,
-    "message-edge": 1,
     "title-cap": 10,
     "send-line": 2.2,
     "select-line": 1.5,

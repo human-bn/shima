@@ -307,29 +307,23 @@ impl Sign {
         self.text.paint(&color("on-text", light));
     }
 
-    /// Stands to the lower right of the pointer, and on the other side where the display ends.
-    fn place(&self, text: &str, (x, y): Point, screen: &Screen) {
+    /// Stands beside the pointer, and never over the program. False means that there is no room.
+    fn place(&self, text: &str, at: Point, screen: &Screen) -> bool {
         let space = LOOK.size("space-2");
-        let (width, height) = (self.text.write(text) + 2.0 * space, LOOK.size("label"));
-        let (right, down) = (
+        let size = (self.text.write(text) + 2.0 * space, LOOK.size("label"));
+        let by = (
             LOOK.size("select-hint-right"),
             LOOK.size("select-hint-down"),
         );
-        let beside = |at: f64, by: f64, long: f64, end: f64| {
-            if at + by + long + space > end {
-                at - by - long
-            } else {
-                at + by
-            }
+        let program = panel::with(panel::Panel::parts).unwrap_or_default();
+        let Some(area) = place::beside_pointer(at, by, size, space, screen.place, &program) else {
+            return false;
         };
-        let area = Area::new(
-            beside(x, right, width, screen.place.right()) - screen.place.x,
-            beside(y, down, height, screen.place.bottom()) - screen.place.y,
-            width,
-            height,
-        );
-        self.ground.setFrame(plain(area));
+        let (x, y) = (area.x - screen.place.x, area.y - screen.place.y);
+        self.ground
+            .setFrame(plain(Area::new(x, y, area.width, area.height)));
         self.text.center(space, 0.0, screen.scale);
+        true
     }
 
     fn show(&self, seen: bool) {
@@ -1009,10 +1003,9 @@ impl Layer {
         at_once(|| {
             for sight in self.sights.borrow().iter() {
                 let here = rests && Self::is_over(sight, at);
-                let hint = here && mode != Some(Mode::Screen);
-                if hint {
-                    sight.sign.place(&TEXTS.select.hint, at, &sight.screen);
-                }
+                let hint = here
+                    && mode != Some(Mode::Screen)
+                    && sight.sign.place(&TEXTS.select.hint, at, &sight.screen);
                 sight.sign.show(hint);
                 let card = here && mode == Some(Mode::Screen);
                 if card && !sight.card.seen.get() {
@@ -1155,10 +1148,8 @@ impl Layer {
                 let sight = &self.sights.borrow()[index];
                 sight.draw(&choice, false);
                 let box_only = choice.mode == Mode::Box && select::has_room(choice.area);
-                if box_only {
-                    sight.sign.place(&size(choice.area), at, &sight.screen);
-                }
-                sight.sign.show(box_only);
+                let fits = box_only && sight.sign.place(&size(choice.area), at, &sight.screen);
+                sight.sign.show(fits);
             });
         }
         if let Some(choice) = waits {
@@ -1323,7 +1314,7 @@ impl Layer {
             .iter()
             .map(|sight| {
                 serde_json::json!({
-                    "place": sight.screen.place, "scale": sight.screen.scale, "bar": sight.screen.bar, "sign": sight.sign.seen.get(),
+                    "place": sight.screen.place, "scale": sight.screen.scale, "bar": sight.screen.bar, "sign": sight.sign.seen.get(), "hint": { "x": sight.sign.ground.frame().origin.x, "y": sight.sign.ground.frame().origin.y, "width": sight.sign.ground.frame().size.width, "height": sight.sign.ground.frame().size.height },
                     "card": sight.card.seen.get(), "words": { "x": sight.card.ground.frame().origin.x, "width": sight.card.ground.frame().size.width }, "drawing": sight.drawing.opacity() > 0.0,
                     "waits": !sight.bar.ground.isHidden(), "buttons": sight.bar.places.get(),
                     "takes": !sight.ground.ignoresMouseEvents(), "number": sight.ground.windowNumber(),

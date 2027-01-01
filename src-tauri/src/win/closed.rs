@@ -37,6 +37,10 @@ pub fn memory() -> u64 {
     8 << 30
 }
 
+pub fn asking<T>(work: impl FnOnce() -> T) -> T {
+    work()
+}
+
 pub fn draft_folder(_: &Path) -> io::Result<PathBuf> {
     let own = std::env::temp_dir().join(format!("converter-{}", std::process::id()));
     std::fs::create_dir_all(&own)?;

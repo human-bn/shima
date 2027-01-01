@@ -195,7 +195,7 @@ mod only_here {
             Some(json!({
                 "canvas": layout.canvas, "row": layout.row, "panes": layout.views, "tray": layout.tray,
                 "tip": layout.tip, "icon": display.icon, "bar": display.bar_size,
-                "ground": panel::with(panel::Panel::ground),
+                "ground": panel::with(panel::Panel::ground), "extras": panel::with(panel::Panel::extras),
                 "panel": panel::with(panel::Panel::tray_shown),
                 "processes": panel::with(panel::Panel::processes),
                 "gone": panel::with(panel::Panel::is_gone),
@@ -230,6 +230,16 @@ mod only_here {
         json!({ "pressed": ask(app, move |_| icon::press(right, control)) })
     }
 
+    pub fn question() -> Value {
+        crate::mac::asks::NEXT.store(true, Ordering::Release);
+        Value::Null
+    }
+
+    pub fn allow(on: bool) -> Value {
+        crate::mac::recording::TRIAL.store(on, Ordering::Release);
+        Value::Null
+    }
+
     pub fn brightness(app: &AppHandle) -> Value {
         ask(app, |_| icon::brightness());
         Value::Null
@@ -238,6 +248,11 @@ mod only_here {
     pub fn secret(app: &AppHandle, store: Option<&str>) -> Value {
         use crate::mac::secrets;
         let service = system::service(&app.config().identifier);
+        // macOS holds this work, and the next orders must not wait for it.
+        if crate::mac::asks::NEXT.load(Ordering::Acquire) {
+            std::thread::spawn(move || secrets::read(&service, "key"));
+            return Value::Null;
+        }
         match store {
             Some(secret) => {
                 json!({ "status": if secrets::store(&service, "key", secret, "") { 0 } else { 1 } })
@@ -374,6 +389,14 @@ mod only_here {
     pub fn wishes(_: &AppHandle, _: Option<bool>, _: Option<bool>) {}
 
     pub fn press_icon(_: &AppHandle, _: bool, _: bool) -> Value {
+        missing()
+    }
+
+    pub fn question() -> Value {
+        missing()
+    }
+
+    pub fn allow(_: bool) -> Value {
         missing()
     }
 
@@ -571,6 +594,8 @@ pub fn open_entrance(app: AppHandle) {
             Request::Copied => json!({ "text": only_here::copied(&app) }),
             Request::Icon => only_here::describe_icon(&app),
             Request::Brightness => only_here::brightness(&app),
+            Request::Question => only_here::question(),
+            Request::Allow { on } => only_here::allow(on),
             Request::Open { longer, spot } => only_here::time_opening(&app, longer, spot),
             Request::Hold {
                 moment,

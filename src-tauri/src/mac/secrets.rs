@@ -3,6 +3,7 @@ use std::{
     ptr::{NonNull, null_mut},
 };
 
+use super::asks;
 use objc2_core_foundation::{
     CFArray, CFBoolean, CFData, CFDictionary, CFRetained, CFString, CFType, kCFBooleanTrue,
 };
@@ -60,7 +61,7 @@ fn find(query: &Query) -> Result<CFRetained<CFType>, i32> {
     unsafe {
         SecKeychainSetUserInteractionAllowed(0);
     }
-    let status = unsafe { SecItemCopyMatching(plain(query), &mut found) };
+    let status = asks::during(|| unsafe { SecItemCopyMatching(plain(query), &mut found) });
     #[cfg(feature = "test-entrance")]
     unsafe {
         SecKeychainSetUserInteractionAllowed(1);
@@ -90,7 +91,7 @@ pub fn store(service: &str, name: &str, secret: &str, end: &str) -> bool {
     let own = query(service, &[(account, &name)]);
     let changes: CFRetained<CFDictionary<CFString, CFType>> =
         CFDictionary::from_slices(&[data, comment], &[&*secret, &*end]);
-    let status = unsafe { SecItemUpdate(plain(&own), plain(&changes)) };
+    let status = asks::during(|| unsafe { SecItemUpdate(plain(&own), plain(&changes)) });
     if status != NOT_FOUND {
         return status == FINE;
     }
@@ -98,7 +99,7 @@ pub fn store(service: &str, name: &str, secret: &str, end: &str) -> bool {
         service,
         &[(account, &name), (data, &secret), (comment, &end)],
     );
-    unsafe { SecItemAdd(plain(&whole), null_mut()) == FINE }
+    asks::during(|| unsafe { SecItemAdd(plain(&whole), null_mut()) == FINE })
 }
 
 pub fn read(service: &str, name: &str) -> Result<String, i32> {
