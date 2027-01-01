@@ -29,7 +29,7 @@ test("no value of the look takes the name of another one", () => {
 });
 
 /** What Jeffrey has decided since the last folder. The next one brings it into the plan. */
-const decided = { glass: 0.6 };
+const decided = { glass: 0.68 };
 
 test("every color is the one in the table of the plan (SR1)", () => {
   const rows = section("Colors").split("\n").filter((line) => /^\| [a-z]/.test(line)).map(cells);
@@ -61,6 +61,15 @@ const contrast = (one, two) => {
   return (high + 0.05) / (low + 0.05);
 };
 
+/** What the glass of macOS leaves of pure white and pure black, measured on the finished display: dark, then light. */
+const measured = [
+  { white: [166, 166, 166], black: [24, 26, 27] },
+  { white: [238, 240, 240], black: [118, 117, 120] },
+];
+const limits = { text: 4.5, secondary: 3.3, green: 2.3, "red-text": 2.3 };
+/** Jeffrey has accepted these in the dark theme over pure white. They must not get worse. */
+const accepted = { "secondary on selected": 2.8, "red-text on hover": 2.1, "red-text on selected": 1.8 };
+
 test("text can be read on every background (SR2)", () => {
   for (const theme of [0, 1]) {
     const color = (name) => both(name)[theme];
@@ -70,13 +79,16 @@ test("text can be read on every background (SR2)", () => {
       expect(contrast(over(color("text"), under), under)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(over(color("secondary"), under), under)).toBeGreaterThanOrEqual(4.5);
     }
-    for (const behind of [
-      [0, 0, 0],
-      [255, 255, 255],
-    ]) {
+    for (const [paper, behind] of Object.entries(measured[theme])) {
       const glass = over(color("glass"), behind);
-      expect(contrast(over(color("text"), glass), glass)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(over(color("secondary"), glass), glass)).toBeGreaterThanOrEqual(3.3);
+      for (const ground of [null, "control", "hover", "selected", "focused"]) {
+        const under = ground ? over(color(ground), glass) : glass;
+        for (const [name, least] of Object.entries(limits)) {
+          const pair = `${name} on ${ground ?? "glass"}`;
+          const wanted = (theme === 0 && paper === "white" && accepted[pair]) || least;
+          expect(contrast(over(color(name), under), under), `${pair} in theme ${theme} over ${paper}`).toBeGreaterThanOrEqual(wanted);
+        }
+      }
     }
   }
 });

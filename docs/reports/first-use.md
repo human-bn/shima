@@ -10,7 +10,7 @@ Jeffrey used the program for the first time on December 31, 2026, and found six 
 | 2 | The program stands above all windows, also above the questions of macOS. | It looks for the window in which macOS asks, and steps right behind it. This counts for the recording of the screen, the folders of files and results, the local network, and the Keychain. If the question leads to System Settings, it stays behind them until they are closed or another program is used. |
 | 3 | The boards move the hint by five points when the cursor comes. | Hint, cursor and text begin at the same place. Without the cursor, the pictures of the hint and of the same typed words are equal in every pixel. |
 | 4 | The lists opened only with a click. | They open after 80 ms on their row. They stay open while the pointer moves toward them, also over other rows. |
-| 5 | The glass was 86 percent opaque. | It is 60 percent opaque in both themes. No other color was changed. The contrast of some texts needs your decision, see below. |
+| 5 | The glass was 86 percent opaque. | You first wanted 60 percent and then accepted 68 percent in both themes, after the numbers below. No other color was changed. |
 | 6 | The hint beside the pointer only knew the ends of the display. | It changes its side before it touches the window. Between the window and the end of the display it slides, and without any room it does not show. |
 | 7 | “Click to select this display” followed the large sizes of the board, and it stood in the middle of the largest free space. | It has your sizes and stands exactly in the middle of the display. It moves only if it would come closer than 12 to a part of Shima. |
 
@@ -38,7 +38,7 @@ In the light theme, every text stays within the limits, and also in the dark the
 | Red text | On a row under the pointer | 2.3 | 3.0 | 1.9 | 72 percent |
 | Red text | On a chosen row | 2.3 | 2.6 | 1.7 | 80 percent |
 
-On the bare glass, normal text has 6.2, secondary text 3.8, green 3.6 and red 2.5. All of them are within the limits. The check of all contrasts is red until you have decided, because it still calculates with pure white.
+On the bare glass, normal text has 6.2, secondary text 3.8, green 3.6 and red 2.5. All of them are within the limits. **With 68 percent,** only three cases stay below: secondary text on a chosen row with 2.9, and red text on a row under the pointer with 2.2 and on a chosen row with 1.9. You have accepted them. The check now makes sure that they do not get worse.
 
 ## Tests
 
@@ -49,10 +49,10 @@ Each fault got its test first, and all of them failed with the old program.
 | New window tests | 13 of 13 |
 | All window tests, release version | 274 of 274 at the first attempt. One more exists only for Windows. |
 | Rust tests of the program | 149 of 149 |
-| Page tests | 109 of 110. The contrast of the glass waits for your decision. |
+| Page tests | 110 of 110 with 68 percent |
 | Closed program | 0.01 percent of a core during ten minutes, and no growing memory |
 | macOS and Windows | The code is checked for both without a warning |
-| GitHub | Not yet. I push the branch when you have decided about the glass. |
+| GitHub | Not yet |
 
 ## Mistakes of mine
 
@@ -65,7 +65,8 @@ Each fault got its test first, and all of them failed with the old program.
 
 | Test | Old | New | Reason |
 | --- | --- | --- | --- |
-| Every color is the one in the table of the plan (SR1) | The glass is 86 percent opaque | It is 60 percent opaque | Your new value replaces the one in Shared parts |
+| Text can be read on every background (SR2) | It calculates with pure white and black behind the glass, and only for the bare glass | It uses what macOS leaves of both, as measured, and also checks boxes, chosen rows, and green and red text | The old one did not know the real glass, and it left out most places |
+| Every color is the one in the table of the plan (SR1) | The glass is 86 percent opaque | It is 68 percent opaque | Your new value replaces the one in Shared parts |
 | One click takes the display under the pointer (JR5) | The sign stands in the middle of the largest free space | It stands in the middle of the display and gives way only to Shima, with your sizes | Your new values replace your answer to round 8 |
 | The free part of a display (JR5) | It checks the rule of round 8 | Removed, with a new test for your rule at four places of Shima | The rule no longer exists |
 | The permission in tests | It is given at the start and never changes | A test can give it or take it while the program is open | No test had ever shown this moment |
