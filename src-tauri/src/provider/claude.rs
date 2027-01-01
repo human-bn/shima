@@ -137,6 +137,7 @@ impl Provider for Claude {
                 efforts: can(&abilities["effort"]),
                 sees: can(&abilities["image_input"]),
                 search: search.map(Into::into),
+                skips_thinking: false,
                 room: model["max_input_tokens"]
                     .as_u64()
                     .filter(|room| *room > 0)

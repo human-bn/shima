@@ -12,6 +12,9 @@ pub struct Model {
     pub sees: bool,
     /// The tool that searches the web, if the model can use one.
     pub search: Option<String>,
+    /// Whether the model answers without thinking first, if the question wants it.
+    #[serde(default)]
+    pub skips_thinking: bool,
     /// How many tokens fit into a question and its answer.
     pub room: u64,
     /// Only good for comparing it with other models of the same provider.
@@ -117,6 +120,7 @@ pub mod tests {
             efforts: true,
             sees: true,
             search: Some("web_search".into()),
+            skips_thinking: false,
             room: 1_000_000,
             made,
         }

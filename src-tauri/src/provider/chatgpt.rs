@@ -90,6 +90,7 @@ fn read(id: &str, made: u64) -> Option<Model> {
         efforts: !words.contains(&"pro"),
         sees: true,
         search: Some("web_search".into()),
+        skips_thinking: false,
         room: MOST + u64::from(LONGEST_ANSWER),
         made,
     })

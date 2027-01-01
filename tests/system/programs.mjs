@@ -37,16 +37,19 @@ async function program(handle) {
   return { address: `http://127.0.0.1:${place}`, requests, to, start, end };
 }
 
-const abilities = { "qwen2.5vl:7b": ["completion", "vision", "tools"], "gemma3:12b": ["completion", "vision"], "llama3.2:3b": ["completion", "tools"], "nomic-embed": ["embedding"] };
+const abilities = { "qwen2.5vl:7b": ["completion", "vision", "tools"], "gemma3:12b": ["completion", "vision"], "llama3.2:3b": ["completion", "tools"], "nomic-embed": ["embedding"], "switch:4b": ["completion", "vision", "thinking"], "levels:20b": ["completion", "vision", "thinking"], "old:4b": ["completion", "vision", "thinking"], "never:4b": ["completion", "vision"] };
+/** What Ollama tells about the thinking of a model. Older versions tell nothing of this kind. */
+const thinking = { "switch:4b": { values: [true, false], default: true }, "levels:20b": { values: ["low", "medium", "high"], default: "medium" }, "never:4b": { values: [false], default: false } };
+const usual = ["qwen2.5vl:7b", "gemma3:12b", "llama3.2:3b", "nomic-embed"];
 
 /** Ollama. A model answers what the test says, or searches the web first. */
-export async function ollama({ models = Object.keys(abilities), signed = true, answer = async ({ text, end }) => (text("Yes."), end()) } = {}) {
+export async function ollama({ models = usual, isNew = false, signed = true, answer = async ({ text, end }) => (text("Yes."), end()) } = {}) {
   const own = { models, signed, answer, found: null };
   const signing = { error: "unauthorized", signin_url: "https://ollama.com/connect?name=test&key=test" };
   const one = await program(async (request, give, response) => {
     const { path, body } = request;
-    if (path === "/api/tags") return give({ models: own.models.map((name) => ({ name, model: name, digest: name, details: {} })) });
-    if (path === "/api/show") return give({ capabilities: abilities[body.model], details: {}, model_info: { "test.context_length": 131_072 } });
+    if (path === "/api/tags") return give({ models: own.models.map((name) => ({ name, model: name, digest: name, details: {}, ...(isNew && { capabilities: abilities[name], details: { context_length: 131_072 } }) })) });
+    if (path === "/api/show") return give({ capabilities: abilities[body.model], details: {}, model_info: { "test.context_length": 131_072 }, ...(thinking[body.model] && { thinking: thinking[body.model] }) });
     if (path === "/api/me") return own.signed ? give({ name: "somebody", email: "somebody@example.org" }) : give(signing, 401);
     if (path === "/api/experimental/web_search") {
       if (!own.signed) return give(signing, 401);

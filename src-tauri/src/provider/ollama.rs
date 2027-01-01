@@ -79,6 +79,16 @@ fn message(message: &Message) -> Value {
     own
 }
 
+/// Whether a model that thinks can also answer at once. Older versions of Ollama only tell that it thinks,
+/// and all of them take the wish.
+fn skips_thinking(facts: &Value, thinks: bool) -> bool {
+    facts["thinking"]["values"]
+        .as_array()
+        .map_or(thinks, |values| {
+            values.len() > 1 && values.contains(&false.into())
+        })
+}
+
 /// What a model can do. A model that cannot answer, or that runs on another computer, is none of ours.
 pub fn read(model: &Value, facts: &Value) -> Option<Model> {
     let id = model["name"].as_str()?;
@@ -110,6 +120,7 @@ pub fn read(model: &Value, facts: &Value) -> Option<Model> {
         efforts: false,
         sees: can("vision"),
         search: can("tools").then(|| SEARCH.into()),
+        skips_thinking: skips_thinking(facts, can("thinking")),
         room: length.min(LENGTHS[2]),
         made: 0,
     })
@@ -137,6 +148,9 @@ impl Provider for Ollama {
             "truncate": false,
             "options": { "num_ctx": self.length(chat) },
         });
+        if chat.model.skips_thinking {
+            body["think"] = false.into();
+        }
         if searches(chat) && searched(paused) < MOST_SEARCHES as usize {
             body["tools"] = json!([{ "type": "function", "function": {
                 "name": SEARCH,
@@ -418,6 +432,32 @@ mod tests {
             facts,
             [("a", true, false, 4096), ("b", false, true, 32_768)]
         );
+    }
+
+    #[test]
+    fn a_model_skips_its_thinking_only_where_ollama_allows_it_jr63() {
+        let asks = |abilities: Value, thinking: Value| {
+            let mut facts = json!({ "capabilities": abilities });
+            if !thinking.is_null() {
+                facts["thinking"] = json!({ "values": thinking });
+            }
+            let mut chat = chat(8192, vec![says(From::User, "Why?")]);
+            chat.model = read(&json!({ "name": "a" }), &facts).unwrap();
+            body(&chat, &[]).get("think").cloned()
+        };
+        let thinks = || json!(["completion", "thinking"]);
+        assert_eq!(asks(thinks(), json!([true, false])), Some(json!(false)));
+        assert_eq!(
+            asks(thinks(), json!([false, "low", "high"])),
+            Some(json!(false))
+        );
+        // Ollama does not allow it, or the model never thinks.
+        assert_eq!(asks(thinks(), json!(["low", "medium", "high"])), None);
+        assert_eq!(asks(thinks(), json!([true])), None);
+        assert_eq!(asks(json!(["completion"]), json!([false])), None);
+        // Older versions only tell that a model thinks, and all of them take the wish.
+        assert_eq!(asks(thinks(), Value::Null), Some(json!(false)));
+        assert_eq!(asks(json!(["completion"]), Value::Null), None);
     }
 
     #[test]

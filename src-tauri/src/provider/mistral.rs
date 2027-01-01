@@ -84,6 +84,7 @@ fn read(model: &Value) -> Option<Model> {
         efforts: efforts && abilities["reasoning"] == true,
         sees: abilities["vision"] == true,
         search: (abilities["function_calling"] == true).then(|| "web_search".into()),
+        skips_thinking: false,
         room: model["max_context_length"].as_u64().unwrap_or(ROOM),
         made: model["created"].as_u64().unwrap_or(0),
     })

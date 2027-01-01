@@ -61,6 +61,23 @@ I measured all 28 states of File Converter again. They agree within one point, a
 - **MP3** stands in the menu of a video as in ConvScenarios. For sounds of other kinds, no board shows its place. It stands first there too.
 - **No board exists** for “Address not allowed”, and for “Web search” dimmed because of LM Studio. I used your words and the look of the same parts in other states.
 
+## Texts that differ from your words
+
+I compared all 348 texts of the program with the boards, the plan and all your messages. These are the only ones that are not yours:
+
+| Text of the program | Where | Your words |
+| --- | --- | --- |
+| “1 source” | Under an answer with one source | “3 sources” |
+| “1 file to PDF” | The panel, with one file | “4 files to PDF” |
+| “Drop to add 1 file” | One file is dragged during the work | “Drop to add 3 files” |
+| “These files can’t be converted” | Dragged files of several kinds, and none of them can be converted | “DWG files can’t be converted” |
+| “Requests limited” | The time has run out | “Requests limited, 24s left” |
+| “ChatGPT refused to answer”, also with Gemini and Mistral | A refusal | “Claude refused to answer” |
+| “Ctrl+Z” and “Ctrl+Shift+Z” | Labels on Windows | The plan writes “Ctrl Z” and “Ctrl Shift Z”. Your board writes “Ctrl+,” with a plus. |
+| “Page Up”, “Page Down”, “Home”, “End”, “Left”, “Right”, “Up”, “Down”, “Command”, “Control”, “Enter” and “Backspace” | The names of keys, if the user chooses a shortcut with one of them | No board shows such a shortcut |
+
+Three more texts are never shown to the user. They tell a model how to name a chat, and a local model what the web search is for and what to put into it. You have approved the first one.
+
 ## Changed tests
 
 | Test | Old | New | Reason |
@@ -71,6 +88,7 @@ I measured all 28 states of File Converter again. They agree within one point, a
 | Both tests with a full disk (CR29, CR32) | Their clean-up demands that macOS ejects the small disk at once | It asks until macOS lets go of the disk, for at most 20 seconds | macOS still examined the disk, and the clean-up failed although the program had done everything right |
 | The sample videos of the tests | They need a video chip | They are also made without one | The computers of GitHub have none |
 | The right-click panel folds a row (AnimMaster) | It begins after 0.3 seconds | It begins when no movement is running | The opening of the panel was still running on a slow computer |
+| The played Ollama of the tests | It knows nothing of thinking | It tells what its models support, as an older and as a newer version | Your answer about thinking |
 | Tests of refusals, addresses, the setup, the Mistral sentence, the limit of ChatGPT and the MP3 menu | The old rule | Your answer | Your answers of today |
 
 Two of these tests now wait longer. What the tests demand from the program is unchanged, and no limit of the plan was raised.
@@ -97,8 +115,10 @@ Two of these tests now wait longer. What the tests demand from the program is un
 - **Videos on a real Intel Mac by hand.** GitHub's Intel Mac tests them. This Mac cannot run that part in its closed room.
 - **The questions of macOS** about Downloads and the local network. My tests do not provoke them.
 
-## Questions
+## Your answers to my three questions
 
-1. **May a local model that thinks answer without thinking first?** `qwen3-vl:4b` kept me waiting for up to four minutes, and the user sees nothing but the usual waiting. Ollama has a switch for this, but this model ignores it. I recommend to use the switch where it works, and to leave the rest as it is.
-2. **Are 0.15 bits for each pixel right for videos that are made without the video chip?** The plan names no number. One minute in 1080p then has about 70 MB, or twice the size of the source if that is less.
-3. **FilmConv, step 20,** shortens “titration-curve (1).png”, although the name just fits. The program shows it in full. Shall it stay so?
+1. **Thinking:** Juno asks Ollama what each model supports. If a model can turn its thinking off, each question says so. A model that does not think, or whose thinking cannot be turned off, gets nothing. Older versions of Ollama only tell that a model thinks, and all of them accept the wish.
+2. **Videos without the video chip** keep 0.15 bits for each pixel, and at most twice the bits of the source.
+3. **FilmConv, step 20:** The name stays complete. The board is wrong.
+
+**One point about thinking:** A few models, such as gpt-oss, know only “low”, “medium” and “high”. They cannot skip their thinking, so Juno sends nothing, and they think as much as Ollama has set for them.

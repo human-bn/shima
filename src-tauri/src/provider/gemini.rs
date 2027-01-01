@@ -147,6 +147,7 @@ impl Provider for Gemini {
                 efforts: model["thinking"] == true,
                 sees: true,
                 search: Some("google_search".into()),
+                skips_thinking: false,
                 room: model["inputTokenLimit"].as_u64().unwrap_or(ROOM),
                 made: 0,
             })

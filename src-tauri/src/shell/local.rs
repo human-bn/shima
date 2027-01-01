@@ -160,7 +160,9 @@ fn with_abilities(server: &str, list: &[u8]) -> Option<Vec<Model>> {
         if let Some(model) = held().get(&known) {
             return model.clone();
         }
-        let is_whole = model["capabilities"].is_array()
+        let abilities = model["capabilities"].as_array();
+        // How a model thinks stands only in its details.
+        let is_whole = abilities.is_some_and(|all| !all.contains(&"thinking".into()))
             && model["details"]["context_length"].as_u64().is_some();
         let facts = if is_whole {
             Value::Null

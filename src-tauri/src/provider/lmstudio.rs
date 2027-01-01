@@ -75,6 +75,7 @@ fn read(model: &Value) -> Option<Model> {
         efforts: false,
         sees: model["capabilities"]["vision"] == true,
         search: None,
+        skips_thinking: false,
         room: loaded.as_u64().unwrap_or(ROOM.min(most)),
         made: 0,
     })

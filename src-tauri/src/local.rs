@@ -217,6 +217,7 @@ mod tests {
             efforts: false,
             sees,
             search: None,
+            skips_thinking: false,
             room: 8192,
             made: 0,
         }
