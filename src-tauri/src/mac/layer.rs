@@ -349,7 +349,7 @@ impl Card {
         let (edge, ground) = (CALayer::new(), CALayer::new());
         edge.setBorderWidth(LOOK.size("display-edge"));
         edge.setCornerRadius(LOOK.size("display-corner"));
-        ground.setCornerRadius(LOOK.size("corner"));
+        ground.setCornerRadius(LOOK.size("display-sign-corner"));
         ground.setBorderWidth(LOOK.size("border"));
         let shadow = &LOOK.shadows.window;
         ground.setShadowColor(Some(&CGColor::new_srgb(0.0, 0.0, 0.0, 1.0)));
@@ -405,8 +405,8 @@ impl Card {
         let size = self.size.write(&line);
         let (side, end, gap) = (
             LOOK.size("display-side"),
-            LOOK.size("space-5"),
-            LOOK.size("space-2"),
+            LOOK.size("display-end"),
+            LOOK.size("display-gap"),
         );
         let (first, second) = (
             LOOK.size("display-title-line"),
@@ -419,23 +419,24 @@ impl Card {
             .setFrame(plain(Area::new(0.0, 0.0, width, height)));
         let middle = |all: f64, own: f64| ((all - own) / 2.0 * screen.scale).round() / screen.scale;
         self.extent.set((wide, high));
-        self.stand(Area::new(0.0, 0.0, width, height), screen.scale);
+        self.stand(screen, &[]);
         self.title
             .place(middle(wide, title), border + end, screen.scale);
         self.size
             .place(middle(wide, size), border + end + first + gap, screen.scale);
     }
 
-    /// The words stand in the middle of the free place, so that the program never covers them.
-    fn stand(&self, free: Area, scale: f64) {
-        let (wide, high) = self.extent.get();
-        let middle =
-            |from: f64, all: f64, own: f64| ((from + (all - own) / 2.0) * scale).round() / scale;
+    /// The words stand in the middle of the display, and give way only to the program.
+    fn stand(&self, screen: &Screen, program: &[Area]) {
+        let (display, scale) = (screen.place, screen.scale);
+        let (distance, edge) = (LOOK.size("display-distance"), LOOK.size("display-edge"));
+        let own = place::sign_of_display(display, program, self.extent.get(), distance, edge);
+        let exact = |at: f64| (at * scale).round() / scale;
         self.ground.setFrame(plain(Area::new(
-            middle(free.x, free.width, wide),
-            middle(free.y, free.height, high),
-            wide,
-            high,
+            exact(own.x - display.x),
+            exact(own.y - display.y),
+            own.width,
+            own.height,
         )));
     }
 
@@ -1009,16 +1010,8 @@ impl Layer {
                 sight.sign.show(hint);
                 let card = here && mode == Some(Mode::Screen);
                 if card && !sight.card.seen.get() {
-                    let screen = &sight.screen;
-                    let covered = panel::with(panel::Panel::covers).flatten();
-                    let free = place::free(screen.place, covered);
-                    let own = Area::new(
-                        free.x - screen.place.x,
-                        free.y - screen.place.y,
-                        free.width,
-                        free.height,
-                    );
-                    sight.card.stand(own, screen.scale);
+                    let program = panel::with(panel::Panel::parts).unwrap_or_default();
+                    sight.card.stand(&sight.screen, &program);
                 }
                 sight.card.show(card);
                 let over = sight.bar.at(at);
@@ -1315,7 +1308,7 @@ impl Layer {
             .map(|sight| {
                 serde_json::json!({
                     "place": sight.screen.place, "scale": sight.screen.scale, "bar": sight.screen.bar, "sign": sight.sign.seen.get(), "hint": { "x": sight.sign.ground.frame().origin.x, "y": sight.sign.ground.frame().origin.y, "width": sight.sign.ground.frame().size.width, "height": sight.sign.ground.frame().size.height },
-                    "card": sight.card.seen.get(), "words": { "x": sight.card.ground.frame().origin.x, "width": sight.card.ground.frame().size.width }, "drawing": sight.drawing.opacity() > 0.0,
+                    "card": sight.card.seen.get(), "words": { "x": sight.card.ground.frame().origin.x, "y": sight.card.ground.frame().origin.y, "width": sight.card.ground.frame().size.width, "height": sight.card.ground.frame().size.height, "corner": sight.card.ground.cornerRadius() }, "drawing": sight.drawing.opacity() > 0.0,
                     "waits": !sight.bar.ground.isHidden(), "buttons": sight.bar.places.get(),
                     "takes": !sight.ground.ignoresMouseEvents(), "number": sight.ground.windowNumber(),
                 })

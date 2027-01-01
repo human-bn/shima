@@ -215,13 +215,19 @@ describe.runIf(process.platform === "darwin")("selecting", () => {
     await mouse("move", 300, 500);
     const [display] = (await layer()).displays;
     expect(display).toMatchObject({ card: true, sign: false });
-    // The words stand in the middle of what the program leaves free.
+    // The sign stands in the middle of the display, and gives way only to the program.
     const { row, panes, canvas } = (await program.ask({ do: "layout" })).layout;
-    const covered = [row, panes.juno.window, panes.juno.extras].map(({ x, width }) => [canvas.x + x, canvas.x + x + width]);
-    const [left, right] = [Math.min(...covered.map(([from]) => from)), Math.max(...covered.map(([, to]) => to))];
-    const free = left > display.place.width - right ? [0, left] : [right, display.place.width];
-    expect(display.words.x + display.words.width / 2).toBeCloseTo((free[0] + free[1]) / 2, 0);
-    expect(display.words.x + display.words.width).toBeLessThanOrEqual(free[1]);
+    const { words: sign, place } = display;
+    expect([sign.height, sign.corner]).toEqual([64, 12]);
+    expect(sign.width).toBeLessThan(230);
+    const pixel = (at) => Math.round(at * pixels) / pixels;
+    expect(sign.y).toBe(pixel((place.height - sign.height) / 2));
+    const parts = [row, panes.juno.window, panes.juno.extras].map((one) => ({ left: canvas.x + one.x - place.x, right: canvas.x + one.x - place.x + one.width, top: canvas.y + one.y - place.y, bottom: canvas.y + one.y - place.y + one.height }));
+    const isNear = (x) => parts.some(({ left, right, top, bottom }) => x < right + 12 && x + sign.width > left - 12 && sign.y < bottom + 12 && sign.y + sign.height > top - 12);
+    expect(isNear(sign.x)).toBe(false);
+    const middle = pixel((place.width - sign.width) / 2);
+    if (!isNear(middle)) expect(sign.x).toBe(middle);
+    else expect(isNear(sign.x + 1) || isNear(sign.x - 1)).toBe(true);
     await mouse("down", 300, 500);
     await mouse("up", 300, 500);
     await until(async () => (await cards()).length, 1);

@@ -126,16 +126,6 @@ impl Layout {
         let moved = |one: Area| one.moved(self.canvas.x, self.canvas.y);
         parts.flatten().map(moved).collect()
     }
-
-    /// What the program covers on the display while this view is shown.
-    pub fn covers(&self, view: &str) -> Option<Area> {
-        let parts = self.views.get(view)?;
-        let all = parts
-            .extras
-            .into_iter()
-            .fold(self.row.join(parts.window), Area::join);
-        Some(all.moved(self.canvas.x, self.canvas.y))
-    }
 }
 
 /// Where a hint stands beside the pointer: to its lower right, and on the other side where the display ends or
@@ -171,27 +161,56 @@ pub fn beside_pointer(
     })
 }
 
-/// The largest free part of a display beside the program. Without the program, all of it is free.
-pub fn free(display: Area, covered: Option<Area>) -> Area {
-    let Some(own) = covered.filter(|one| one.meets(&display)) else {
-        return display;
-    };
-    let (left, top) = (own.x - display.x, own.y - display.y);
-    let (right, below) = (
-        display.right() - own.right(),
-        display.bottom() - own.bottom(),
+/// Where the sign of a display stands: in its middle. Only if it would come too close to the program, it moves
+/// sideways to the side with more room, just as far as needed, or below the program.
+pub fn sign_of_display(
+    display: Area,
+    parts: &[Area],
+    (width, height): (f64, f64),
+    distance: f64,
+    edge: f64,
+) -> Area {
+    let middle = Area::new(
+        display.x + (display.width - width) / 2.0,
+        display.y + (display.height - height) / 2.0,
+        width,
+        height,
     );
-    let sides = [
-        Area::new(display.x, display.y, left, display.height),
-        Area::new(own.right(), display.y, right, display.height),
-        Area::new(display.x, own.bottom(), display.width, below),
-        Area::new(display.x, display.y, display.width, top),
-    ];
-    let size = |one: &Area| one.width.max(0.0) * one.height.max(0.0);
-    sides
-        .into_iter()
-        .max_by(|one, two| size(one).total_cmp(&size(two)))
-        .unwrap_or(display)
+    let around = |one: &Area| {
+        Area::new(
+            one.x - distance,
+            one.y - distance,
+            one.width + 2.0 * distance,
+            one.height + 2.0 * distance,
+        )
+    };
+    let here: Vec<Area> = parts
+        .iter()
+        .filter(|one| one.meets(&display))
+        .map(around)
+        .collect();
+    if !here.iter().any(|one| one.meets(&middle)) {
+        return middle;
+    }
+    let beside = |one: &&Area| one.y < middle.bottom() && one.bottom() > middle.y;
+    let beside = here.iter().filter(beside).copied().reduce(Area::join);
+    let all = here.into_iter().reduce(Area::join);
+    let (Some(beside), Some(all)) = (beside, all) else {
+        return middle;
+    };
+    let is_left = beside.x - display.x > display.right() - beside.right();
+    let x = if is_left {
+        beside.x - width
+    } else {
+        beside.right()
+    };
+    if x >= display.x + edge && x + width <= display.right() - edge {
+        return Area { x, ..middle };
+    }
+    Area {
+        y: all.bottom().min(display.bottom() - edge - height),
+        ..middle
+    }
 }
 
 /// The second part of an app, such as the graph. Its room is kept free also while it is closed, so that
@@ -501,6 +520,58 @@ mod tests {
     }
 
     #[test]
+    fn the_sign_of_a_display_stands_in_its_middle_and_gives_way_only_to_the_program_jr5() {
+        let display = Area::new(0.0, 0.0, 1440.0, 900.0);
+        let size = (220.0, 64.0);
+        let program = |x: f64| {
+            let row = Area::new(x, 40.0, 249.0, 40.0);
+            vec![
+                row,
+                Area::new(x, 92.0, 249.0, 44.0),
+                Area::new(x, 148.0, 420.0, 480.0),
+            ]
+        };
+        let sign = |display, parts: &[Area]| sign_of_display(display, parts, size, 12.0, 3.0);
+        let middle = Area::new(610.0, 418.0, 220.0, 64.0);
+        assert_eq!(sign(display, &[]), middle);
+        // At the left and at the right, the program is far enough away.
+        assert_eq!(sign(display, &program(20.0)), middle);
+        assert_eq!(sign(display, &program(1000.0)), middle);
+        // The distance of 12 is enough, and one less is not.
+        assert_eq!(sign(display, &program(842.0)), middle);
+        assert_eq!(sign(display, &program(841.0)).x, 609.0);
+        assert_eq!(sign(display, &program(178.0)), middle);
+        assert_eq!(sign(display, &program(179.0)).x, 611.0);
+        // In the middle, it moves to the side with more room, and only as far as needed.
+        assert_eq!(
+            sign(display, &program(500.0)),
+            Area::new(932.0, 418.0, 220.0, 64.0)
+        );
+        assert_eq!(
+            sign(display, &program(520.0)),
+            Area::new(288.0, 418.0, 220.0, 64.0)
+        );
+        // A row that is wider than the window counts only if it is near.
+        let low = [
+            Area::new(300.0, 40.0, 900.0, 40.0),
+            Area::new(850.0, 148.0, 420.0, 480.0),
+        ];
+        assert_eq!(sign(display, &low), middle);
+        // On a narrow display, neither side has room.
+        let narrow = Area::new(0.0, 0.0, 800.0, 900.0);
+        assert_eq!(
+            sign(narrow, &program(190.0)),
+            Area::new(290.0, 640.0, 220.0, 64.0)
+        );
+        // Another display lies elsewhere, and the program covers nothing of it.
+        let other = Area::new(-1000.0, 200.0, 1000.0, 600.0);
+        assert_eq!(
+            sign(other, &program(20.0)),
+            Area::new(-610.0, 468.0, 220.0, 64.0)
+        );
+    }
+
+    #[test]
     fn a_hint_beside_the_pointer_never_touches_the_program() {
         let display = Area::new(0.0, 0.0, 1440.0, 900.0);
         let window = Area::new(900.0, 100.0, 420.0, 500.0);
@@ -527,41 +598,6 @@ mod tests {
                     assert!(hint.x >= 8.0 && hint.right() <= 1432.0, "{point:?}");
                 }
             }
-        }
-    }
-
-    #[test]
-    fn the_free_part_of_a_display_lies_beside_the_program_jr5() {
-        let display = Area::new(0.0, 0.0, 1440.0, 900.0);
-        let own = |x, y| Some(Area::new(x, y, 420.0, 588.0));
-        assert_eq!(free(display, None), display);
-        assert_eq!(
-            free(display, own(900.0, 40.0)),
-            Area::new(0.0, 0.0, 900.0, 900.0)
-        );
-        assert_eq!(
-            free(display, own(100.0, 40.0)),
-            Area::new(520.0, 0.0, 920.0, 900.0)
-        );
-        // On a narrow display, more is free below the program than beside it.
-        let narrow = Area::new(0.0, 0.0, 700.0, 1400.0);
-        assert_eq!(
-            free(narrow, own(140.0, 40.0)),
-            Area::new(0.0, 628.0, 700.0, 772.0)
-        );
-        // The program stands on another display.
-        let other = Area::new(1440.0, 0.0, 1920.0, 1080.0);
-        assert_eq!(free(other, own(900.0, 40.0)), other);
-        let layout = on(1440.0, 900.0, Edge::Top, 28.0, Some((960.0, 14.0)));
-        let (row, window, extras) = seen(&layout, "juno");
-        let all = layout.covers("juno").unwrap();
-        for part in [row, window, extras.unwrap()] {
-            assert!(
-                all.x <= part.x
-                    && all.y <= part.y
-                    && all.right() >= part.right()
-                    && all.bottom() >= part.bottom()
-            );
         }
     }
 
