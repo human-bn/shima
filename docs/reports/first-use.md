@@ -44,7 +44,22 @@ On the bare glass, normal text has 6.2, secondary text 3.8, green 3.6 and red 2.
 
 Each fault got its test first, and all of them failed with the old program.
 
-{TESTS}
+| Kind | Result |
+| --- | --- |
+| New window tests | 13 of 13 |
+| All window tests, release version | 274 of 274 at the first attempt. One more exists only for Windows. |
+| Rust tests of the program | 149 of 149 |
+| Page tests | 109 of 110. The contrast of the glass waits for your decision. |
+| Closed program | 0.01 percent of a core during ten minutes, and no growing memory |
+| macOS and Windows | The code is checked for both without a warning |
+| GitHub | Not yet. I push the branch when you have decided about the glass. |
+
+## Mistakes of mine
+
+- **My test background covered the screen of Jeffrey for about 12 seconds** while Jeffrey was working, because one command ran without the check for an unused Mac.
+- **The first pictures of the glass were useless,** because they did not contain the blur of macOS. I measured again on the finished display.
+- **My test of the hint did not really place the cursor** at first, and a picture showed it.
+- **A test wrote an entry into the Keychain.** I removed it, and the test now only reads.
 
 ## Changed tests
 
