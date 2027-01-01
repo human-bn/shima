@@ -1,8 +1,8 @@
-# Six faults of the first use
+# Seven repairs after the first use
 
-Jeffrey used the program for the first time on December 31, 2026, and found six faults. They are repaired on the branch `round-11-first-use`, which is not merged.
+Jeffrey used the program for the first time on December 31, 2026, and found six faults. A seventh repair followed on the same evening. All are repaired on the branch `round-11-first-use`, which is not merged.
 
-## The six points
+## The seven points
 
 | No. | Cause | Now |
 | --- | --- | --- |
@@ -12,10 +12,13 @@ Jeffrey used the program for the first time on December 31, 2026, and found six 
 | 4 | The lists opened only with a click. | They open after 80 ms on their row. They stay open while the pointer moves toward them, also over other rows. |
 | 5 | The glass was 86 percent opaque. | It is 60 percent opaque in both themes. No other color was changed. The contrast of some texts needs your decision, see below. |
 | 6 | The hint beside the pointer only knew the ends of the display. | It changes its side before it touches the window. Between the window and the end of the display it slides, and without any room it does not show. |
+| 7 | “Click to select this display” followed the large sizes of the board, and it stood in the middle of the largest free space. | It has your sizes and stands exactly in the middle of the display. It moves only if it would come closer than 12 to a part of Shima. |
 
 ![The old and the new state of points 1, 3 and 6](first-use-1.png)
 
 ![The old and the new glass](first-use-2.png)
+
+![The old and the new sign of a display](first-use-3.png)
 
 ## The contrast of the glass
 
@@ -48,12 +51,15 @@ Each fault got its test first, and all of them failed with the old program.
 | Test | Old | New | Reason |
 | --- | --- | --- | --- |
 | Every color is the one in the table of the plan (SR1) | The glass is 86 percent opaque | It is 60 percent opaque | Your new value replaces the one in Shared parts |
+| One click takes the display under the pointer (JR5) | The sign stands in the middle of the largest free space | It stands in the middle of the display and gives way only to Shima, with your sizes | Your new values replace your answer to round 8 |
+| The free part of a display (JR5) | It checks the rule of round 8 | Removed, with a new test for your rule at four places of Shima | The rule no longer exists |
 | The permission in tests | It is given at the start and never changes | A test can give it or take it while the program is open | No test had ever shown this moment |
 
 ## Decisions of mine
 
 - **A click on a row whose list the resting pointer has just opened** keeps the list open. The next click closes it. Otherwise the first click would close what the user wants to see.
 - **Show in Downloads** still opens the Finder behind the program. You named only questions and settings of macOS.
+- **The sign of a display** has room at a side if it fits between the distance of 12 to Shima and the accent border of the display. If it moves below Shima, it stays in the middle across.
 - **The hint in the message box** follows your rule and no longer the boards.
 
 ## Trying the questions of macOS
