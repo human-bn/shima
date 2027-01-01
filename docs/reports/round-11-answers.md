@@ -1,6 +1,6 @@
 # After your answers to rounds 8 to 11
 
-Everything here was done on December 31, 2026. `round-10` is merged into `main`. `round-11` followed at 15:50, after all its tests had passed on GitHub. `round-11-answers` with everything below is merged only after all tests have passed here and on GitHub.
+Everything here was done on December 31, 2026. `round-10` is merged into `main`. `round-11` followed at 15:50, after all its tests had passed on GitHub. Everything below stands on the branch `round-11-answers`. Two of its tests failed at their first complete run, so its merge waits for a yes.
 
 ## Your answers
 
@@ -41,7 +41,7 @@ The picture showed only the background of my test. I first tried `qwen3-vl:4b`. 
 
 | Kind | Result |
 | --- | --- |
-| Window tests, release version | 261 of 261 pass. One more exists only for Windows. |
+| Window tests, release version | 259 of 261 passed in the complete run. The other two were wrong, and pass since their correction. One more exists only for Windows. |
 | Rust tests of the program and the converter | 155 of 155 |
 | Page tests | 108 of 108 |
 | Checks of licenses, versions, holes and texts | All pass |
@@ -100,6 +100,8 @@ Two of these tests now wait longer. What the tests demand from the program is un
 - **My first script for the checksums was pushed without having run.** It failed at once on GitHub.
 - **Window tests ran for about one minute while you used the Mac,** after you had opened its lid at 11:04.
 - **An old script of mine overwrote the file with the places of the boards,** and I saved that without noticing. The next complete run showed it, and the file is back.
+
+- **I pushed two new tests about thinking without having run them on the finished change.** Both failed in the complete run. The program was right. The tests asked the second model in the old chat, and an old chat keeps its model (JR58). They now begin a new chat.
 
 ## Decisions of mine
 

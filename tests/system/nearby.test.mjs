@@ -120,16 +120,19 @@ test("a model on this computer answers, and nothing goes to a provider (JR27, JR
 test.each([["an older", false], ["a newer", true]])("with %s Ollama, a model skips its thinking only where that is allowed (JR63)", async (_, isNew) => {
   const wishes = { "switch:4b": false, "levels:20b": undefined, "old:4b": false, "never:4b": undefined };
   const server = await ollama({ models: Object.keys(wishes), isNew });
-  const { rows, local, back, model, use, until } = await here({ server });
+  const { rows, local, back, model, use, until, reply } = await here({ server });
   await until(async () => (await rows()).length, 4);
   for (const [at, name] of Object.keys(wishes).entries()) {
     if (at) await local();
     const place = (await rows()).findIndex(([own]) => own === name);
     await use({ click: ".settings-view .local-row", at: place }, { wait: 100 });
     await back();
+    // An old chat keeps its model (JR58).
+    if (at) await use({ click: '.juno-bar [aria-label="New chat"]' }, { wait: 300 });
     await until(model, name);
     await use({ click: box }, { value: "Why?", into: box }, { press: "Enter" });
     await until(() => server.questions().length, at + 1, 10000);
+    await reply();
     const { body } = server.questions()[at];
     expect([body.model, body.think, "think" in body]).toEqual([name, wishes[name], wishes[name] === false]);
   }
