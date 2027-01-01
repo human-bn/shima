@@ -79,6 +79,12 @@
   grid-template: 1fr / minmax(0, 1fr);
 }
 
+/* Without this, WebKit never releases the layers of new rows and of the whole list, once it is long enough to scroll. */
+.slot,
+.math-rows {
+  contain: paint;
+}
+
 .clip {
   min-width: 0;
   min-height: 0;

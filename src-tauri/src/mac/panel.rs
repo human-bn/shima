@@ -177,6 +177,15 @@ pub struct Panel {
     /// Is told about every press of the mouse in another program.
     pressed: Box<dyn Fn()>,
     watchers: RefCell<Vec<Retained<AnyObject>>>,
+    _constant: Option<Retained<AnyObject>>,
+}
+
+/// With the first watcher of a program, macOS opens a connection, and closes it with the last one. It keeps
+/// a note of both for good. This watcher stays, so that the others come and go without a new connection. It
+/// hears only of a pen that comes near a tablet, and so it never wakes the closed program.
+fn constant_watcher() -> Option<Retained<AnyObject>> {
+    let nothing = RcBlock::new(|_: NonNull<NSEvent>| {});
+    NSEvent::addGlobalMonitorForEventsMatchingMask_handler(NSEventMask::TabletProximity, &nothing)
 }
 
 impl Panel {
@@ -225,6 +234,7 @@ impl Panel {
             floating: Cell::default(),
             pressed,
             watchers: RefCell::default(),
+            _constant: constant_watcher(),
         })
     }
 
