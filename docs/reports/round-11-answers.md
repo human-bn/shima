@@ -1,6 +1,6 @@
 # After your answers to rounds 8 to 11
 
-Everything here was done on December 31, 2026. `round-10` is merged into `main`. `round-11` followed at 15:50, after all its tests had passed on GitHub. Everything below stands on the branch `round-11-answers`, which is not merged.
+Everything here was done on December 31, 2026. `round-10` is merged into `main`. `round-11` followed at 15:50, after all its tests had passed on GitHub. `round-11-answers` with everything below is merged only after all tests have passed here and on GitHub.
 
 ## Your answers
 
@@ -31,9 +31,9 @@ Ollama 0.40.26 is installed, without a login item. `qwen3-vl:4b-instruct` (3.3 G
 
 | Question | First word | Whole answer | Result |
 | --- | --- | --- | --- |
-| The pH of a neutral solution, in one sentence | 5.7 s | 8.4 s | Right |
-| “And how is it calculated?” | 1.4 s | 1.4 s | The formula is right, with a small writing mistake of the model in it |
-| Three colors of the squares in a picture | 9.6 s | 9.9 s | Right |
+| The pH of a neutral solution, in one sentence | 5.7 s | 8.0 s | Right |
+| “And how is it calculated?” | 0.2 s | 2.1 s | Right |
+| Three colors of the squares in a picture | 9.4 s | 10.1 s | Right |
 
 The picture showed only the background of my test. I first tried `qwen3-vl:4b`. It gives the same answers, but it thinks first, so its first word came after 25 to 250 seconds. Juno shows no sign of that thinking except its usual waiting.
 
@@ -41,14 +41,15 @@ The picture showed only the background of my test. I first tried `qwen3-vl:4b`. 
 
 | Kind | Result |
 | --- | --- |
-| Window tests, release version | 259 of 259 pass. One more exists only for Windows. |
-| Rust tests of the program and the converter | 154 of 154 |
+| Window tests, release version | 261 of 261 pass. One more exists only for Windows. |
+| Rust tests of the program and the converter | 155 of 155 |
 | Page tests | 108 of 108 |
 | Checks of licenses, versions, holes and texts | All pass |
 | macOS and Windows | The code is checked for both without a warning |
 | Closed program | 0.01 percent of a core during ten minutes. Its memory stays the same after six long lists. |
 | Bundle | Signed with “Shima Test Versions” and valid. Both sentences for macOS are inside. |
 | GitHub, round 11 | macOS 26 and Intel: 255 of 255. Windows: 180 of 180, the others are only for macOS. |
+| GitHub, this branch | Its first run found the hidden field on Windows. The merge waits for a run without a failure. |
 
 ## Boards
 
@@ -74,7 +75,7 @@ I compared all 348 texts of the program with the boards, the plan and all your m
 | “Requests limited” | The time has run out | “Requests limited, 24s left” |
 | “ChatGPT refused to answer”, also with Gemini and Mistral | A refusal | “Claude refused to answer” |
 | “Ctrl+Z” and “Ctrl+Shift+Z” | Labels on Windows | The plan writes “Ctrl Z” and “Ctrl Shift Z”. Your board writes “Ctrl+,” with a plus. |
-| “Page Up”, “Page Down”, “Home”, “End”, “Left”, “Right”, “Up”, “Down”, “Command”, “Control”, “Enter” and “Backspace” | The names of keys, if the user chooses a shortcut with one of them | No board shows such a shortcut |
+| “Page Up”, “Page Down”, “Home”, “End”, “Left”, “Right”, “Up”, “Down”, “Command”, “Control”, “Ctrl”, “Win”, “Enter” and “Backspace” | The names of keys, if the user chooses a shortcut with one of them | No board shows such a shortcut |
 
 Three more texts are never shown to the user. They tell a model how to name a chat, and a local model what the web search is for and what to put into it. You have approved the first one.
 
@@ -111,7 +112,7 @@ Two of these tests now wait longer. What the tests demand from the program is un
 
 - **Claude and every other paid provider,** as you wished.
 - **Notes in videos of real cameras and drones.** I hid them myself, at the places where cameras write them.
-- **The eight hours of random use.** The program for it now also uses the chat and File Converter, with an invented model on this Mac, without a key, internet or files of yours. You allowed it for tonight. A trial of two minutes passed. The result comes tomorrow.
+- **The eight hours of random use.** The test for it now also uses the chat and File Converter, with an invented model on this Mac, without a key, internet or files of yours. It notes every crash, standstill, new start of the page, slow answer and lost file, and goes on afterwards. You allowed it for tonight. A trial of two minutes passed. The result comes tomorrow.
 - **Videos on a real Intel Mac by hand.** GitHub's Intel Mac tests them. This Mac cannot run that part in its closed room.
 - **The questions of macOS** about Downloads and the local network. My tests do not provoke them.
 

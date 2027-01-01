@@ -2,7 +2,7 @@
 // computer, files that it makes itself, no key, and no connection to the internet.
 // Use: TEST_PARTS=<folder of the parts> node endurance.mjs <program> <file for the numbers> <hours> <seed>
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
@@ -41,9 +41,32 @@ const place = mkdtempSync(join(tmpdir(), "endurance-"));
 const files = put(join(place, "own"), { "a.png": png(), "b.png": noise(900, 700), "c.png": png(40, 40), "d.pdf": pdf(4), "e.wav": wav(20), "f.wav": wav(3), "g.dwg": "AC1027", "h.png": png().subarray(0, 900) });
 mkdirSync(join(place, "home"));
 writeFileSync(join(place, "home", "settings.json"), JSON.stringify({ form: 1, content: { own: { juno: { "model-source": "local-model" } } } }));
-const { program, now } = await opened(path, { TEST_CHAT: "1", TEST_ALLOWED: "1", TEST_LOCAL: `${model.address} http://127.0.0.1:9`, TEST_PARTS: process.env.TEST_PARTS }, join(place, "home"));
-let longest = 0;
+const home = join(place, "home");
 let actions = 0;
+/** Everything unusual stands on the disk at once. It names only kinds, never a file, a question or a row. */
+const counts = {};
+const note = (what, more = {}) => {
+  counts[what] = (counts[what] ?? 0) + 1;
+  appendFileSync(`${target}l`, `${JSON.stringify({ at: new Date().toISOString(), actions, what, ...more })}\n`);
+};
+let program;
+let now;
+let page;
+const begin = async () => {
+  const settings = { TEST_CHAT: "1", TEST_ALLOWED: "1", TEST_LOCAL: `${model.address} http://127.0.0.1:9`, TEST_PARTS: process.env.TEST_PARTS };
+  ({ program, now } = await opened(path, settings, home, { keep: true }));
+  page = (await now()).at(-1);
+};
+/** After a crash, the program starts itself again, where no order of this test reaches it. */
+const endAll = async () => {
+  await program.stop();
+  await pause(3000);
+  const left = spawnSync("lsof", ["-t", join(home, "running")], { encoding: "utf8" }).stdout;
+  for (const pid of left.split("\n").filter(Boolean)) process.kill(Number(pid), "SIGKILL");
+  await pause(1000);
+};
+await begin();
+let longest = 0;
 let slept = 0;
 let last = Date.now();
 setInterval(() => {
@@ -55,7 +78,10 @@ if (far("p1\nn127.0.0.1:5->127.0.0.1:6\nn*:*\nn[::1]:5->[::1]:6").length || far(
 /** Every connection of the program has to end on this computer. */
 const watch = async () => {
   const { stdout } = spawnSync("lsof", ["-nP", "-a", "-i", "-F", "n", "-p", (await now()).join(",")], { encoding: "utf8" });
-  if (far(stdout).length) throw new Error(`the program has a connection to another computer after ${actions} actions`);
+  if (far(stdout).length) {
+    note("a connection to another computer");
+    throw Object.assign(new Error("the program has a connection to another computer"), { far: true });
+  }
 };
 /** What a step waits by itself is no slowness of the program. */
 const ask = async (request, waits = 0) => {
@@ -68,8 +94,12 @@ const ask = async (request, waits = 0) => {
   };
   const nights = slept;
   const answer = await look();
-  if (typeof answer === "string") throw new Error(`the program ${answer} after ${actions} actions at ${JSON.stringify(request).slice(0, 200)}`);
-  if (slept === nights) longest = Math.max(longest, performance.now() - begin - waits);
+  const kind = request.order ? `trial ${Object.keys(request.order.steps?.[0] ?? {})[0]}` : request.do;
+  if (typeof answer === "string") throw Object.assign(new Error(answer), { kind });
+  const time = Math.round(performance.now() - begin - waits);
+  if (slept === nights) longest = Math.max(longest, time);
+  if (slept === nights && time > 300) note("slow answer", { kind, ms: time });
+  if (slept !== nights) note("the computer slept");
   actions++;
   return answer;
 };
@@ -106,16 +136,26 @@ const inJuno = async () => {
   if (random(3) === 0) await use({ value: "What is the molar mass?", into: ".message-line textarea" });
 };
 const box = ".message-line textarea";
+let seenFailures = new Set();
 const inChat = async () => {
   await toApp("Juno");
   await use({ value: one(["Why?", "And then?", "Show it in Python", "$x^2$ and more"]), into: box }, { wait: random(100) }, { press: "Enter" }, { wait: random(1500) });
   const [press, count] = one([['[aria-label="Stop"]', 1], ['.said-model [aria-label="Retry"]', 1], ['.said-model [aria-label="Fork"]', 1], ['.said-model [aria-label="Copy"]', 1], ['[aria-label="New chat"]', 1], ['[aria-label="Chats"]', 1], ['[aria-label="Temporary chat"]', 1], [".chats-row", 6], [".queue-now", 1]]);
+  const [failures] = await use({ look: "parts", of: ".failed-text" });
+  for (const text of failures.map(({ text }) => text.replace(/\d+/g, "N"))) if (!seenFailures.has(text)) note("failure in the chat", { text });
+  seenFailures = new Set(failures.map(({ text }) => text.replace(/\d+/g, "N")));
   const [there] = await use({ look: "parts", of: press });
   if (there.length) await use({ click: press, at: random(Math.min(count, there.length)) }, { wait: random(200) });
 };
 let made = 0;
+let lostBefore = 0;
 const inConverter = async () => {
   await toApp("File Converter");
+  // One of the files is damaged, and every result that is not saved for another reason is unusual.
+  const [results] = await use({ look: "parts", of: ".converter-made .file-line" });
+  const lost = results.map(({ text }) => text).filter((text) => /Damaged|Not supported|Not saved/.test(text) && !text.startsWith("h."));
+  if (lost.length > lostBefore) note("a file was not converted", { reasons: [...new Set(lost.map((text) => text.match(/Damaged|Not supported|Not saved/)[0]))], count: lost.length - lostBefore });
+  lostBefore = lost.length;
   if (made++ % 40 === 0) {
     rmSync(join(place, "results"), { recursive: true, force: true });
     mkdirSync(join(place, "results"));
@@ -172,16 +212,35 @@ const measure = async () => {
   // An answer or a file can still be under way. Both end by themselves.
   for (const begin = Date.now(); !(await ask({ do: "state" })).quiet; await pause(500)) if (Date.now() - begin > 120_000) throw new Error("the closed program is still busy");
   await pause(rest);
-  const mb = (await now()).map((pid) => footprint(pid).mb).reduce((sum, part) => sum + part, 0);
-  memory.push(Math.round(mb));
-  process.stdout.write(`${new Date().toISOString()} ${actions} actions, ${Math.round(mb)} MB, slowest answer ${Math.round(longest)} ms\n`);
+  const own = await now();
+  const parts = own.map((pid) => Math.round(footprint(pid).mb));
+  const mb = parts.reduce((sum, part) => sum + part, 0);
+  const files = spawnSync("lsof", ["-p", own[0]], { encoding: "utf8" }).stdout.split("\n").length;
+  const room = Number(spawnSync("du", ["-sk", home], { encoding: "utf8" }).stdout.split("\t")[0]);
+  memory.push(mb);
+  note("measured", { mb, parts, files, homeKb: room });
+  if (own.at(-1) !== page) note("the page started anew", { mb });
+  page = own.at(-1);
+  process.stdout.write(`${new Date().toISOString()} ${actions} actions, ${mb} MB, slowest answer ${Math.round(longest)} ms\n`);
 };
-while (Date.now() < until) {
+/** Whatever happens, the run goes on, and tells it. */
+const repair = async (error) => {
+  const notes = join(home, "crashes.txt");
+  note(error.message === "silent" ? "the program stood still" : error.message === "ended" ? "the program crashed" : "an order failed", { kind: error.kind, text: error.kind ? undefined : error.message.slice(0, 160) });
+  if (error.message === "silent") spawnSync("sample", [String(program.child.pid), "2", "-file", `${target}-still-${counts["the program stood still"]}.txt`]);
+  if (!["silent", "ended"].includes(error.message)) return;
+  await endAll();
+  note("notes of the program", { lines: existsSync(notes) ? readFileSync(notes, "utf8").split("\n").filter((line) => /^(crash|panic)/.test(line)).length : 0 });
+  if (counts["the program crashed"] > 20) throw new Error("the program crashes again and again");
+  await begin();
+};
+const round = async () => {
   if (Date.now() >= next) {
-    await measure();
     next = Date.now() + between;
+    await measure();
   }
   if (isSomebodyThere()) {
+    note("somebody used the computer");
     await close();
     await nobodyThere(60);
   }
@@ -195,12 +254,19 @@ while (Date.now() < until) {
     await close();
     await nobodyThere(60);
   }
+};
+while (Date.now() < until) {
+  await round().catch((error) => {
+    if (error.far) throw error;
+    return repair(error);
+  });
 }
-await measure();
-const notes = join(program.folder, "crashes.txt");
+await measure().catch(repair);
+const notes = join(home, "crashes.txt");
 const crashes = existsSync(notes) ? readFileSync(notes, "utf8").split("\n").filter((line) => /^(crash|panic)/.test(line)) : [];
+if (crashes.length) writeFileSync(`${target}-crashes.txt`, readFileSync(notes));
 await program.quit();
 model.end();
 rmSync(place, { recursive: true, force: true });
-save(target, { endurance: { hours: Number(wanted), seed: Number(seed), actions, slept, crashes: crashes.length, slowestAnswerMs: Math.round(longest), memoryMb: memory } });
-process.stdout.write(`${crashes.length} crashes, slowest answer ${longest < slowest ? "in time" : "TOO LATE"}\n`);
+save(target, { endurance: { hours: Number(wanted), seed: Number(seed), actions, slept, crashes: crashes.length, slowestAnswerMs: Math.round(longest), memoryMb: memory, counts } });
+process.stdout.write(`${crashes.length} crashes, slowest answer ${longest < slowest ? "in time" : "TOO LATE"}\n${JSON.stringify(counts)}\n`);
