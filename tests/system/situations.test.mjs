@@ -12,7 +12,8 @@ const ends = [];
 afterEach(async () => {
   for (const program of running.splice(0)) await program.stop();
   for (const end of ends.splice(0)) await end();
-});
+  // macOS can need 20 seconds until it lets a small disk go.
+}, 30000);
 const begin = async (settings, folder = newFolder()) => {
   const one = await launch(settings, folder);
   running.push(one.program);

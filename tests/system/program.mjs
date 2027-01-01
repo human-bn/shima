@@ -5,6 +5,15 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as pause } from "node:timers/promises";
 
+/** A program can end by itself a moment before. Then nothing is left to do, and macOS answers EPERM for its group. */
+const end = (pid) => {
+  try {
+    process.kill(pid, "SIGKILL");
+  } catch (error) {
+    if (!["ESRCH", "EPERM"].includes(error.code)) throw error;
+  }
+};
+
 /** With `lasting`, the orders also reach a program that has started itself again. */
 export function start(path, settings = {}, folder = mkdtempSync(join(tmpdir(), "program-")), { keep = false, lasting = false } = {}) {
   const env = { ...process.env, TEST_FOLDER: folder, ...settings };
@@ -28,12 +37,10 @@ export function start(path, settings = {}, folder = mkdtempSync(join(tmpdir(), "
   };
   /** Ends the program at once, also one that has started itself again. */
   const stop = async () => {
-    try {
-      process.kill(lasting ? -child.pid : child.pid, "SIGKILL");
-    } catch {}
+    end(lasting ? -child.pid : child.pid);
     // A program that has started itself again is no child of the test. It still holds its own file.
     const left = lasting ? spawnSync("lsof", ["-t", join(folder, "running")], { encoding: "utf8" }).stdout : "";
-    for (const pid of left.split("\n").filter(Boolean)) process.kill(Number(pid), "SIGKILL");
+    for (const pid of left.split("\n").filter(Boolean)) end(Number(pid));
     await ended;
   };
   return {
