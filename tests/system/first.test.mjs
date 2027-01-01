@@ -125,10 +125,16 @@ describe.runIf(onMac)("a window in which macOS asks (A38)", () => {
 
 test("the hint of the message box and the text stand at the same place, with and without the cursor", async () => {
   const { use, until } = await begin({ given: ["claude"] });
-  const edges = async () => (await use({ look: "edges" })).at(-1);
+  const all = async () => (await use({ look: "edges" })).at(-1);
+  const edges = async () => {
+    const { text, hint } = await all();
+    return { text, hint };
+  };
   const before = await edges();
+  expect((await all()).focused).toBe(false);
   expect(before.hint).toEqual(before.text);
-  await use({ click: box }, { wait: 200 });
+  await use({ focus: box }, { wait: 200 });
+  expect((await all()).focused).toBe(true);
   expect(await edges()).toEqual(before);
   await use({ value: "A", into: box }, { wait: 100 });
   expect((await edges()).text).toEqual(before.text);

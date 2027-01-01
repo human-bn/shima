@@ -111,7 +111,8 @@ function edges() {
   const range = document.createRange();
   if (hint) range.selectNodeContents(hint);
   const first = hint && range.getBoundingClientRect();
-  return { text: { left: Math.round(text.left * 10) / 10 }, hint: first ? { left: Math.round(first.left * 10) / 10 } : null };
+  const at = (left: number) => ({ left: Math.round(left * 10) / 10 });
+  return { focused: document.activeElement === field, text: at(text.left), hint: first ? at(first.left) : null };
 }
 
 /** The typeface of every text and every field on the page, each with one example. */
