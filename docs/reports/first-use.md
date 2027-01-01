@@ -38,7 +38,7 @@ In the light theme, every text stays within the limits, and also in the dark the
 | Red text | On a row under the pointer | 2.3 | 3.0 | 1.9 | 72 percent |
 | Red text | On a chosen row | 2.3 | 2.6 | 1.7 | 80 percent |
 
-On the bare glass, normal text has 6.2, secondary text 3.8, green 3.6 and red 2.5. All of them are within the limits. **With 68 percent,** only three cases stay below: secondary text on a chosen row with 2.9, and red text on a row under the pointer with 2.2 and on a chosen row with 1.9. You have accepted them. The check now makes sure that they do not get worse.
+On the bare glass, normal text has 6.2, secondary text 3.8, green 3.6 and red 2.5. All of them are within the limits. **With 68 percent,** measured again on the finished display, only three cases stay below: secondary text on a chosen row with 2.9, and red text on a row under the pointer with 2.2 and on a chosen row with 1.9. You have accepted them. The check now makes sure that they do not get worse. Every other text is within its limit in both themes, over white and over black.
 
 ## Tests
 
