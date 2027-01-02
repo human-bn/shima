@@ -161,9 +161,10 @@ test("a silent server and a lost connection are noticed, and nothing is repeated
     "sends no stream": [({ response }) => response.writeHead(200).end("<html>data: {broken\n"), "Connection lost"],
   };
   for (const [way, [answer, message]] of Object.entries(ways)) {
-    const { ask, until, failed, server, said, program } = await juno(answer, { TEST_PATIENCE: "3000 700" });
+    const { ask, until, failed, server, said, words, program } = await juno(answer, { TEST_PATIENCE: "3000 700" });
+    const state = async () => ({ way, asked: server.asked().length, question: await words(".said-user"), failed: await failed() });
     await ask("Where?");
-    await until(failed, [message], 8000);
+    await until(state, { way, asked: 1, question: ["Where?"], failed: [message] }, 8000);
     await pause(300);
     expect(server.asked(), way).toHaveLength(1);
     expect(await said(), way).toEqual(way === "breaks off" || way.startsWith("ends") ? ["Half of it"] : []);

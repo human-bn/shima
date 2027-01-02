@@ -4,6 +4,8 @@ import type { Answer, Entry } from "./asking";
 const asked: Record<string, unknown>[] = [];
 const saved = new Map<number, Record<string, unknown>>();
 let last: number | null = null;
+/** What the disk gives only after a while. */
+const slow = new Map<unknown, Promise<void>>();
 vi.mock("../../system/bridge", () => ({
   library: () => ({
     ask: (order: Record<string, unknown>) => {
@@ -12,7 +14,10 @@ vi.mock("../../system/bridge", () => ({
       if (order.do === "delete-chat") saved.delete(order.id as number);
       return Promise.resolve(null);
     },
-    read: async (order: Record<string, unknown>) => (order.do === "open-chat" ? structuredClone(saved.get(order.id as number)) : { list: [], last }),
+    read: async (order: Record<string, unknown>) => {
+      await slow.get(order.do);
+      return order.do === "open-chat" ? structuredClone(saved.get(order.id as number)) : { list: [], last };
+    },
   }),
 }));
 vi.mock("../../parts", () => ({ keep: () => {}, kept: () => null, whenEmpty: () => {} }));
@@ -287,6 +292,34 @@ test("the program opens with a new chat, except after a running answer (A16)", a
   it.closed();
   await opened(null);
   expect(chat().messages).toEqual([]);
+});
+
+test("whoever is faster than the disk at the first opening keeps the question and the text (A16, JR25)", async () => {
+  send("interrupted", [], by);
+  ends();
+  const interrupted = chat().id;
+  const begun = async (found: number | null, waits: string, work: (fresh: typeof it) => void) => {
+    vi.resetModules();
+    const fresh: typeof it = await import("./asking");
+    const { opened: begins } = fresh;
+    let gives = () => {};
+    last = found;
+    slow.set(waits, new Promise((resolve) => (gives = resolve)));
+    const opening = begins(null);
+    await new Promise((over) => setTimeout(over));
+    work(fresh);
+    gives();
+    await opening;
+    slow.clear();
+    last = null;
+    return fresh.chat();
+  };
+  expect((await begun(interrupted, "chats", () => {})).id).toBe(interrupted);
+  for (const [found, waits] of [[null, "chats"], [interrupted, "chats"], [interrupted, "open-chat"]] as const) {
+    const sent = await begun(found, waits, (fresh) => fresh.send("asked at once", [], by));
+    expect(sent.messages.map(({ text }) => text), `${waits} ${found}`).toEqual(["asked at once", ""]);
+    expect((await begun(found, waits, (fresh) => fresh.write("half a ques"))).draft, `${waits} ${found}`).toBe("half a ques");
+  }
 });
 
 test("a deleted chat is gone before the menu reads the list again, and the lightest model can name one (JR51, JR53)", () => {

@@ -301,11 +301,11 @@ export function begin(temporary = false) {
   tellPanel();
 }
 
-/** Puts a saved chat on display. */
-export async function open(id: number) {
+/** Puts a saved chat on display, unless it is no longer wanted when the disk has given it. */
+export async function open(id: number, isWanted = () => true) {
   if (id === now.id) return;
   const other = behind.get(id) ?? (await read<Partial<Answer>[] & Chat>({ do: "open-chat", id }));
-  if (!other || id === now.id) return;
+  if (!other || id === now.id || !isWanted()) return;
   leave();
   behind.delete(id);
   now = { ...empty(), ...other, temporary: false, messages: other.messages.map((one) => (one.from === "model" ? { ...one, searches: false, suggestions: one.suggestions ?? [], repaired: false } : one)) };
@@ -389,8 +389,12 @@ export async function opened(item: string | null) {
   if (wanted !== null) return open(wanted);
   if (first) {
     first = false;
+    const before = now;
+    // Whoever asks or writes while the disk is still reading stays in that chat.
+    const isUntouched = () => now === before;
     const { last: interrupted } = (await read<{ last: number | null }>({ do: "chats" })) ?? { last: null };
-    if (interrupted !== null) return open(interrupted);
+    if (!isUntouched()) return;
+    if (interrupted !== null) return open(interrupted, isUntouched);
   }
   if (!stays && now.messages.length) begin();
   stays = false;

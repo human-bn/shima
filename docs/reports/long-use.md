@@ -39,7 +39,21 @@ So a night like this one would add about 9 MB instead of more than 40. The close
 
 ## Why some answers were slow
 
-This is most likely the list of the chats. The random use makes thousands of them. With 3,000 chats, the first opening of their list after a start took 563 ms, and every later one about 10 ms. With 1,000 chats, it took 13 ms. I changed nothing here.
+This is most likely the list of the chats. The random use makes thousands of them. With 3,000 chats, the first opening of their list after a start took 294 ms, and every later one about 140 ms. With 1,000 chats, it took 103 ms and then about 55 ms. Each time counts until the test has read all names. I changed nothing here.
+
+An earlier version of this report said 563 ms, 10 ms and 13 ms. I had measured them in another way, and probably while forgotten test processes of mine kept the Mac busy.
+
+## A question could disappear after the start
+
+GitHub found this on macOS 26: a test waited for “Connection lost”, and the message did not appear. The fault is older than this branch and is also in `main`.
+
+| | |
+| --- | --- |
+| Fault | At the first opening of Juno after a start, the page reads the saved chats and then begins a new chat. Whoever had already sent a question by then lost it from the display, with its answer. A text that was only typed was lost if an interrupted chat came back. |
+| Who notices it | Only somebody with a slow disk or very many chats. On this Mac, it did not happen even with 12,000 chats. |
+| Repair | Whoever asks or types before the disk has answered stays in that chat. An interrupted chat then stays in the list. |
+| Proof | With a disk that I slowed down on purpose, the old program lost the question three out of three times, and the new one kept it three out of three times. |
+| Not proven | That this was the cause on GitHub. The result looks the same, but the log does not show what stood on the display. |
 
 ## Nothing else changes
 
@@ -50,14 +64,22 @@ I compared nine views of Math with and without the repair, pixel by pixel. The o
 | Kind | Result |
 | --- | --- |
 | New window tests | 3 of 3. Before the repair, all three failed, with 60 and 24 lost layers and 80 notes. |
-| All window tests here | 272 of 278 in one run of the release version. Five need the keys that your open Shima holds. One stumbled over its own clean-up, which I have corrected, and then it passed three out of three times. |
+| All window tests here | 271 of 278 in one run of the release version with every repair. Five need the keys that your open Shima holds. During the sixth, the empty battery put the Mac to sleep for 110 minutes, and the seventh ran directly after that. With the charger connected, all 21 tests of the File Converter passed in one run, also these two. |
 | Closed program | At most 0.005 percent of a core during ten minutes |
-| Rust and page tests | 214 of 214 in all parts, and 110 of 110 |
+| Rust and page tests | 214 of 214 in all parts, and 111 of 111 |
 | macOS and Windows | The code is checked for both without a warning |
 | GitHub | GitHub tests this very state, so its result stands in my message and not here. |
 
+## Changed test
+
+| Test | Old | New | Reason |
+| --- | --- | --- | --- |
+| “A silent server and a lost connection are noticed” | It compares only the message | It compares the message, the question on the display and the number of questions at the server, and names the case | The failure on GitHub did not tell in which of its seven cases it happened |
+
 ## Mistakes of mine
 
+- **Eight test processes of mine ran on after their test**, on January 1 from 7:57 to 18:28. Whenever the Mac was awake, for about 3 hours and 40 minutes, they kept all its cores busy. A script had started them to slow a test down, and it did not end them.
+- **The battery of the Mac ran empty at 18:50**, mostly through these processes, a build and my tests. I had not looked whether the charger was connected.
 - **My first repair stopped only a third of the growth.** I had tried it with added and cleared rows, and not with a change of the app. The long recording showed it.
 - **One recording was worthless.** It counted minutes, and it spent them waiting while the Mac was in use. The new one counts steps.
 
